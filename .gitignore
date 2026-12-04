@@ -12,5 +12,9 @@ data/verification/collect.log
 data/phase2_2/raw/
 data/phase2_2/normalized/
 data/phase2_2/collect.log
+data/art_phase1_live/**/raw/
+data/art_phase1_live/**/normalized/
+data/art_phase1_live/**/collect.log
 data/*.part
 results/refactor_smoke/
+results/art_phase1_targeted/replay.partial.jsonl

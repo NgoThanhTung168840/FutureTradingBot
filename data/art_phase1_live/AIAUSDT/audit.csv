@@ -1,0 +1,3 @@
+symbol,date,status,rows,issues
+AIAUSDT,2026-12-02,ok,61237,missing_trade_ids=1
+AIAUSDT,2026-12-03,ok,247489,missing_trade_ids=237

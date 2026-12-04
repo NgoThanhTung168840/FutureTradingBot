@@ -1,0 +1,20 @@
+{
+  "symbol": "AIAUSDT",
+  "source": "GET /fapi/v1/aggTrades",
+  "start_ms": 1796342400000,
+  "end_ms_exclusive": 1796403600000,
+  "rows": 160304,
+  "pages": 161,
+  "first_event_id": 35554526,
+  "last_event_id": 35714829,
+  "first_timestamp_ms": 1796342400252,
+  "last_timestamp_ms": 1796403599947,
+  "last_trade_id": 65841817,
+  "boundary": {
+    "first_excluded_event_id": 35714830,
+    "first_excluded_timestamp_ms": 1796403600029
+  },
+  "normalized_sha256": "b468ae5217416e5d15b641c013433f993ca40c80db82820ff7157964ad3af1eb",
+  "api_base": "https://fapi.binance.com",
+  "captured_at_utc": "2026-12-04T18:16:12.102531+00:00"
+}

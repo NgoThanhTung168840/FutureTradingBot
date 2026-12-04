@@ -1,5 +1,7 @@
 # Reproduce ART Phase 1
 
+This guide reproduces the **archived SOL/DOGE/AVAX experiment**. The current user-specified AIA/EVAA/FIGHT windows are documented in [art_phase1_targeted_run.md](art_phase1_targeted_run.md); use that guide for the current empirical scope. Historical results remain intact for comparison.
+
 From the repository root, install `python -m pip install -e .` and `python -m pip install pytest`. The replay uses only the Python standard library. The data root is `data/phase2_2/normalized/aggTrades/{SOLUSDT,DOGEUSDT,AVAXUSDT}` with each UTC day from 2026-10-01 through 2026-11-04 present exactly once as CSV.GZ or Parquet.
 
 ```powershell

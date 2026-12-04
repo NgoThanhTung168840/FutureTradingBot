@@ -1,0 +1,54 @@
+[
+  {
+    "symbol": "FIGHTUSDT",
+    "date": "2026-11-28",
+    "status": "ok",
+    "rows": 11042,
+    "issues": []
+  },
+  {
+    "symbol": "FIGHTUSDT",
+    "date": "2026-11-29",
+    "status": "ok",
+    "rows": 3036767,
+    "issues": [
+      "missing_trade_ids=3533"
+    ]
+  },
+  {
+    "symbol": "FIGHTUSDT",
+    "date": "2026-11-30",
+    "status": "ok",
+    "rows": 9984708,
+    "issues": [
+      "missing_trade_ids=7045"
+    ]
+  },
+  {
+    "symbol": "FIGHTUSDT",
+    "date": "2026-12-01",
+    "status": "ok",
+    "rows": 7109074,
+    "issues": [
+      "missing_trade_ids=1002"
+    ]
+  },
+  {
+    "symbol": "FIGHTUSDT",
+    "date": "2026-12-02",
+    "status": "ok",
+    "rows": 7716318,
+    "issues": [
+      "missing_trade_ids=1191"
+    ]
+  },
+  {
+    "symbol": "FIGHTUSDT",
+    "date": "2026-12-03",
+    "status": "ok",
+    "rows": 4952974,
+    "issues": [
+      "missing_trade_ids=476"
+    ]
+  }
+]

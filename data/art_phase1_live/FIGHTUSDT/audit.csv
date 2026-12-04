@@ -1,0 +1,7 @@
+symbol,date,status,rows,issues
+FIGHTUSDT,2026-11-28,ok,11042,
+FIGHTUSDT,2026-11-29,ok,3036767,missing_trade_ids=3533
+FIGHTUSDT,2026-11-30,ok,9984708,missing_trade_ids=7045
+FIGHTUSDT,2026-12-01,ok,7109074,missing_trade_ids=1002
+FIGHTUSDT,2026-12-02,ok,7716318,missing_trade_ids=1191
+FIGHTUSDT,2026-12-03,ok,4952974,missing_trade_ids=476

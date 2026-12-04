@@ -1,0 +1,20 @@
+[
+  {
+    "symbol": "AIAUSDT",
+    "date": "2026-12-02",
+    "status": "ok",
+    "rows": 61237,
+    "issues": [
+      "missing_trade_ids=1"
+    ]
+  },
+  {
+    "symbol": "AIAUSDT",
+    "date": "2026-12-03",
+    "status": "ok",
+    "rows": 247489,
+    "issues": [
+      "missing_trade_ids=237"
+    ]
+  }
+]

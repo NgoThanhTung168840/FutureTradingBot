@@ -1,0 +1,23 @@
+{
+  "generated_at_utc": "2026-12-04T18:11:26.844842+00:00",
+  "start": "2026-11-28",
+  "end": "2026-12-03",
+  "kind": "aggTrades",
+  "requested": [
+    "FIGHTUSDT"
+  ],
+  "selected": [
+    "FIGHTUSDT"
+  ],
+  "rejected_current": [],
+  "universe_verified_current": true,
+  "historical_membership_verified": false,
+  "archives": 6,
+  "estimate": {
+    "sample_bytes": [
+      168188
+    ],
+    "estimated_total_zip_bytes": 1009128,
+    "warning": "Sample-based compressed-size estimate; symbol/day size can vary greatly."
+  }
+}

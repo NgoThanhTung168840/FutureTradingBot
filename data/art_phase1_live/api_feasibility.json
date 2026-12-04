@@ -1,0 +1,21 @@
+{
+  "endpoint": "https://fapi.binance.com/fapi/v1/aggTrades",
+  "window_utc": "[2026-12-04T00:00:00Z, 2026-12-04T17:00:00Z)",
+  "method": "Query first aggregate ID with startTime at each boundary and limit=1; subtract IDs. Aggregate IDs are expected contiguous and must be checked during collection.",
+  "start_boundary_query": "startTime=1796342400000&endTime=1796345999999&limit=1",
+  "end_boundary_query": "startTime=1796403600000&endTime=1796407199999&limit=1",
+  "EVAAUSDT": {
+    "first_included_aggregate_id": 306391887,
+    "first_excluded_aggregate_id": 324616705,
+    "aggregate_events": 18224818,
+    "minimum_pages_at_limit_1000": 18225,
+    "status": "API collection impractical in this run; wait for daily archive with official checksum"
+  },
+  "FIGHTUSDT": {
+    "first_included_aggregate_id": 57219868,
+    "first_excluded_aggregate_id": 59528375,
+    "aggregate_events": 2308507,
+    "minimum_pages_at_limit_1000": 2309,
+    "status": "complete; 2308507 rows, 2309 pages, first excluded event 59528375 at 2026-12-04T17:00:00.098Z"
+  }
+}

@@ -37,3 +37,7 @@ Kiến trúc dự kiến gồm **Market Scanner Bot và Trading Bot độc lập
 [Conditional Trend Following — Momentum Breakout Event Study](docs/research/conditional_trend_following_event_study.md) là **protocol nghiên cứu độc lập** đã được dùng cho thử nghiệm exploratory Phase 1. Nó kiểm tra tín hiệu vào lệnh breakout 5 phút và một bộ lọc RVOL; trạng thái FLAT được phép. Hướng này không mở lại hoặc tối ưu baseline Stop and Reverse đã đóng.
 
 [CTF Phase 1](docs/reports/ctf_phase1_momentum_edge.md) đã chạy Event Study exploratory trên SOL/DOGE/AVAX và cho kết quả **No-Go cho việc phát triển chiến lược/bot ở cấu hình tín hiệu hiện tại**. [Hướng dẫn tái lập](docs/guides/ctf_phase1_run.md) ghi lệnh chạy. Không dùng kết quả để tối ưu lookback, RVOL hoặc horizon; Holdout cũ vẫn chưa được mở.
+
+## Adaptive Reactive Trading
+
+[ART Phase 1 gốc](docs/reports/art_phase1_feasibility.md) so sánh V0/V1/V2 trên ba coin cũ, lưu nguyên để đối chiếu. **Phạm vi empirical hiện tại** được thay bằng AIAUSDT, EVAAUSDT và FIGHTUSDT trên ba cửa sổ Asia/Bangkok do người dùng chỉ định. [Hướng dẫn thu thập và chạy lại](docs/guides/art_phase1_targeted_run.md) cùng [báo cáo ba symbol](docs/reports/art_phase1_targeted_symbols.md) dùng thư mục dữ liệu/kết quả riêng. Nếu archive chưa được công bố hoặc API không thể phủ toàn bộ khoảng đánh giá, coin đó được ghi blocker và không có PnL. Không dùng Untouched Holdout cũ, không triển khai V3 hay bot production.

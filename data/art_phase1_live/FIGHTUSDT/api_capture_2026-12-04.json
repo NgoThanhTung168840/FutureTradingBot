@@ -1,0 +1,20 @@
+{
+  "symbol": "FIGHTUSDT",
+  "source": "GET /fapi/v1/aggTrades",
+  "start_ms": 1796342400000,
+  "end_ms_exclusive": 1796403600000,
+  "rows": 2308507,
+  "pages": 2309,
+  "first_event_id": 57219868,
+  "last_event_id": 59528374,
+  "first_timestamp_ms": 1796342400022,
+  "last_timestamp_ms": 1796403599634,
+  "last_trade_id": 113850258,
+  "boundary": {
+    "first_excluded_event_id": 59528375,
+    "first_excluded_timestamp_ms": 1796403600098
+  },
+  "normalized_sha256": "88d4cf8146b03614456591b1de8ed0fed4ed6bac2c639c77f5b3a22fb4c11140",
+  "api_base": "https://fapi.binance.com",
+  "captured_at_utc": "2026-12-04T19:06:25.844761+00:00"
+}

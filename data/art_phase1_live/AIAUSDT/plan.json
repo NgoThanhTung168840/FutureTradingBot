@@ -1,0 +1,23 @@
+{
+  "generated_at_utc": "2026-12-04T18:11:27.479151+00:00",
+  "start": "2026-12-02",
+  "end": "2026-12-03",
+  "kind": "aggTrades",
+  "requested": [
+    "AIAUSDT"
+  ],
+  "selected": [
+    "AIAUSDT"
+  ],
+  "rejected_current": [],
+  "universe_verified_current": true,
+  "historical_membership_verified": false,
+  "archives": 2,
+  "estimate": {
+    "sample_bytes": [
+      801405
+    ],
+    "estimated_total_zip_bytes": 1602810,
+    "warning": "Sample-based compressed-size estimate; symbol/day size can vary greatly."
+  }
+}

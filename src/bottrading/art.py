@@ -54,7 +54,7 @@ def _trade(side, entry, entry_t, exit_price, exit_t, cost_bps, high, low,
 
 
 def replay(times, prices, version="V1", d_bps=50, e_ratio=1.0,
-           cost_bps=13, latency_ms=1000, daily=False):
+           cost_bps=13, latency_ms=1000, daily=False, mark_interval_ms=DAY_MS):
     """One-pass state machine. Signal event cannot also be its fill/re-entry event.
 
     FLAT E is anchored to the first observed price after reset; position D to
@@ -64,7 +64,7 @@ def replay(times, prices, version="V1", d_bps=50, e_ratio=1.0,
     """
     multi = isinstance(cost_bps, (tuple, list))
     costs = tuple(cost_bps) if multi else (cost_bps,)
-    if version not in ("V0", "V1", "V2") or min(d_bps, e_ratio) <= 0 or not costs or min(costs) < 0 or latency_ms < 0:
+    if version not in ("V0", "V1", "V2") or min(d_bps, e_ratio) <= 0 or not costs or min(costs) < 0 or latency_ms < 0 or mark_interval_ms <= 0:
         raise ValueError("Invalid configuration")
     if len(times) != len(prices) or not times:
         raise ValueError("Empty or mismatched tape")
@@ -80,7 +80,7 @@ def replay(times, prices, version="V1", d_bps=50, e_ratio=1.0,
     peak = {c: 0.0 for c in costs}; max_dd = {c: 0.0 for c in costs}
     last_t = t0; last_p = p0; previous_t = None
     exposure_ms = 0; last_side = 0; last_mark_t = t0
-    next_day = (t0 // DAY_MS + 1) * DAY_MS
+    next_day = (t0 // mark_interval_ms + 1) * mark_interval_ms
     entries = 0; reentries = 0
     for t_raw, p_raw in zip(times, prices):
         t, p = int(t_raw), float(p_raw)
@@ -92,7 +92,7 @@ def replay(times, prices, version="V1", d_bps=50, e_ratio=1.0,
             for c in costs:
                 mark = realized[c] + (last_side * (last_p-entry) - (entry+last_p)*c/20_000 if last_side else 0)
                 daily_marks[c].append({"day_end_ms": next_day, "equity": mark})
-            next_day += DAY_MS
+            next_day += mark_interval_ms
         exposure_ms += (t-last_mark_t) if last_side != 0 else 0
         last_mark_t = t
         consumed = False
@@ -185,6 +185,7 @@ def summarize(trades, p0, t0, end, max_dd, exposure_ms, entries, reentries, dail
     # Cost proxy is quoted in price units for one fixed unit of the asset.
     return {"gross_pnl": gross, "total_cost": cost, "net_pnl": net,
             "gross_bps_initial": gross/p0*10_000, "net_bps_initial": net/p0*10_000,
+            "gross_expectancy_bps": sum(x["gross"]/x["entry"]*10_000 for x in trades)/n if n else None,
             "net_expectancy_bps": sum(x["net"]/x["entry"]*10_000 for x in trades)/n if n else None,
             "trade_count": n, "completed_trades": len(completed),
             "terminal_trades": n-len(completed), "turnover_notional": sum(x["entry"]+x["exit"] for x in trades),
