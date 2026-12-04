@@ -1,0 +1,4867 @@
+{
+  "rule": "Frozen Phase 2.2: opt 120m, validation 60m; >=2 completed; LCB 1 SE >0; adjacent D; selected D validation passes",
+  "total_decisions": 882,
+  "sequential_funnel": {
+    "scheduled": 882,
+    "data_complete": 879,
+    "some_d_has_two_completed": 879,
+    "some_d_positive_expectancy": 151,
+    "some_d_positive_lcb": 25,
+    "adjacent_d_region": 5,
+    "validation_pass": 0
+  },
+  "sequential_funnel_rates_of_scheduled": {
+    "scheduled": 1.0,
+    "data_complete": 0.9965986394557823,
+    "some_d_has_two_completed": 0.9965986394557823,
+    "some_d_positive_expectancy": 0.1712018140589569,
+    "some_d_positive_lcb": 0.02834467120181406,
+    "adjacent_d_region": 0.005668934240362812,
+    "validation_pass": 0.0
+  },
+  "by_symbol": [
+    {
+      "symbol": "AVAXUSDT",
+      "decisions": 294,
+      "reasons": {
+        "negative_expectancy": 234,
+        "lcb_failed": 45,
+        "no_adjacent_stable_d": 11,
+        "insufficient_data": 1,
+        "validation_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.7959183673469388,
+        "lcb_failed": 0.15306122448979592,
+        "no_adjacent_stable_d": 0.03741496598639456,
+        "insufficient_data": 0.003401360544217687,
+        "validation_failed": 0.01020408163265306
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "decisions": 294,
+      "reasons": {
+        "negative_expectancy": 249,
+        "lcb_failed": 39,
+        "insufficient_data": 1,
+        "no_adjacent_stable_d": 4,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8469387755102041,
+        "lcb_failed": 0.1326530612244898,
+        "insufficient_data": 0.003401360544217687,
+        "no_adjacent_stable_d": 0.013605442176870748,
+        "validation_failed": 0.003401360544217687
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "decisions": 294,
+      "reasons": {
+        "negative_expectancy": 245,
+        "lcb_failed": 42,
+        "no_adjacent_stable_d": 5,
+        "insufficient_data": 1,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8333333333333334,
+        "lcb_failed": 0.14285714285714285,
+        "no_adjacent_stable_d": 0.017006802721088437,
+        "insufficient_data": 0.003401360544217687,
+        "validation_failed": 0.003401360544217687
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    }
+  ],
+  "by_day": [
+    {
+      "day": "2026-10-22",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 58,
+        "lcb_failed": 4,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9206349206349206,
+        "lcb_failed": 0.06349206349206349,
+        "no_adjacent_stable_d": 0.015873015873015872
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-10-23",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 57,
+        "lcb_failed": 6
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.09523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-10-24",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 57,
+        "lcb_failed": 5,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.07936507936507936,
+        "no_adjacent_stable_d": 0.015873015873015872
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-10-25",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 55,
+        "lcb_failed": 8
+      },
+      "rates": {
+        "negative_expectancy": 0.873015873015873,
+        "lcb_failed": 0.12698412698412698
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-10-26",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 52,
+        "no_adjacent_stable_d": 3,
+        "lcb_failed": 8
+      },
+      "rates": {
+        "negative_expectancy": 0.8253968253968254,
+        "no_adjacent_stable_d": 0.047619047619047616,
+        "lcb_failed": 0.12698412698412698
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-10-27",
+      "decisions": 63,
+      "reasons": {
+        "insufficient_data": 3,
+        "negative_expectancy": 49,
+        "lcb_failed": 9,
+        "validation_failed": 1,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "insufficient_data": 0.047619047619047616,
+        "negative_expectancy": 0.7777777777777778,
+        "lcb_failed": 0.14285714285714285,
+        "validation_failed": 0.015873015873015872,
+        "no_adjacent_stable_d": 0.015873015873015872
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-10-28",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 49,
+        "lcb_failed": 7,
+        "no_adjacent_stable_d": 5,
+        "validation_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.7777777777777778,
+        "lcb_failed": 0.1111111111111111,
+        "no_adjacent_stable_d": 0.07936507936507936,
+        "validation_failed": 0.031746031746031744
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-10-29",
+      "decisions": 63,
+      "reasons": {
+        "lcb_failed": 25,
+        "negative_expectancy": 38
+      },
+      "rates": {
+        "lcb_failed": 0.3968253968253968,
+        "negative_expectancy": 0.6031746031746031
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-10-30",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 45,
+        "lcb_failed": 14,
+        "no_adjacent_stable_d": 3,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.2222222222222222,
+        "no_adjacent_stable_d": 0.047619047619047616,
+        "validation_failed": 0.015873015873015872
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-10-31",
+      "decisions": 63,
+      "reasons": {
+        "no_adjacent_stable_d": 1,
+        "negative_expectancy": 60,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "no_adjacent_stable_d": 0.015873015873015872,
+        "negative_expectancy": 0.9523809523809523,
+        "lcb_failed": 0.031746031746031744
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-11-01",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 56,
+        "lcb_failed": 5,
+        "no_adjacent_stable_d": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8888888888888888,
+        "lcb_failed": 0.07936507936507936,
+        "no_adjacent_stable_d": 0.031746031746031744
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-11-02",
+      "decisions": 63,
+      "reasons": {
+        "lcb_failed": 8,
+        "negative_expectancy": 55
+      },
+      "rates": {
+        "lcb_failed": 0.12698412698412698,
+        "negative_expectancy": 0.873015873015873
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-11-03",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 55,
+        "lcb_failed": 8
+      },
+      "rates": {
+        "negative_expectancy": 0.873015873015873,
+        "lcb_failed": 0.12698412698412698
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "day": "2026-11-04",
+      "decisions": 63,
+      "reasons": {
+        "negative_expectancy": 42,
+        "lcb_failed": 17,
+        "no_adjacent_stable_d": 3,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.6666666666666666,
+        "lcb_failed": 0.2698412698412698,
+        "no_adjacent_stable_d": 0.047619047619047616,
+        "validation_failed": 0.015873015873015872
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    }
+  ],
+  "by_utc_hour": [
+    {
+      "hour_utc": 3,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 33,
+        "insufficient_data": 3,
+        "lcb_failed": 5,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "insufficient_data": 0.07142857142857142,
+        "lcb_failed": 0.11904761904761904,
+        "no_adjacent_stable_d": 0.023809523809523808
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 4,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 34,
+        "lcb_failed": 7,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8095238095238095,
+        "lcb_failed": 0.16666666666666666,
+        "no_adjacent_stable_d": 0.023809523809523808
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 5,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 36,
+        "lcb_failed": 6
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 6,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 31,
+        "no_adjacent_stable_d": 4,
+        "lcb_failed": 7
+      },
+      "rates": {
+        "negative_expectancy": 0.7380952380952381,
+        "no_adjacent_stable_d": 0.09523809523809523,
+        "lcb_failed": 0.16666666666666666
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 7,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 30,
+        "lcb_failed": 11,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.2619047619047619,
+        "no_adjacent_stable_d": 0.023809523809523808
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 8,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 36,
+        "lcb_failed": 6
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 9,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 38,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.09523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 10,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 35,
+        "lcb_failed": 7
+      },
+      "rates": {
+        "negative_expectancy": 0.8333333333333334,
+        "lcb_failed": 0.16666666666666666
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 11,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 37,
+        "lcb_failed": 5
+      },
+      "rates": {
+        "negative_expectancy": 0.8809523809523809,
+        "lcb_failed": 0.11904761904761904
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 12,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 36,
+        "lcb_failed": 6
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 13,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 39,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 14,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 37,
+        "lcb_failed": 4,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8809523809523809,
+        "lcb_failed": 0.09523809523809523,
+        "no_adjacent_stable_d": 0.023809523809523808
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 15,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 33,
+        "no_adjacent_stable_d": 3,
+        "validation_failed": 1,
+        "lcb_failed": 5
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "no_adjacent_stable_d": 0.07142857142857142,
+        "validation_failed": 0.023809523809523808,
+        "lcb_failed": 0.11904761904761904
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 16,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 32,
+        "lcb_failed": 8,
+        "no_adjacent_stable_d": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.7619047619047619,
+        "lcb_failed": 0.19047619047619047,
+        "no_adjacent_stable_d": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 17,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 29,
+        "lcb_failed": 11,
+        "no_adjacent_stable_d": 1,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.6904761904761905,
+        "lcb_failed": 0.2619047619047619,
+        "no_adjacent_stable_d": 0.023809523809523808,
+        "validation_failed": 0.023809523809523808
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 18,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 37,
+        "lcb_failed": 3,
+        "validation_failed": 1,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8809523809523809,
+        "lcb_failed": 0.07142857142857142,
+        "validation_failed": 0.023809523809523808,
+        "no_adjacent_stable_d": 0.023809523809523808
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 19,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 32,
+        "lcb_failed": 8,
+        "no_adjacent_stable_d": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.7619047619047619,
+        "lcb_failed": 0.19047619047619047,
+        "no_adjacent_stable_d": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 20,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 38,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.09523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 21,
+      "decisions": 42,
+      "reasons": {
+        "negative_expectancy": 37,
+        "lcb_failed": 5
+      },
+      "rates": {
+        "negative_expectancy": 0.8809523809523809,
+        "lcb_failed": 0.11904761904761904
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 22,
+      "decisions": 42,
+      "reasons": {
+        "lcb_failed": 5,
+        "negative_expectancy": 34,
+        "no_adjacent_stable_d": 1,
+        "validation_failed": 2
+      },
+      "rates": {
+        "lcb_failed": 0.11904761904761904,
+        "negative_expectancy": 0.8095238095238095,
+        "no_adjacent_stable_d": 0.023809523809523808,
+        "validation_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "hour_utc": 23,
+      "decisions": 42,
+      "reasons": {
+        "no_adjacent_stable_d": 2,
+        "negative_expectancy": 34,
+        "lcb_failed": 6
+      },
+      "rates": {
+        "no_adjacent_stable_d": 0.047619047619047616,
+        "negative_expectancy": 0.8095238095238095,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    }
+  ],
+  "by_symbol_day": [
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-22",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 19,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.09523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-23",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 18,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-24",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 18,
+        "lcb_failed": 2,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.09523809523809523,
+        "no_adjacent_stable_d": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-25",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 19,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.09523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-26",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 18,
+        "no_adjacent_stable_d": 2,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "no_adjacent_stable_d": 0.09523809523809523,
+        "lcb_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-27",
+      "decisions": 21,
+      "reasons": {
+        "insufficient_data": 1,
+        "negative_expectancy": 17,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "insufficient_data": 0.047619047619047616,
+        "negative_expectancy": 0.8095238095238095,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-28",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 17,
+        "lcb_failed": 1,
+        "no_adjacent_stable_d": 2,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8095238095238095,
+        "lcb_failed": 0.047619047619047616,
+        "no_adjacent_stable_d": 0.09523809523809523,
+        "validation_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-29",
+      "decisions": 21,
+      "reasons": {
+        "lcb_failed": 8,
+        "negative_expectancy": 13
+      },
+      "rates": {
+        "lcb_failed": 0.38095238095238093,
+        "negative_expectancy": 0.6190476190476191
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-30",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 6,
+        "no_adjacent_stable_d": 2,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.5714285714285714,
+        "lcb_failed": 0.2857142857142857,
+        "no_adjacent_stable_d": 0.09523809523809523,
+        "validation_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-10-31",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 19,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.09523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-11-01",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 14,
+        "lcb_failed": 5,
+        "no_adjacent_stable_d": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.6666666666666666,
+        "lcb_failed": 0.23809523809523808,
+        "no_adjacent_stable_d": 0.09523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-11-02",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 18,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-11-03",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 17,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.8095238095238095,
+        "lcb_failed": 0.19047619047619047
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "day": "2026-11-04",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 15,
+        "no_adjacent_stable_d": 2,
+        "lcb_failed": 3,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "no_adjacent_stable_d": 0.09523809523809523,
+        "lcb_failed": 0.14285714285714285,
+        "validation_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-22",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 20,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9523809523809523,
+        "lcb_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-23",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 20,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9523809523809523,
+        "lcb_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-24",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 20,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9523809523809523,
+        "lcb_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-25",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 18,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-26",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 18,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-27",
+      "decisions": 21,
+      "reasons": {
+        "insufficient_data": 1,
+        "negative_expectancy": 17,
+        "lcb_failed": 2,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "insufficient_data": 0.047619047619047616,
+        "negative_expectancy": 0.8095238095238095,
+        "lcb_failed": 0.09523809523809523,
+        "no_adjacent_stable_d": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-28",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 17,
+        "lcb_failed": 1,
+        "no_adjacent_stable_d": 2,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8095238095238095,
+        "lcb_failed": 0.047619047619047616,
+        "no_adjacent_stable_d": 0.09523809523809523,
+        "validation_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-29",
+      "decisions": 21,
+      "reasons": {
+        "lcb_failed": 10,
+        "negative_expectancy": 11
+      },
+      "rates": {
+        "lcb_failed": 0.47619047619047616,
+        "negative_expectancy": 0.5238095238095238
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-30",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 16,
+        "no_adjacent_stable_d": 1,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.7619047619047619,
+        "no_adjacent_stable_d": 0.047619047619047616,
+        "lcb_failed": 0.19047619047619047
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-10-31",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 21
+      },
+      "rates": {
+        "negative_expectancy": 1.0
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-11-01",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 21
+      },
+      "rates": {
+        "negative_expectancy": 1.0
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-11-02",
+      "decisions": 21,
+      "reasons": {
+        "lcb_failed": 3,
+        "negative_expectancy": 18
+      },
+      "rates": {
+        "lcb_failed": 0.14285714285714285,
+        "negative_expectancy": 0.8571428571428571
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-11-03",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 18,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "day": "2026-11-04",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 14,
+        "lcb_failed": 7
+      },
+      "rates": {
+        "negative_expectancy": 0.6666666666666666,
+        "lcb_failed": 0.3333333333333333
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-22",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 19,
+        "lcb_failed": 1,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.047619047619047616,
+        "no_adjacent_stable_d": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-23",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 19,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.09523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-24",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 19,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.9047619047619048,
+        "lcb_failed": 0.09523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-25",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 18,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-26",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 16,
+        "no_adjacent_stable_d": 1,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.7619047619047619,
+        "no_adjacent_stable_d": 0.047619047619047616,
+        "lcb_failed": 0.19047619047619047
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-27",
+      "decisions": 21,
+      "reasons": {
+        "insufficient_data": 1,
+        "negative_expectancy": 15,
+        "lcb_failed": 4,
+        "validation_failed": 1
+      },
+      "rates": {
+        "insufficient_data": 0.047619047619047616,
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.19047619047619047,
+        "validation_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-28",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 15,
+        "lcb_failed": 5,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.23809523809523808,
+        "no_adjacent_stable_d": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-29",
+      "decisions": 21,
+      "reasons": {
+        "lcb_failed": 7,
+        "negative_expectancy": 14
+      },
+      "rates": {
+        "lcb_failed": 0.3333333333333333,
+        "negative_expectancy": 0.6666666666666666
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-30",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 17,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.8095238095238095,
+        "lcb_failed": 0.19047619047619047
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-10-31",
+      "decisions": 21,
+      "reasons": {
+        "no_adjacent_stable_d": 1,
+        "negative_expectancy": 20
+      },
+      "rates": {
+        "no_adjacent_stable_d": 0.047619047619047616,
+        "negative_expectancy": 0.9523809523809523
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-11-01",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 21
+      },
+      "rates": {
+        "negative_expectancy": 1.0
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-11-02",
+      "decisions": 21,
+      "reasons": {
+        "lcb_failed": 2,
+        "negative_expectancy": 19
+      },
+      "rates": {
+        "lcb_failed": 0.09523809523809523,
+        "negative_expectancy": 0.9047619047619048
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-11-03",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 20,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9523809523809523,
+        "lcb_failed": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-11-04",
+      "decisions": 21,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 7,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.6190476190476191,
+        "lcb_failed": 0.3333333333333333,
+        "no_adjacent_stable_d": 0.047619047619047616
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    }
+  ],
+  "by_symbol_hour": [
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 3,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "insufficient_data": 1,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "insufficient_data": 0.07142857142857142,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 4,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 11,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "lcb_failed": 0.21428571428571427
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 5,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 6,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 11,
+        "no_adjacent_stable_d": 2,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "no_adjacent_stable_d": 0.14285714285714285,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 7,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 9,
+        "lcb_failed": 4,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.6428571428571429,
+        "lcb_failed": 0.2857142857142857,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 8,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 9,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 10,
+      "decisions": 14,
+      "reasons": {
+        "lcb_failed": 5,
+        "negative_expectancy": 9
+      },
+      "rates": {
+        "lcb_failed": 0.35714285714285715,
+        "negative_expectancy": 0.6428571428571429
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 11,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 12,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 11,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "lcb_failed": 0.21428571428571427
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 13,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 14,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 15,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 8,
+        "no_adjacent_stable_d": 2,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.5714285714285714,
+        "no_adjacent_stable_d": 0.14285714285714285,
+        "lcb_failed": 0.2857142857142857
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 16,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "no_adjacent_stable_d": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "no_adjacent_stable_d": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 17,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 9,
+        "lcb_failed": 3,
+        "no_adjacent_stable_d": 1,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.6428571428571429,
+        "lcb_failed": 0.21428571428571427,
+        "no_adjacent_stable_d": 0.07142857142857142,
+        "validation_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 18,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 11,
+        "validation_failed": 1,
+        "lcb_failed": 1,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "validation_failed": 0.07142857142857142,
+        "lcb_failed": 0.07142857142857142,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 19,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 9,
+        "lcb_failed": 4,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.6428571428571429,
+        "lcb_failed": 0.2857142857142857,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 20,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 14
+      },
+      "rates": {
+        "negative_expectancy": 1.0
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 21,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 22,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 11,
+        "validation_failed": 1,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "validation_failed": 0.07142857142857142,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "hour_utc": 23,
+      "decisions": 14,
+      "reasons": {
+        "lcb_failed": 3,
+        "negative_expectancy": 10,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "lcb_failed": 0.21428571428571427,
+        "negative_expectancy": 0.7142857142857143,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 3,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 11,
+        "insufficient_data": 1,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "insufficient_data": 0.07142857142857142,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 4,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 10,
+        "lcb_failed": 3,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.21428571428571427,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 5,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 6,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 10,
+        "lcb_failed": 3,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.21428571428571427,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 7,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 10,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.2857142857142857
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 8,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 10,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.2857142857142857
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 9,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 10,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 14
+      },
+      "rates": {
+        "negative_expectancy": 1.0
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 11,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 12,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 13,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 14
+      },
+      "rates": {
+        "negative_expectancy": 1.0
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 14,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 15,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "no_adjacent_stable_d": 1,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "no_adjacent_stable_d": 0.07142857142857142,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 16,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 10,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.2857142857142857
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 17,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 18,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 19,
+      "decisions": 14,
+      "reasons": {
+        "lcb_failed": 2,
+        "negative_expectancy": 11,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "lcb_failed": 0.14285714285714285,
+        "negative_expectancy": 0.7857142857142857,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 20,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 11,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "lcb_failed": 0.21428571428571427
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 21,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 22,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "validation_failed": 1,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "validation_failed": 0.07142857142857142,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "hour_utc": 23,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 3,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 10,
+        "insufficient_data": 1,
+        "lcb_failed": 2,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "insufficient_data": 0.07142857142857142,
+        "lcb_failed": 0.14285714285714285,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 4,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 5,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 6,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 10,
+        "no_adjacent_stable_d": 1,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "no_adjacent_stable_d": 0.07142857142857142,
+        "lcb_failed": 0.21428571428571427
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 7,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 11,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "lcb_failed": 0.21428571428571427
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 8,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 14
+      },
+      "rates": {
+        "negative_expectancy": 1.0
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 9,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 10,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 11,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 12,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 13,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 14,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 1,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.07142857142857142,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 15,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "validation_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "validation_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 16,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 10,
+        "lcb_failed": 4
+      },
+      "rates": {
+        "negative_expectancy": 0.7142857142857143,
+        "lcb_failed": 0.2857142857142857
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 17,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 8,
+        "lcb_failed": 6
+      },
+      "rates": {
+        "negative_expectancy": 0.5714285714285714,
+        "lcb_failed": 0.42857142857142855
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 18,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 19,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 12,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "negative_expectancy": 0.8571428571428571,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 20,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 13,
+        "lcb_failed": 1
+      },
+      "rates": {
+        "negative_expectancy": 0.9285714285714286,
+        "lcb_failed": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 21,
+      "decisions": 14,
+      "reasons": {
+        "negative_expectancy": 11,
+        "lcb_failed": 3
+      },
+      "rates": {
+        "negative_expectancy": 0.7857142857142857,
+        "lcb_failed": 0.21428571428571427
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 22,
+      "decisions": 14,
+      "reasons": {
+        "lcb_failed": 2,
+        "negative_expectancy": 11,
+        "no_adjacent_stable_d": 1
+      },
+      "rates": {
+        "lcb_failed": 0.14285714285714285,
+        "negative_expectancy": 0.7857142857142857,
+        "no_adjacent_stable_d": 0.07142857142857142
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "hour_utc": 23,
+      "decisions": 14,
+      "reasons": {
+        "no_adjacent_stable_d": 1,
+        "negative_expectancy": 11,
+        "lcb_failed": 2
+      },
+      "rates": {
+        "no_adjacent_stable_d": 0.07142857142857142,
+        "negative_expectancy": 0.7857142857142857,
+        "lcb_failed": 0.14285714285714285
+      },
+      "d_stage_counts": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      },
+      "d_stage_rates": {
+        "10": {},
+        "20": {},
+        "30": {},
+        "50": {},
+        "75": {},
+        "100": {},
+        "150": {},
+        "200": {}
+      }
+    }
+  ]
+}

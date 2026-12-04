@@ -1,0 +1,839 @@
+{
+  "fixed_forced_vs_abstain": [
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "fixed_d_bps": 200,
+      "training_lcb_daily_return_bps": -11.331696881310076,
+      "forced_decisions": 294,
+      "complete_decisions": 293,
+      "traded_sessions": 7,
+      "no_trade_sessions": 286,
+      "profitable_traded_sessions": 1,
+      "loss_traded_sessions": 6,
+      "forced_total_bps": -309.636964690292,
+      "forced_mean_bps_per_complete_decision": -1.0567814494549215,
+      "conditional_mean_bps_per_traded_session": -44.23385209861315,
+      "abstain_if_training_lcb_nonpositive": true,
+      "abstain_total_bps": 0
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "fixed_d_bps": 200,
+      "training_lcb_daily_return_bps": -22.18902939266221,
+      "forced_decisions": 280,
+      "complete_decisions": 279,
+      "traded_sessions": 12,
+      "no_trade_sessions": 267,
+      "profitable_traded_sessions": 4,
+      "loss_traded_sessions": 8,
+      "forced_total_bps": -483.0251889682855,
+      "forced_mean_bps_per_complete_decision": -1.7312730787393744,
+      "conditional_mean_bps_per_traded_session": -40.252099080690456,
+      "abstain_if_training_lcb_nonpositive": true,
+      "abstain_total_bps": 0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "fixed_d_bps": 200,
+      "training_lcb_daily_return_bps": -2.1890088214388665,
+      "forced_decisions": 294,
+      "complete_decisions": 293,
+      "traded_sessions": 1,
+      "no_trade_sessions": 292,
+      "profitable_traded_sessions": 0,
+      "loss_traded_sessions": 1,
+      "forced_total_bps": -100.42385557704708,
+      "forced_mean_bps_per_complete_decision": -0.34274353439265215,
+      "conditional_mean_bps_per_traded_session": -100.42385557704708,
+      "abstain_if_training_lcb_nonpositive": true,
+      "abstain_total_bps": 0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "fixed_d_bps": 150,
+      "training_lcb_daily_return_bps": -20.09179432422066,
+      "forced_decisions": 280,
+      "complete_decisions": 279,
+      "traded_sessions": 13,
+      "no_trade_sessions": 266,
+      "profitable_traded_sessions": 4,
+      "loss_traded_sessions": 9,
+      "forced_total_bps": -365.43666870545076,
+      "forced_mean_bps_per_complete_decision": -1.3098088484066335,
+      "conditional_mean_bps_per_traded_session": -28.110512977342367,
+      "abstain_if_training_lcb_nonpositive": true,
+      "abstain_total_bps": 0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "fixed_d_bps": 100,
+      "training_lcb_daily_return_bps": -4.099361422348702,
+      "forced_decisions": 294,
+      "complete_decisions": 293,
+      "traded_sessions": 17,
+      "no_trade_sessions": 276,
+      "profitable_traded_sessions": 4,
+      "loss_traded_sessions": 13,
+      "forced_total_bps": -565.9573179276235,
+      "forced_mean_bps_per_complete_decision": -1.9315949417325036,
+      "conditional_mean_bps_per_traded_session": -33.29160693691903,
+      "abstain_if_training_lcb_nonpositive": true,
+      "abstain_total_bps": 0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "fixed_d_bps": 200,
+      "training_lcb_daily_return_bps": -15.299223994136526,
+      "forced_decisions": 280,
+      "complete_decisions": 279,
+      "traded_sessions": 6,
+      "no_trade_sessions": 273,
+      "profitable_traded_sessions": 2,
+      "loss_traded_sessions": 4,
+      "forced_total_bps": -291.23726375064894,
+      "forced_mean_bps_per_complete_decision": -1.0438611603965913,
+      "conditional_mean_bps_per_traded_session": -48.53954395844149,
+      "abstain_if_training_lcb_nonpositive": true,
+      "abstain_total_bps": 0
+    }
+  ],
+  "random_and_simple": [
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "windows": 293,
+      "fixed_d": 200,
+      "fixed_total_bps": -309.636964690292,
+      "simple_d200_total_bps": -309.636964690292,
+      "cash_total_bps": 0,
+      "random_d_uniform_seed": 2303,
+      "random_repetitions": 1000,
+      "random_total_median_bps": -13230.643938799574,
+      "random_total_p05_bps": -16703.13612004766,
+      "random_total_p95_bps": -10369.397956511068,
+      "fixed_beats_random_fraction": 1.0
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "windows": 279,
+      "fixed_d": 200,
+      "fixed_total_bps": -483.0251889682855,
+      "simple_d200_total_bps": -483.0251889682855,
+      "cash_total_bps": 0,
+      "random_d_uniform_seed": 2303,
+      "random_repetitions": 1000,
+      "random_total_median_bps": -25530.935246524605,
+      "random_total_p05_bps": -31938.847807768318,
+      "random_total_p95_bps": -20254.059206220845,
+      "fixed_beats_random_fraction": 1.0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "windows": 293,
+      "fixed_d": 200,
+      "fixed_total_bps": -100.42385557704708,
+      "simple_d200_total_bps": -100.42385557704708,
+      "cash_total_bps": 0,
+      "random_d_uniform_seed": 2303,
+      "random_repetitions": 1000,
+      "random_total_median_bps": -9367.38170735287,
+      "random_total_p05_bps": -12148.32128052844,
+      "random_total_p95_bps": -6957.691961478373,
+      "fixed_beats_random_fraction": 1.0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "windows": 279,
+      "fixed_d": 150,
+      "fixed_total_bps": -365.43666870545076,
+      "simple_d200_total_bps": -72.43966705505625,
+      "cash_total_bps": 0,
+      "random_d_uniform_seed": 2303,
+      "random_repetitions": 1000,
+      "random_total_median_bps": -17396.393897834776,
+      "random_total_p05_bps": -22970.61698596805,
+      "random_total_p95_bps": -13298.582932182975,
+      "fixed_beats_random_fraction": 1.0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "windows": 293,
+      "fixed_d": 100,
+      "fixed_total_bps": -565.9573179276235,
+      "simple_d200_total_bps": -54.07409152790875,
+      "cash_total_bps": 0,
+      "random_d_uniform_seed": 2303,
+      "random_repetitions": 1000,
+      "random_total_median_bps": -8828.979131938755,
+      "random_total_p05_bps": -11368.448166458607,
+      "random_total_p95_bps": -6650.187868144896,
+      "fixed_beats_random_fraction": 1.0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "windows": 279,
+      "fixed_d": 200,
+      "fixed_total_bps": -291.23726375064894,
+      "simple_d200_total_bps": -291.23726375064894,
+      "cash_total_bps": 0,
+      "random_d_uniform_seed": 2303,
+      "random_repetitions": 1000,
+      "random_total_median_bps": -17031.366977454203,
+      "random_total_p05_bps": -22017.280739155678,
+      "random_total_p95_bps": -13180.126558599588,
+      "fixed_beats_random_fraction": 1.0
+    }
+  ],
+  "range_prediction": [
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "phase": "Training",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 148,
+      "traded_sessions": 1,
+      "mean_return_bps": -0.2255116368939632,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "phase": "Training",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 147,
+      "traded_sessions": 4,
+      "mean_return_bps": -1.5936212143863153,
+      "profitable_rate": 0.006802721088435374
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "phase": "Training",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 146,
+      "traded_sessions": 3,
+      "mean_return_bps": 1.4466856578047473,
+      "profitable_rate": 0.0136986301369863
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "phase": "Development",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 122,
+      "traded_sessions": 4,
+      "mean_return_bps": -1.965802290845739,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "phase": "Development",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 100,
+      "traded_sessions": 1,
+      "mean_return_bps": -0.39077989194266466,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "phase": "Development",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 71,
+      "traded_sessions": 2,
+      "mean_return_bps": -0.43283233820909,
+      "profitable_rate": 0.014084507042253521
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "phase": "Training",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 140,
+      "traded_sessions": 3,
+      "mean_return_bps": 0.13998208048237956,
+      "profitable_rate": 0.014285714285714285
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "phase": "Training",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 139,
+      "traded_sessions": 8,
+      "mean_return_bps": -0.5268752462777629,
+      "profitable_rate": 0.02877697841726619
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "phase": "Training",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 141,
+      "traded_sessions": 8,
+      "mean_return_bps": -0.02191917307973662,
+      "profitable_rate": 0.028368794326241134
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "phase": "Development",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 113,
+      "traded_sessions": 7,
+      "mean_return_bps": -4.89939678021878,
+      "profitable_rate": 0.008849557522123894
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "phase": "Development",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 97,
+      "traded_sessions": 3,
+      "mean_return_bps": -0.3209946242186411,
+      "profitable_rate": 0.020618556701030927
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "phase": "Development",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        119.19927206551431,
+        181.70369704056847
+      ],
+      "sessions": 69,
+      "traded_sessions": 2,
+      "mean_return_bps": 1.4745380542847073,
+      "profitable_rate": 0.014492753623188406
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "phase": "Training",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 148,
+      "traded_sessions": 0,
+      "mean_return_bps": 0.0,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "phase": "Training",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 147,
+      "traded_sessions": 2,
+      "mean_return_bps": 1.2041755125871285,
+      "profitable_rate": 0.013605442176870748
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "phase": "Training",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 146,
+      "traded_sessions": 1,
+      "mean_return_bps": -0.27162137033208583,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "phase": "Development",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 106,
+      "traded_sessions": 1,
+      "mean_return_bps": -0.9473948639344064,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "phase": "Development",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 105,
+      "traded_sessions": 0,
+      "mean_return_bps": 0.0,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "phase": "Development",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 82,
+      "traded_sessions": 0,
+      "mean_return_bps": 0.0,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "phase": "Training",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 138,
+      "traded_sessions": 8,
+      "mean_return_bps": -2.7144024745636477,
+      "profitable_rate": 0.007246376811594203
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "phase": "Training",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 141,
+      "traded_sessions": 11,
+      "mean_return_bps": 3.4275278409663823,
+      "profitable_rate": 0.05673758865248227
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "phase": "Training",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 141,
+      "traded_sessions": 10,
+      "mean_return_bps": -0.7599874727426617,
+      "profitable_rate": 0.03546099290780142
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "phase": "Development",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 100,
+      "traded_sessions": 3,
+      "mean_return_bps": -1.9880023910467686,
+      "profitable_rate": 0.01
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "phase": "Development",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 99,
+      "traded_sessions": 6,
+      "mean_return_bps": -5.323176094989808,
+      "profitable_rate": 0.010101010101010102
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "phase": "Development",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        83.97042235869031,
+        130.2643227519923
+      ],
+      "sessions": 80,
+      "traded_sessions": 4,
+      "mean_return_bps": 4.504475047540214,
+      "profitable_rate": 0.025
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "phase": "Training",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 148,
+      "traded_sessions": 3,
+      "mean_return_bps": -0.30064517011752884,
+      "profitable_rate": 0.013513513513513514
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "phase": "Training",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 147,
+      "traded_sessions": 6,
+      "mean_return_bps": 0.2078622361790863,
+      "profitable_rate": 0.027210884353741496
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "phase": "Training",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 146,
+      "traded_sessions": 16,
+      "mean_return_bps": 0.650335990355596,
+      "profitable_rate": 0.03424657534246575
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "phase": "Development",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 99,
+      "traded_sessions": 4,
+      "mean_return_bps": -2.7383720591054876,
+      "profitable_rate": 0.010101010101010102
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "phase": "Development",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 100,
+      "traded_sessions": 4,
+      "mean_return_bps": -1.046536395600598,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "phase": "Development",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 94,
+      "traded_sessions": 9,
+      "mean_return_bps": -2.0234557927246857,
+      "profitable_rate": 0.031914893617021274
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "phase": "Training",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 138,
+      "traded_sessions": 3,
+      "mean_return_bps": -1.1576350986714414,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "phase": "Training",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 141,
+      "traded_sessions": 2,
+      "mean_return_bps": -0.6864989316857107,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "phase": "Training",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 141,
+      "traded_sessions": 4,
+      "mean_return_bps": 1.340596741677105,
+      "profitable_rate": 0.02127659574468085
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "phase": "Development",
+      "range_regime": "low",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 95,
+      "traded_sessions": 1,
+      "mean_return_bps": -0.8550307956125213,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "phase": "Development",
+      "range_regime": "mid",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 93,
+      "traded_sessions": 1,
+      "mean_return_bps": -0.259314480035005,
+      "profitable_rate": 0.0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "phase": "Development",
+      "range_regime": "high",
+      "training_bounds_bps": [
+        81.77763092681273,
+        127.82527723694278
+      ],
+      "sessions": 91,
+      "traded_sessions": 4,
+      "mean_return_bps": -2.042781225540703,
+      "profitable_rate": 0.02197802197802198
+    }
+  ],
+  "trade_distribution": [
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "sessions": 293,
+      "no_trade_sessions": 286,
+      "profitable_sessions": 1,
+      "loss_sessions": 6,
+      "trades": 8,
+      "net_trade_bps_p10": -112.81260032102699,
+      "net_trade_bps_median": -74.54580446497214,
+      "net_trade_bps_p90": 40.14949651433002,
+      "gross_positive_trade_rate": 0.375,
+      "net_positive_trade_rate": 0.25,
+      "overshoot_ratio_median": 0.298096766796604,
+      "whipsaw_rate": 1.0,
+      "holding_minutes_median": 12.855933333333333,
+      "top_5pct_positive_trades_share": 0.5995138400725285,
+      "prior_range_median_profitable": 195.68548862430578,
+      "prior_range_median_losing": 98.06183664051579,
+      "realized_overshoot_median_profitable": null,
+      "realized_overshoot_median_losing": 0.4344000879797681
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "sessions": 279,
+      "no_trade_sessions": 267,
+      "profitable_sessions": 4,
+      "loss_sessions": 8,
+      "trades": 16,
+      "net_trade_bps_p10": -133.62938005390808,
+      "net_trade_bps_median": -68.14922970797889,
+      "net_trade_bps_p90": 57.865995352440024,
+      "gross_positive_trade_rate": 0.375,
+      "net_positive_trade_rate": 0.375,
+      "overshoot_ratio_median": 0.298096766796604,
+      "whipsaw_rate": 0.9375,
+      "holding_minutes_median": 13.165133333333333,
+      "top_5pct_positive_trades_share": 0.5766226458073918,
+      "prior_range_median_profitable": 120.6272617611574,
+      "prior_range_median_losing": 84.96732026143727,
+      "realized_overshoot_median_profitable": 2.416378316032298,
+      "realized_overshoot_median_losing": 0.38087425290051147
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "sessions": 293,
+      "no_trade_sessions": 292,
+      "profitable_sessions": 0,
+      "loss_sessions": 1,
+      "trades": 1,
+      "net_trade_bps_p10": -102.94606741573035,
+      "net_trade_bps_median": -102.94606741573035,
+      "net_trade_bps_p90": -102.94606741573035,
+      "gross_positive_trade_rate": 0.0,
+      "net_positive_trade_rate": 0.0,
+      "overshoot_ratio_median": 0.12557832121612408,
+      "whipsaw_rate": 1.0,
+      "holding_minutes_median": 12.875483333333333,
+      "top_5pct_positive_trades_share": null,
+      "prior_range_median_profitable": null,
+      "prior_range_median_losing": 54.15162454873693,
+      "realized_overshoot_median_profitable": null,
+      "realized_overshoot_median_losing": null
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "sessions": 279,
+      "no_trade_sessions": 266,
+      "profitable_sessions": 4,
+      "loss_sessions": 9,
+      "trades": 17,
+      "net_trade_bps_p10": -111.53642216891843,
+      "net_trade_bps_median": -53.296370967741225,
+      "net_trade_bps_p90": 4.923618219036254,
+      "gross_positive_trade_rate": 0.29411764705882354,
+      "net_positive_trade_rate": 0.23529411764705882,
+      "overshoot_ratio_median": 0.32824138366368005,
+      "whipsaw_rate": 0.8823529411764706,
+      "holding_minutes_median": 21.310983333333333,
+      "top_5pct_positive_trades_share": 0.7154248110079802,
+      "prior_range_median_profitable": 123.39126973596925,
+      "prior_range_median_losing": 93.25771896660248,
+      "realized_overshoot_median_profitable": 3.321379781420757,
+      "realized_overshoot_median_losing": 0.32824138366368005
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "sessions": 293,
+      "no_trade_sessions": 276,
+      "profitable_sessions": 4,
+      "loss_sessions": 13,
+      "trades": 23,
+      "net_trade_bps_p10": -87.53386038186157,
+      "net_trade_bps_median": -22.54312811274655,
+      "net_trade_bps_p90": 18.31618581907024,
+      "gross_positive_trade_rate": 0.34782608695652173,
+      "net_positive_trade_rate": 0.2608695652173913,
+      "overshoot_ratio_median": 0.1835456704815393,
+      "whipsaw_rate": 0.9565217391304348,
+      "holding_minutes_median": 7.7889333333333335,
+      "top_5pct_positive_trades_share": 0.48756367616194174,
+      "prior_range_median_profitable": 129.30113272066615,
+      "prior_range_median_losing": 114.6220570012391,
+      "realized_overshoot_median_profitable": 1.7834923268353369,
+      "realized_overshoot_median_losing": 0.3717435636105484
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "sessions": 279,
+      "no_trade_sessions": 273,
+      "profitable_sessions": 2,
+      "loss_sessions": 4,
+      "trades": 8,
+      "net_trade_bps_p10": -135.1097135229487,
+      "net_trade_bps_median": -61.562293217535036,
+      "net_trade_bps_p90": 63.98665048543581,
+      "gross_positive_trade_rate": 0.25,
+      "net_positive_trade_rate": 0.25,
+      "overshoot_ratio_median": 0.2106593638087168,
+      "whipsaw_rate": 0.875,
+      "holding_minutes_median": 13.773733333333332,
+      "top_5pct_positive_trades_share": 0.615798699573858,
+      "prior_range_median_profitable": 160.98949641700213,
+      "prior_range_median_losing": 114.6220570012391,
+      "realized_overshoot_median_profitable": 1.5533980582524232,
+      "realized_overshoot_median_losing": 0.39531779443474485
+    }
+  ],
+  "scope": "Development only for out-of-sample scores; range thresholds from Training; cost 13 bps; execution latency 1000 ms; 1 minute decision delay"
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "symbol": "AVAXUSDT",
+    "session_min": 30,
+    "time_group": "evaluated_03_plus",
+    "complete_windows": 294,
+    "traded_sessions": 7,
+    "profitable_sessions": 1,
+    "mean_return_bps": -1.0531869547288846
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "session_min": 30,
+    "time_group": "excluded_00_02",
+    "complete_windows": 41,
+    "traded_sessions": 1,
+    "profitable_sessions": 1,
+    "mean_return_bps": 1.0786687262609744
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "session_min": 60,
+    "time_group": "evaluated_03_plus",
+    "complete_windows": 280,
+    "traded_sessions": 12,
+    "profitable_sessions": 4,
+    "mean_return_bps": -1.7250899606010197
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "session_min": 60,
+    "time_group": "excluded_00_02",
+    "complete_windows": 41,
+    "traded_sessions": 3,
+    "profitable_sessions": 1,
+    "mean_return_bps": 0.6074676931684964
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "session_min": 30,
+    "time_group": "evaluated_03_plus",
+    "complete_windows": 294,
+    "traded_sessions": 1,
+    "profitable_sessions": 0,
+    "mean_return_bps": -0.34157774005798325
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "session_min": 30,
+    "time_group": "excluded_00_02",
+    "complete_windows": 41,
+    "traded_sessions": 1,
+    "profitable_sessions": 1,
+    "mean_return_bps": 2.2566222046077646
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "session_min": 60,
+    "time_group": "evaluated_03_plus",
+    "complete_windows": 280,
+    "traded_sessions": 13,
+    "profitable_sessions": 4,
+    "mean_return_bps": -1.3051309596623242
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "session_min": 60,
+    "time_group": "excluded_00_02",
+    "complete_windows": 41,
+    "traded_sessions": 5,
+    "profitable_sessions": 2,
+    "mean_return_bps": -3.743041247213619
+  },
+  {
+    "symbol": "SOLUSDT",
+    "session_min": 30,
+    "time_group": "evaluated_03_plus",
+    "complete_windows": 294,
+    "traded_sessions": 17,
+    "profitable_sessions": 4,
+    "mean_return_bps": -1.925024890910284
+  },
+  {
+    "symbol": "SOLUSDT",
+    "session_min": 30,
+    "time_group": "excluded_00_02",
+    "complete_windows": 41,
+    "traded_sessions": 5,
+    "profitable_sessions": 2,
+    "mean_return_bps": -8.130273215275961
+  },
+  {
+    "symbol": "SOLUSDT",
+    "session_min": 60,
+    "time_group": "evaluated_03_plus",
+    "complete_windows": 280,
+    "traded_sessions": 6,
+    "profitable_sessions": 2,
+    "mean_return_bps": -1.0401330848237462
+  },
+  {
+    "symbol": "SOLUSDT",
+    "session_min": 60,
+    "time_group": "excluded_00_02",
+    "complete_windows": 41,
+    "traded_sessions": 2,
+    "profitable_sessions": 0,
+    "mean_return_bps": -0.7152384378743836
+  }
+]

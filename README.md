@@ -33,3 +33,5 @@ Xem [hướng dẫn chạy](docs/guides/running.md) để tải và kiểm tra d
 [Hướng dẫn Phase 2.1](docs/guides/phase2_1.md) chứa lệnh tái lập benchmark engine, đối chiếu `trades`/`aggTrades`, mô phỏng hai loại độ trễ và session A–D. Kết quả Phase 2 trước đó vẫn được giữ trong `results/pilot_2day_agg_sample5/` để đối chiếu.
 
 [Báo cáo Phase 2.2](docs/reports/phase2_2_market_opportunity.md) có kết quả Training/Development trên SOL, DOGE, AVAX, oracle opportunity, sample size và parameter persistence. [Hướng dẫn chạy Phase 2.2](docs/guides/phase2_2_run.md) ghi các lệnh tái lập. Kết luận hiện tại là **No-Go** cho bot production; Untouched Holdout chưa được dùng.
+
+[Báo cáo Phase 2.3](docs/reports/phase2_3_decision_diagnostics.md) phân rã No Candidate, kiểm tra Fixed D bắt buộc giao dịch so với quyền đứng ngoài, phân phối giao dịch và benchmark cùng lịch. [Hướng dẫn tái lập](docs/guides/phase2_3_run.md) ghi lệnh chạy. Kết luận nghiên cứu hiện tại: dừng phát triển baseline phiên 30–60 phút; Holdout vẫn chưa được mở.
