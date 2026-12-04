@@ -1,0 +1,28 @@
+{
+  "symbol": "SOLUSDT",
+  "days": [
+    "2026-11-17",
+    "2026-11-18"
+  ],
+  "source_root": "data",
+  "start_ms": 1794873600000,
+  "end_ms_exclusive": 1795046400000,
+  "rows": 558414,
+  "closed_minute_bars": 2880,
+  "atr_observations": 2851,
+  "atr_bps": {
+    "p10": 9.78169045395925,
+    "median": 12.561029738126809,
+    "p90": 22.118587608261432,
+    "p99": 31.62162162162148
+  },
+  "d100_over_atr_median": 7.961130742049554,
+  "e200_over_atr_median": 15.922261484099108,
+  "directional_changes": 229217,
+  "nonzero_price_changes": 311873,
+  "directional_change_fraction": 0.7349690418856394,
+  "directional_changes_per_hour": 4775.354166666667,
+  "max_interevent_gap_ms": 8424,
+  "incomplete_target_window": false,
+  "processing_seconds": 3.061006899923086
+}

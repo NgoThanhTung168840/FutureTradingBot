@@ -1,0 +1,28 @@
+{
+  "symbol": "AVAXUSDT",
+  "days": [
+    "2026-11-17",
+    "2026-11-18"
+  ],
+  "source_root": "data",
+  "start_ms": 1794873600000,
+  "end_ms_exclusive": 1795046400000,
+  "rows": 214495,
+  "closed_minute_bars": 2880,
+  "atr_observations": 2851,
+  "atr_bps": {
+    "p10": 10.189228529839866,
+    "median": 13.157278644004336,
+    "p90": 21.5327950134581,
+    "p99": 32.12396069538926
+  },
+  "d100_over_atr_median": 7.600355871886105,
+  "e200_over_atr_median": 15.20071174377221,
+  "directional_changes": 58854,
+  "nonzero_price_changes": 125459,
+  "directional_change_fraction": 0.4691094301724069,
+  "directional_changes_per_hour": 1226.125,
+  "max_interevent_gap_ms": 20526,
+  "incomplete_target_window": false,
+  "processing_seconds": 2.2696607999969274
+}

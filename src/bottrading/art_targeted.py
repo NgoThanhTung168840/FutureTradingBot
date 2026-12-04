@@ -172,6 +172,22 @@ def main():
     ticks=tick_sizes(a.root/"universe_current.json")
     all_rows=[]; invalid=[]; coverage={};began=time.perf_counter();cpu_began=time.process_time()
     checkpoint=a.out/"replay.partial.jsonl"
+    fingerprint_path=a.out/"replay.partial.fingerprint.json"
+    fingerprint_input={"windows":WINDOWS,"d_grid":D_GRID,"ratios":RATIOS,
+                       "costs":COSTS,"latencies":LATENCIES,
+                       "source_sha256":hashlib.sha256(Path(__file__).read_bytes()+
+                           (Path(__file__).with_name("art.py")).read_bytes()).hexdigest(),
+                       "manifest_sha256":{s:hashlib.sha256((a.root/s/"manifest.jsonl").read_bytes()).hexdigest()
+                           for s in WINDOWS},
+                       "api_sha256":{s:hashlib.sha256((a.root/s/"normalized"/"aggTrades"/s/
+                           "2026-12-04.api.json").read_bytes()).hexdigest() if
+                           (a.root/s/"normalized"/"aggTrades"/s/"2026-12-04.api.json").exists()
+                           else None for s in WINDOWS}}
+    fingerprint=hashlib.sha256(json.dumps(fingerprint_input,sort_keys=True).encode()).hexdigest()
+    if checkpoint.exists() and checkpoint.stat().st_size:
+        if not fingerprint_path.exists() or json.loads(fingerprint_path.read_text(encoding="utf-8")).get("sha256")!=fingerprint:
+            raise ValueError("Checkpoint fingerprint mismatch or missing; isolate old checkpoint before replay")
+    fingerprint_path.write_text(json.dumps({"sha256":fingerprint,"inputs":fingerprint_input},indent=2),encoding="utf-8")
     done=set()
     if checkpoint.exists():
         for line in checkpoint.read_text(encoding="utf-8").splitlines():

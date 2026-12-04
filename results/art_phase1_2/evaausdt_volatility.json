@@ -1,0 +1,32 @@
+{
+  "symbol": "EVAAUSDT",
+  "days": [
+    "2026-11-28",
+    "2026-11-29",
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03"
+  ],
+  "source_root": "data\\art_phase1_live\\EVAAUSDT",
+  "start_ms": 1795885200000,
+  "end_ms_exclusive": 1796342400000,
+  "rows": 92666610,
+  "closed_minute_bars": 7620,
+  "atr_observations": 7591,
+  "atr_bps": {
+    "p10": 81.00058487425203,
+    "median": 166.49684710668797,
+    "p90": 326.58197831978305,
+    "p99": 530.6804239530518
+  },
+  "d100_over_atr_median": 0.6006119739668219,
+  "e200_over_atr_median": 1.2012239479336437,
+  "directional_changes": 16277143,
+  "nonzero_price_changes": 92183830,
+  "directional_change_fraction": 0.17657264837011002,
+  "directional_changes_per_hour": 128166.48031496063,
+  "max_interevent_gap_ms": 2937,
+  "incomplete_target_window": true,
+  "processing_seconds": 909.6333496000152
+}

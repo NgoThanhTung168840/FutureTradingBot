@@ -1,0 +1,38 @@
+{
+  "symbol": "DOGEUSDT",
+  "days": [
+    "2026-11-17",
+    "2026-11-18"
+  ],
+  "latency_ms": 0,
+  "d_bps": 100,
+  "e_bps": 200,
+  "summary": {
+    "gross_pnl": -0.0018699999999999967,
+    "total_cost": 0.0006117475,
+    "net_pnl": -0.0024817474999999966,
+    "gross_bps_initial": -317.37949762389627,
+    "net_bps_initial": -421.206296673455,
+    "gross_expectancy_bps": -39.473729012603286,
+    "net_expectancy_bps": -52.46338099599706,
+    "trade_count": 8,
+    "completed_trades": 8,
+    "terminal_trades": 0,
+    "turnover_notional": 0.94115,
+    "profit_factor": 0.1743974975245218,
+    "max_drawdown": 0.002960226000000003,
+    "max_drawdown_bps_initial": 502.41446028513286,
+    "average_win": 0.0005242360000000033,
+    "average_loss": 0.0004294262142857143,
+    "max_consecutive_losses": 6,
+    "time_in_market_fraction": 0.08404474608587954,
+    "time_flat_fraction": 0.9159552539141205,
+    "average_holding_ms": 1815345.0,
+    "whipsaw_frequency_completed": 0.875,
+    "reentry_count": 7,
+    "top_10pct_profit_share": 1.0,
+    "favourable_excursion_capture_ratio": 0.20761245674740622,
+    "daily_marks": []
+  },
+  "runtime_seconds": 2.9582562998402864
+}

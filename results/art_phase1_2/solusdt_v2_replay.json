@@ -1,0 +1,38 @@
+{
+  "symbol": "SOLUSDT",
+  "days": [
+    "2026-11-17",
+    "2026-11-18"
+  ],
+  "latency_ms": 0,
+  "d_bps": 100,
+  "e_bps": 200,
+  "summary": {
+    "gross_pnl": 0.0,
+    "total_cost": 0.859599,
+    "net_pnl": -0.859599,
+    "gross_bps_initial": 0.0,
+    "net_bps_initial": -120.1900167785235,
+    "gross_expectancy_bps": 0.30967677159661017,
+    "net_expectancy_bps": -12.682103212952597,
+    "trade_count": 9,
+    "completed_trades": 9,
+    "terminal_trades": 0,
+    "turnover_notional": 1322.46,
+    "profit_factor": 0.5951428387744904,
+    "max_drawdown": 2.643019000000005,
+    "max_drawdown_bps_initial": 369.54963646532514,
+    "average_win": 0.42120549999999907,
+    "average_loss": 0.3538692499999995,
+    "max_consecutive_losses": 4,
+    "time_in_market_fraction": 0.24028319959767583,
+    "time_flat_fraction": 0.7597168004023241,
+    "average_holding_ms": 4613436.444444444,
+    "whipsaw_frequency_completed": 0.6666666666666666,
+    "reentry_count": 8,
+    "top_10pct_profit_share": 0.7724095878773309,
+    "favourable_excursion_capture_ratio": 0.23308270676691767,
+    "daily_marks": []
+  },
+  "runtime_seconds": 4.552313999971375
+}

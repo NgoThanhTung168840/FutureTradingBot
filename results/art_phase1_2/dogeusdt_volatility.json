@@ -1,0 +1,28 @@
+{
+  "symbol": "DOGEUSDT",
+  "days": [
+    "2026-11-17",
+    "2026-11-18"
+  ],
+  "source_root": "data",
+  "start_ms": 1794873600000,
+  "end_ms_exclusive": 1795046400000,
+  "rows": 236297,
+  "closed_minute_bars": 2880,
+  "atr_observations": 2851,
+  "atr_bps": {
+    "p10": 8.052340211374107,
+    "median": 10.836437521164866,
+    "p90": 18.61596786057837,
+    "p99": 28.466947960618782
+  },
+  "d100_over_atr_median": 9.228125000000043,
+  "e200_over_atr_median": 18.456250000000086,
+  "directional_changes": 82177,
+  "nonzero_price_changes": 124192,
+  "directional_change_fraction": 0.6616931847461994,
+  "directional_changes_per_hour": 1712.0208333333333,
+  "max_interevent_gap_ms": 16211,
+  "incomplete_target_window": false,
+  "processing_seconds": 2.530043500009924
+}

@@ -1,0 +1,31 @@
+{
+  "symbol": "AIAUSDT",
+  "date_utc": "2026-12-03",
+  "source": "https://data.binance.vision/data/futures/um/daily/bookDepth/AIAUSDT/AIAUSDT-bookDepth-2026-12-03.zip",
+  "sha256": "7d3a37d3297c51acd8aa15f9191b95bd5ad95bb6c0cfa69d164e8dffc5eb6251",
+  "rows": 34560,
+  "snapshots": 2880,
+  "first_timestamp": "2026-12-03 00:00:02",
+  "last_timestamp": "2026-12-03 23:59:31",
+  "columns": [
+    "timestamp",
+    "percentage",
+    "depth",
+    "notional"
+  ],
+  "percentage_levels": [
+    "-5.00",
+    "-4.00",
+    "-3.00",
+    "-2.00",
+    "-1.00",
+    "-0.20",
+    "0.20",
+    "1.00",
+    "2.00",
+    "3.00",
+    "4.00",
+    "5.00"
+  ],
+  "has_bbo": false
+}

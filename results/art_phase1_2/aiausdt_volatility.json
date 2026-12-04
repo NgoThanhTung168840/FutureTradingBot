@@ -1,0 +1,29 @@
+{
+  "symbol": "AIAUSDT",
+  "days": [
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04"
+  ],
+  "source_root": "data\\art_phase1_live\\AIAUSDT",
+  "start_ms": 1796230800000,
+  "end_ms_exclusive": 1796403600000,
+  "rows": 416814,
+  "closed_minute_bars": 2880,
+  "atr_observations": 2851,
+  "atr_bps": {
+    "p10": 18.70221120066129,
+    "median": 47.589931723224225,
+    "p90": 78.74107874107872,
+    "p99": 293.1159420289857
+  },
+  "d100_over_atr_median": 2.101284796573879,
+  "e200_over_atr_median": 4.202569593147758,
+  "directional_changes": 153058,
+  "nonzero_price_changes": 342749,
+  "directional_change_fraction": 0.4465600191393702,
+  "directional_changes_per_hour": 3188.7083333333335,
+  "max_interevent_gap_ms": 84200,
+  "incomplete_target_window": false,
+  "processing_seconds": 4.835024900035933
+}

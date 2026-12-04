@@ -1,0 +1,38 @@
+{
+  "symbol": "AVAXUSDT",
+  "days": [
+    "2026-11-17",
+    "2026-11-18"
+  ],
+  "latency_ms": 0,
+  "d_bps": 100,
+  "e_bps": 200,
+  "summary": {
+    "gross_pnl": -0.19800000000000217,
+    "total_cost": 0.1012778,
+    "net_pnl": -0.29927780000000215,
+    "gross_bps_initial": -278.32443070003114,
+    "net_bps_initial": -420.6885015462498,
+    "gross_expectancy_bps": -25.295862775489663,
+    "net_expectancy_bps": -38.29240086005557,
+    "trade_count": 11,
+    "completed_trades": 11,
+    "terminal_trades": 0,
+    "turnover_notional": 155.812,
+    "profit_factor": 0.22286196532091815,
+    "max_drawdown": 0.332422050000002,
+    "max_drawdown_bps_initial": 467.2786758504386,
+    "average_win": 0.0429123499999996,
+    "average_loss": 0.04278916666666682,
+    "max_consecutive_losses": 5,
+    "time_in_market_fraction": 0.2285050355111684,
+    "time_flat_fraction": 0.7714949644888316,
+    "average_holding_ms": 3589559.6363636362,
+    "whipsaw_frequency_completed": 0.7272727272727273,
+    "reentry_count": 10,
+    "top_10pct_profit_share": 0.7785870501149464,
+    "favourable_excursion_capture_ratio": 0.18632478632478508,
+    "daily_marks": []
+  },
+  "runtime_seconds": 2.5993103000801057
+}
