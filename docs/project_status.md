@@ -1,0 +1,14 @@
+# Project status
+
+**Cập nhật 04/12/2026 — Research closed for current baseline.** Dự án hiện là kho nghiên cứu và pipeline dữ liệu/backtest chỉ đọc. Baseline Trailing Stop and Reverse theo phiên 30–60 phút không có đủ bằng chứng về khả năng sinh lời để tiếp tục đầu tư phát triển. [Tài liệu kết luận](reports/stop_reverse_final_conclusion.md) là điểm vào chính; [roadmap](roadmap.md) ghi cổng quyết định.
+
+| Hạng mục | Trạng thái hiện tại |
+|---|---|
+| Source, dữ liệu, unit test, kết quả Phase 1–2.3 | Giữ nguyên để tái lập và review. |
+| Binance Futures public-data collector/audit/backtest | Có source và kết quả nghiên cứu; không đặt lệnh. |
+| Baseline D/k/candidate selection | Đóng; không tiếp tục tối ưu trên Development đã xem. |
+| Untouched Holdout | Chưa mở, không dùng cho kết luận baseline. |
+| Market Scanner Bot, Trading Bot, Telegram production | Chưa triển khai; không có kế hoạch triển khai cho baseline. |
+| Kiến trúc hai bot độc lập, Python, Binance Futures, Telegram | Giữ như thiết kế có thể tái sử dụng cho chiến lược khác nếu được kiểm chứng riêng. |
+
+Kết luận dừng không áp dụng cho mọi chiến lược Trailing Stop hoặc mọi biến thể Stop and Reverse. Các giới hạn quan trọng: chỉ ba coin và 35 ngày trong Phase 2.2/2.3, trade-price execution proxy, không có BBO/depth/funding/fill thực, cửa sổ có phụ thuộc và chưa kiểm tra Holdout.
