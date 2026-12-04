@@ -27,3 +27,7 @@ python -m bottrading.collect --help
 ```
 
 Xem [hướng dẫn chạy](docs/guides/running.md) để tải và kiểm tra dữ liệu. [Báo cáo Phase 2](docs/reports/phase2.md) liên kết bảng 1.140 tổ hợp và biểu đồ của khảo sát 19 coin × 2 ngày. Kết quả này chỉ là nghiên cứu trên giá giao dịch quan sát, chưa xác minh giá khớp lệnh thực tế.
+
+Định hướng tiếp theo: [kiểm định giao dịch theo phiên](docs/research/session_based_adaptive_trading.md) và [kiểm chứng Phase 2.1](docs/reports/phase2_1_verification.md). Hai tài liệu tách rõ những gì đã đo từ hai ngày dữ liệu và những gì còn phải xây/test trước khi đánh giá H1–H5.
+
+[Hướng dẫn Phase 2.1](docs/guides/phase2_1.md) chứa lệnh tái lập benchmark engine, đối chiếu `trades`/`aggTrades`, mô phỏng hai loại độ trễ và session A–D. Kết quả Phase 2 trước đó vẫn được giữ trong `results/pilot_2day_agg_sample5/` để đối chiếu.

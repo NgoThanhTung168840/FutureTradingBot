@@ -1,0 +1,46 @@
+{
+  "trained_from_ms": 1794873600000,
+  "trained_until_ms": 1794960000000,
+  "regions_bps": {},
+  "cost_bps": 10,
+  "min_completed": 30,
+  "note": "Training interval ends before all evaluation decisions.",
+  "spec": {
+    "root": "data",
+    "kind": "aggTrades",
+    "symbols": [
+      "BTCUSDT",
+      "SOLUSDT"
+    ],
+    "dates": [
+      "2026-11-17"
+    ],
+    "start": "2026-11-17T00:00:00Z",
+    "end": "2026-11-18T00:00:00Z",
+    "policy": "short",
+    "fixed_symbol": null,
+    "fixed_d_bps": null,
+    "no_coin_selection": false,
+    "prior": null,
+    "build_prior": true,
+    "benchmark_abcd": false,
+    "optimization_min": 120,
+    "validation_min": 60,
+    "session_min": 30,
+    "decision_delay_min": 0,
+    "execution_latency_ms": 0,
+    "step_min": 30,
+    "d_bps": [
+      20.0,
+      50.0,
+      100.0
+    ],
+    "cost_bps": 10,
+    "min_completed": 30,
+    "stop_loss_bps": null,
+    "extension": "none",
+    "max_extensions": 0,
+    "market_range_min_bps": 50,
+    "out": "results\\phase2_1\\prior_day1.json"
+  }
+}

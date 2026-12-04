@@ -1,0 +1,25 @@
+{
+  "symbol": "BTCUSDT",
+  "kind": "aggTrades",
+  "dates": [
+    "2026-11-17"
+  ],
+  "sample_every": 1,
+  "d_bps": [
+    50.0,
+    100.0
+  ],
+  "modes": [
+    "entry_pct"
+  ],
+  "cost_bps": [
+    0.0,
+    10.0
+  ],
+  "configurations": 4,
+  "reference_seconds": 32.466855000006035,
+  "single_pass_seconds": 11.893611600156873,
+  "speedup": 2.729772594859059,
+  "all_metrics_equivalent": true,
+  "environment": "wall-clock on local machine; includes decompression/CSV parse"
+}

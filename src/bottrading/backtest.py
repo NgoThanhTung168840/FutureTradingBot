@@ -49,7 +49,7 @@ def date_range(start, count):
     return [(first + dt.timedelta(days=i)).isoformat() for i in range(count)]
 
 
-def backtest(rows, d_bps, mode, cost_bps, tick_size=0.0):
+def backtest(rows, d_bps, mode, cost_bps, tick_size=0.0, return_trades=False):
     if d_bps <= 0 or mode not in ("absolute", "entry_pct"):
         raise ValueError("Invalid D or mode")
     if cost_bps < 0:
@@ -119,8 +119,9 @@ def backtest(rows, d_bps, mode, cost_bps, tick_size=0.0):
                        "overshoot": side * (extreme - entry),
                        "d": d_current, "gross": gross, "cost": cost,
                        "net": gross - cost, "terminal": True})
-    return summarize(trades, p0, first_t, last_t, drawdown, observations,
-                     terminal_open, d_bps, mode, cost_bps)
+    metrics = summarize(trades, p0, first_t, last_t, drawdown, observations,
+                        terminal_open, d_bps, mode, cost_bps)
+    return (metrics, trades) if return_trades else metrics
 
 
 def summarize(trades, p0, first_t, last_t, drawdown, observations,
@@ -247,19 +248,24 @@ def main():
     modes = ["absolute", "entry_pct"] if a.mode == "both" else [a.mode]
     results = []
     selections = []
+    from .grid import backtest_grid
     for symbol in a.symbols:
         for fold in range(a.folds):
             origin = (dt.date.fromisoformat(a.start) + dt.timedelta(days=fold * a.step_days)).isoformat()
             opt_days = date_range(origin, a.window_days)
             val_origin = (dt.date.fromisoformat(origin) + dt.timedelta(days=a.window_days)).isoformat()
             val_days = date_range(val_origin, a.window_days)
+            phase_grids = {
+                phase: backtest_grid(partitions(a.root, a.kind, symbol, dates, a.sample_every),
+                                     a.d_bps, modes, a.cost_bps, a.tick_size)
+                for phase, dates in (("optimization", opt_days), ("validation", val_days))
+            }
             for mode in modes:
                 fold_rows = []
                 for phase, dates in (("optimization", opt_days), ("validation", val_days)):
                     for d in a.d_bps:
                         for cost in a.cost_bps:
-                            metrics = backtest(partitions(a.root, a.kind, symbol, dates, a.sample_every),
-                                               d, mode, cost, a.tick_size)
+                            metrics = phase_grids[phase][(mode, d, cost)]
                             row = {"symbol": symbol, "fold": fold, "phase": phase,
                                    "start": dates[0], "end": dates[-1],
                                    "sample_every": a.sample_every, "tick_size_checked": a.tick_size,

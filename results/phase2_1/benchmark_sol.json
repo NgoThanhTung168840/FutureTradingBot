@@ -1,0 +1,28 @@
+{
+  "symbol": "SOLUSDT",
+  "kind": "aggTrades",
+  "dates": [
+    "2026-11-17"
+  ],
+  "sample_every": 1,
+  "d_bps": [
+    20.0,
+    50.0,
+    100.0
+  ],
+  "modes": [
+    "absolute",
+    "entry_pct"
+  ],
+  "cost_bps": [
+    0.0,
+    10.0,
+    13.0
+  ],
+  "configurations": 18,
+  "reference_seconds": 27.304899499984458,
+  "single_pass_seconds": 4.791298300027847,
+  "speedup": 5.698851916572542,
+  "all_metrics_equivalent": true,
+  "environment": "wall-clock on local machine; includes decompression/CSV parse"
+}

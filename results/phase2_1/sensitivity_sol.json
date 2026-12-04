@@ -1,0 +1,110 @@
+{
+  "symbol": "SOLUSDT",
+  "day": "2026-11-17",
+  "d_bps": 50,
+  "cost_bps": 10,
+  "resolution": [
+    {
+      "stride": 1,
+      "observations": 309651,
+      "completed_trades": 60,
+      "net_expectancy_bps": -5.01226388842613,
+      "net_pnl_per_unit": -2.195644999999943
+    },
+    {
+      "stride": 2,
+      "observations": 154826,
+      "completed_trades": 58,
+      "net_expectancy_bps": -4.284700382562813,
+      "net_pnl_per_unit": -1.8207500000000243
+    },
+    {
+      "stride": 5,
+      "observations": 61931,
+      "completed_trades": 60,
+      "net_expectancy_bps": -6.503223010515752,
+      "net_pnl_per_unit": -2.855694999999883
+    }
+  ],
+  "execution_latency": [
+    {
+      "execution_latency_ms": 0,
+      "completed_trades": 60,
+      "net_expectancy_bps": -5.01226388842613,
+      "net_pnl_per_unit": -2.195644999999943
+    },
+    {
+      "execution_latency_ms": 250,
+      "completed_trades": 60,
+      "net_expectancy_bps": -4.811941383151184,
+      "net_pnl_per_unit": -2.1058399999999966
+    },
+    {
+      "execution_latency_ms": 1000,
+      "completed_trades": 60,
+      "net_expectancy_bps": -5.254942416016336,
+      "net_pnl_per_unit": -2.3058800000000845
+    },
+    {
+      "execution_latency_ms": 5000,
+      "completed_trades": 60,
+      "net_expectancy_bps": -6.588123109307192,
+      "net_pnl_per_unit": -2.9060599999999654
+    }
+  ],
+  "decision_delay": [
+    {
+      "decision_delay_min": 0,
+      "decision_count": 4,
+      "traded_sessions": 2,
+      "no_candidate_count": 0,
+      "no_trade_rate": 0.5,
+      "profitable_session_rate": 0.5,
+      "average_session_return_bps": -20.89597857403098,
+      "total_return_bps_equal_notional_no_compounding": -41.79195714806196,
+      "mean_return_bps_per_decision_including_cash": -10.44798928701549,
+      "worst_session_return_bps": -88.88789913662853,
+      "max_session_drawdown_bps": 94.37234479923046
+    },
+    {
+      "decision_delay_min": 1,
+      "decision_count": 4,
+      "traded_sessions": 2,
+      "no_candidate_count": 0,
+      "no_trade_rate": 0.5,
+      "profitable_session_rate": 0.5,
+      "average_session_return_bps": -7.648026205072306,
+      "total_return_bps_equal_notional_no_compounding": -15.296052410144611,
+      "mean_return_bps_per_decision_including_cash": -3.824013102536153,
+      "worst_session_return_bps": -76.29047749725333,
+      "max_session_drawdown_bps": 79.03608671789141
+    },
+    {
+      "decision_delay_min": 5,
+      "decision_count": 4,
+      "traded_sessions": 3,
+      "no_candidate_count": 0,
+      "no_trade_rate": 0.25,
+      "profitable_session_rate": 0.3333333333333333,
+      "average_session_return_bps": -2.8393447064346606,
+      "total_return_bps_equal_notional_no_compounding": -8.518034119303982,
+      "mean_return_bps_per_decision_including_cash": -2.1295085298259955,
+      "worst_session_return_bps": -72.21169686984915,
+      "max_session_drawdown_bps": 79.07948929159507
+    },
+    {
+      "decision_delay_min": 10,
+      "decision_count": 4,
+      "traded_sessions": 3,
+      "no_candidate_count": 0,
+      "no_trade_rate": 0.25,
+      "profitable_session_rate": 0.3333333333333333,
+      "average_session_return_bps": -12.86718601182338,
+      "total_return_bps_equal_notional_no_compounding": -38.60155803547014,
+      "mean_return_bps_per_decision_including_cash": -9.650389508867535,
+      "worst_session_return_bps": -35.164238592631285,
+      "max_session_drawdown_bps": 77.34675645959052
+    }
+  ],
+  "note": "Execution uses first trade at/after signal+latency, not actual order fill."
+}

@@ -16,6 +16,8 @@ parquet = ["pyarrow>=15"]
 bt-collect = "bottrading.collect:main"
 bt-audit = "bottrading.audit:main"
 bt-backtest = "bottrading.backtest:main"
+bt-benchmark = "bottrading.benchmark:main"
+bt-session = "bottrading.session:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

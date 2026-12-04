@@ -1,0 +1,46 @@
+{
+  "status": "preregistered proposal; do not tune on holdout",
+  "market": "Binance USD-M USDT perpetual",
+  "symbols": [
+    "BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT", "ADAUSDT",
+    "DOGEUSDT", "LINKUSDT", "AVAXUSDT", "LTCUSDT", "BCHUSDT",
+    "TRXUSDT", "DOTUSDT", "NEARUSDT", "SUIUSDT", "APTUSDT",
+    "ARBUSDT", "OPUSDT", "WIFUSDT"
+  ],
+  "technical_days_already_viewed": ["2026-11-17", "2026-11-18"],
+  "prior_training": {"start": "2026-10-01", "end_inclusive": "2026-10-21"},
+  "development": {"start": "2026-10-22", "end_inclusive": "2026-11-04"},
+  "validation": {"start": "2026-11-05", "end_inclusive": "2026-11-16"},
+  "untouched_holdout": {"start": "2026-11-19", "end_inclusive": "2026-12-02"},
+  "primary": {
+    "optimization_min": 120,
+    "validation_min": 60,
+    "session_min": 30,
+    "decision_step_min": 30,
+    "decision_delay_min": 1,
+    "execution_latency_ms": 1000,
+    "mode": "entry_pct",
+    "d_grid_bps": [10, 20, 30, 50, 75, 100, 150, 200],
+    "cost_bps_roundtrip": 13,
+    "min_completed_reversals": 30,
+    "min_validation_completed": 1,
+    "fixed_baseline_d_bps": 50,
+    "max_positions": 1,
+    "extension": "none",
+    "stop_loss_bps": null
+  },
+  "sensitivity": {
+    "windows_opt_val_session_min": [[60, 30, 30], [120, 60, 30],
+                                     [120, 60, 60], [180, 60, 60], [360, 120, 60]],
+    "decision_delay_min": [0, 1, 5, 10],
+    "execution_latency_ms": [0, 250, 1000, 5000],
+    "cost_bps_roundtrip": [0, 10, 13, 20],
+    "extension": ["none", "pnl", "market", "both"]
+  },
+  "rules": [
+    "No change to primary configuration after opening holdout.",
+    "Report no_candidate and no_trade decisions, including missing data.",
+    "Use point-in-time universe when available; disclose survivorship otherwise.",
+    "Stress cost inputs are assumptions until BBO/funding/execution data are verified."
+  ]
+}

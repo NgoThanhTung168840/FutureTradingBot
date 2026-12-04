@@ -1,0 +1,96 @@
+{
+  "symbol": "SOLUSDT",
+  "day": "2026-11-17",
+  "d_bps": 50,
+  "cost_bps": 10,
+  "agg_rows": 309651,
+  "trade_rows": 2296840,
+  "agg_gap_ids": 203,
+  "trade_gap_ids": 225,
+  "gap_ids_in_both": 203,
+  "agg_gap_ids_with_trade_record": 0,
+  "trade_gap_ids_inside_agg_ranges": 22,
+  "sample_agg_only_gap_ids": [],
+  "sample_both_gap_ids": [
+    3652265956,
+    3652281175,
+    3652321957,
+    3652322310,
+    3652323271,
+    3652323545,
+    3652323966,
+    3652324475,
+    3652360209,
+    3652366257
+  ],
+  "current_tick_size": "0.0100",
+  "agg_prices_off_current_tick": 0,
+  "d_at_first_price": "0.3576",
+  "d_below_current_tick": false,
+  "tick_note": "Current exchangeInfo metadata, not proven point-in-time for the archive day.",
+  "metrics": {
+    "aggTrades": {
+      "observations": 309651,
+      "trade_count": 61,
+      "completed_trades": 60,
+      "net_expectancy_bps": -5.01226388842613,
+      "net_pnl_per_unit": -2.195644999999943,
+      "max_drawdown_bps_of_initial_notional": 553.0369127516818
+    },
+    "trades": {
+      "observations": 2296840,
+      "trade_count": 61,
+      "completed_trades": 60,
+      "net_expectancy_bps": -5.01226388842613,
+      "net_pnl_per_unit": -2.195644999999943,
+      "max_drawdown_bps_of_initial_notional": 553.0369127516818
+    }
+  },
+  "d_comparison": {
+    "aggTrades": {
+      "10": {
+        "completed_trades": 1276,
+        "net_expectancy_bps": -10.0555768583288,
+        "net_pnl_per_unit": -93.6764049999999
+      },
+      "20": {
+        "completed_trades": 367,
+        "net_expectancy_bps": -9.142872212340151,
+        "net_pnl_per_unit": -24.576510000000066
+      },
+      "50": {
+        "completed_trades": 60,
+        "net_expectancy_bps": -5.01226388842613,
+        "net_pnl_per_unit": -2.195644999999943
+      },
+      "100": {
+        "completed_trades": 21,
+        "net_expectancy_bps": -26.759961871151347,
+        "net_pnl_per_unit": -4.275275000000002
+      }
+    },
+    "trades": {
+      "10": {
+        "completed_trades": 1276,
+        "net_expectancy_bps": -10.0555768583288,
+        "net_pnl_per_unit": -93.6764049999999
+      },
+      "20": {
+        "completed_trades": 367,
+        "net_expectancy_bps": -9.142872212340151,
+        "net_pnl_per_unit": -24.576510000000066
+      },
+      "50": {
+        "completed_trades": 60,
+        "net_expectancy_bps": -5.01226388842613,
+        "net_pnl_per_unit": -2.195644999999943
+      },
+      "100": {
+        "completed_trades": 21,
+        "net_expectancy_bps": -26.759961871151347,
+        "net_pnl_per_unit": -4.275275000000002
+      }
+    }
+  },
+  "note": "An ID gap is an archive-content finding, not proof of missing market events."
+}

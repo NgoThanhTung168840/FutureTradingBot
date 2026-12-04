@@ -1,0 +1,285 @@
+{
+  "summary": {
+    "A_continuous_fixed": {
+      "policy": "A_continuous_fixed",
+      "symbol": "SOLUSDT",
+      "d_bps": 50.0,
+      "total_return_bps_equal_notional_no_compounding": -111.13359238912095,
+      "max_drawdown_bps": 206.93755862253622,
+      "trade_count": 6
+    },
+    "B_fixed_sessions": {
+      "decision_count": 4,
+      "traded_sessions": 2,
+      "no_candidate_count": 0,
+      "no_trade_rate": 0.5,
+      "profitable_session_rate": 0.5,
+      "average_session_return_bps": 8.664783918033288,
+      "total_return_bps_equal_notional_no_compounding": 17.329567836066577,
+      "mean_return_bps_per_decision_including_cash": 4.332391959016644,
+      "worst_session_return_bps": -8.712293873174566,
+      "max_session_drawdown_bps": 27.472181257542516
+    },
+    "C_rolling_d_one_coin": {
+      "decision_count": 4,
+      "traded_sessions": 0,
+      "no_candidate_count": 4,
+      "no_trade_rate": 1.0,
+      "profitable_session_rate": null,
+      "average_session_return_bps": null,
+      "total_return_bps_equal_notional_no_compounding": 0,
+      "mean_return_bps_per_decision_including_cash": 0.0,
+      "worst_session_return_bps": null,
+      "max_session_drawdown_bps": null
+    },
+    "D_coin_and_d": {
+      "decision_count": 4,
+      "traded_sessions": 0,
+      "no_candidate_count": 4,
+      "no_trade_rate": 1.0,
+      "profitable_session_rate": null,
+      "average_session_return_bps": null,
+      "total_return_bps_equal_notional_no_compounding": 0,
+      "mean_return_bps_per_decision_including_cash": 0.0,
+      "worst_session_return_bps": null,
+      "max_session_drawdown_bps": null
+    }
+  },
+  "ledger": {
+    "B_fixed_sessions": [
+      {
+        "status": "no_trade",
+        "reason": "session_end",
+        "symbol": "SOLUSDT",
+        "d_bps": 50.0,
+        "decision_ms": 1794970800000,
+        "activation_ms": 1794970860000,
+        "first_eligible_trade_ms": 1794970860453,
+        "exit_ms": 1794972660007,
+        "extensions": 0,
+        "session_net_pnl_per_unit": 0,
+        "session_return_bps": 0.0,
+        "session_max_drawdown_bps": 0.0,
+        "trade_count": 0,
+        "completed_trades": 0,
+        "terminal_reason": null,
+        "trades": [],
+        "signals": [],
+        "policy": "fixed",
+        "top_candidates": [
+          {
+            "symbol": "SOLUSDT",
+            "d_bps": 50.0,
+            "decision_ms": 1794970800000
+          }
+        ]
+      },
+      {
+        "status": "traded",
+        "reason": "session_end",
+        "symbol": "SOLUSDT",
+        "d_bps": 50.0,
+        "decision_ms": 1794974400000,
+        "activation_ms": 1794974460000,
+        "first_eligible_trade_ms": 1794974460148,
+        "exit_ms": 1794976260233,
+        "extensions": 0,
+        "session_net_pnl_per_unit": -0.06498500000000909,
+        "session_return_bps": -8.712293873174566,
+        "session_max_drawdown_bps": 27.472181257542516,
+        "trade_count": 1,
+        "completed_trades": 0,
+        "terminal_reason": "session_end",
+        "trades": [
+          {
+            "side": 1,
+            "entry": 74.98,
+            "exit": 74.99,
+            "entry_t": 1794975608257,
+            "exit_t": 1794976260233,
+            "overshoot": 0.06999999999999318,
+            "d": 0.3749,
+            "gross": 0.009999999999990905,
+            "cost": 0.074985,
+            "net": -0.06498500000000909,
+            "terminal": true,
+            "reason": "session_end"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "entry",
+            "signal_t": 1794975607238,
+            "due_t": 1794975608238
+          }
+        ],
+        "policy": "fixed",
+        "top_candidates": [
+          {
+            "symbol": "SOLUSDT",
+            "d_bps": 50.0,
+            "decision_ms": 1794974400000
+          }
+        ]
+      },
+      {
+        "status": "traded",
+        "reason": "session_end",
+        "symbol": "SOLUSDT",
+        "d_bps": 50.0,
+        "decision_ms": 1794978000000,
+        "activation_ms": 1794978060000,
+        "first_eligible_trade_ms": 1794978060498,
+        "exit_ms": 1794979860137,
+        "extensions": 0,
+        "session_net_pnl_per_unit": 0.19471499999999603,
+        "session_return_bps": 26.041861709241143,
+        "session_max_drawdown_bps": 25.398555570415642,
+        "trade_count": 1,
+        "completed_trades": 0,
+        "terminal_reason": "session_end",
+        "trades": [
+          {
+            "side": 1,
+            "entry": 75.15,
+            "exit": 75.42,
+            "entry_t": 1794979002639,
+            "exit_t": 1794979860137,
+            "overshoot": 0.29999999999999716,
+            "d": 0.37575000000000003,
+            "gross": 0.269999999999996,
+            "cost": 0.07528499999999999,
+            "net": 0.19471499999999603,
+            "terminal": true,
+            "reason": "session_end"
+          }
+        ],
+        "signals": [
+          {
+            "kind": "entry",
+            "signal_t": 1794979001468,
+            "due_t": 1794979002468
+          }
+        ],
+        "policy": "fixed",
+        "top_candidates": [
+          {
+            "symbol": "SOLUSDT",
+            "d_bps": 50.0,
+            "decision_ms": 1794978000000
+          }
+        ]
+      },
+      {
+        "status": "no_trade",
+        "reason": "session_end",
+        "symbol": "SOLUSDT",
+        "d_bps": 50.0,
+        "decision_ms": 1794981600000,
+        "activation_ms": 1794981660000,
+        "first_eligible_trade_ms": 1794981660067,
+        "exit_ms": 1794983460017,
+        "extensions": 0,
+        "session_net_pnl_per_unit": 0,
+        "session_return_bps": 0.0,
+        "session_max_drawdown_bps": 0.0,
+        "trade_count": 0,
+        "completed_trades": 0,
+        "terminal_reason": null,
+        "trades": [],
+        "signals": [],
+        "policy": "fixed",
+        "top_candidates": [
+          {
+            "symbol": "SOLUSDT",
+            "d_bps": 50.0,
+            "decision_ms": 1794981600000
+          }
+        ]
+      }
+    ],
+    "C_rolling_d_one_coin": [
+      {
+        "status": "no_candidate",
+        "decision_ms": 1794970800000,
+        "policy": "short"
+      },
+      {
+        "status": "no_candidate",
+        "decision_ms": 1794974400000,
+        "policy": "short"
+      },
+      {
+        "status": "no_candidate",
+        "decision_ms": 1794978000000,
+        "policy": "short"
+      },
+      {
+        "status": "no_candidate",
+        "decision_ms": 1794981600000,
+        "policy": "short"
+      }
+    ],
+    "D_coin_and_d": [
+      {
+        "status": "no_candidate",
+        "decision_ms": 1794970800000,
+        "policy": "short"
+      },
+      {
+        "status": "no_candidate",
+        "decision_ms": 1794974400000,
+        "policy": "short"
+      },
+      {
+        "status": "no_candidate",
+        "decision_ms": 1794978000000,
+        "policy": "short"
+      },
+      {
+        "status": "no_candidate",
+        "decision_ms": 1794981600000,
+        "policy": "short"
+      }
+    ]
+  },
+  "scope": "Equal decision clock and notional; tape reference, no funding/BBO.",
+  "spec": {
+    "root": "data",
+    "kind": "aggTrades",
+    "symbols": [
+      "BTCUSDT",
+      "SOLUSDT"
+    ],
+    "dates": [
+      "2026-11-18"
+    ],
+    "start": "2026-11-18T03:00:00Z",
+    "end": "2026-11-18T07:00:00Z",
+    "policy": "short",
+    "fixed_symbol": "SOLUSDT",
+    "fixed_d_bps": 50.0,
+    "no_coin_selection": false,
+    "prior": null,
+    "build_prior": false,
+    "benchmark_abcd": true,
+    "optimization_min": 120,
+    "validation_min": 60,
+    "session_min": 30,
+    "decision_delay_min": 1,
+    "execution_latency_ms": 1000,
+    "step_min": 60,
+    "d_bps": [
+      20.0,
+      50.0,
+      100.0
+    ],
+    "cost_bps": 10,
+    "min_completed": 30,
+    "stop_loss_bps": null,
+    "extension": "none",
+    "max_extensions": 0,
+    "market_range_min_bps": 50,
+    "out": "results\\phase2_1\\session_abcd_2coin_4h.json"
+  }
+}

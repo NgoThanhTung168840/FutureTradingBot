@@ -1,0 +1,23 @@
+{
+  "generated_at_utc": "2026-12-04T10:41:44.119697+00:00",
+  "start": "2026-11-17",
+  "end": "2026-11-17",
+  "kind": "trades",
+  "requested": [
+    "SOLUSDT"
+  ],
+  "selected": [
+    "SOLUSDT"
+  ],
+  "rejected_current": [],
+  "universe_verified_current": true,
+  "historical_membership_verified": false,
+  "archives": 1,
+  "estimate": {
+    "sample_bytes": [
+      18072582
+    ],
+    "estimated_total_zip_bytes": 18072582,
+    "warning": "Sample-based compressed-size estimate; symbol/day size can vary greatly."
+  }
+}
