@@ -138,6 +138,10 @@ def summarize(trades, p0, first_t, last_t, drawdown, observations,
         losses = losses + 1 if x["net"] < 0 else 0
         max_streak = max(max_streak, losses)
     hours = (last_t - first_t) / 3_600_000 if last_t > first_t else 0
+    net_trade_bps = [10000 * x["net"] / x["entry"] for x in trades]
+    mean_net_bps = sum(net_trade_bps) / n if n else None
+    se_net_bps = (math.sqrt(sum((x - mean_net_bps) ** 2 for x in net_trade_bps) /
+                            (n - 1) / n) if n >= 2 else None)
     def side_stats(side):
         subset = [x for x in trades if x["side"] == side]
         return {"count": len(subset), "net_pnl_per_unit": sum(x["net"] for x in subset),
@@ -150,11 +154,14 @@ def summarize(trades, p0, first_t, last_t, drawdown, observations,
             "gross_pnl_per_unit": gross, "net_pnl_per_unit": net,
             "total_cost_per_unit": cost,
             "gross_expectancy_bps": 10000 * sum(x["gross"] / x["entry"] for x in trades) / n if n else None,
-            "net_expectancy_bps": 10000 * sum(x["net"] / x["entry"] for x in trades) / n if n else None,
+            "net_expectancy_bps": mean_net_bps,
+            "net_trade_standard_error_bps": se_net_bps,
+            "net_expectancy_lower_bound_1se_bps": mean_net_bps - se_net_bps if se_net_bps is not None else None,
             "net_pnl_per_hour_per_unit": net / hours if hours else None,
             "net_pnl_bps_initial_notional_per_hour": net / p0 * 10000 / hours if hours else None,
             "trades_per_hour": n / hours if hours else None,
             "win_rate_net": sum(x["net"] > 0 for x in trades) / n if n else None,
+            "win_rate_gross": sum(x["gross"] > 0 for x in trades) / n if n else None,
             "profit_factor_net": positive / negative if negative else None,
             "max_drawdown_per_unit_including_unrealized": drawdown,
             "max_drawdown_bps_of_initial_notional": drawdown / p0 * 10000,

@@ -1,0 +1,4023 @@
+{
+  "symbols": [
+    "SOLUSDT",
+    "DOGEUSDT",
+    "AVAXUSDT"
+  ],
+  "days": [
+    "2026-10-01",
+    "2026-10-02",
+    "2026-10-03",
+    "2026-10-04",
+    "2026-10-05",
+    "2026-10-06",
+    "2026-10-07",
+    "2026-10-08",
+    "2026-10-09",
+    "2026-10-10",
+    "2026-10-11",
+    "2026-10-12",
+    "2026-10-13",
+    "2026-10-14",
+    "2026-10-15",
+    "2026-10-16",
+    "2026-10-17",
+    "2026-10-18",
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21"
+  ],
+  "session_minutes": [
+    30,
+    60
+  ],
+  "d_bps": [
+    10,
+    20,
+    30,
+    50,
+    75,
+    100,
+    150,
+    200
+  ],
+  "cost_bps": [
+    10,
+    13,
+    20
+  ],
+  "latency_ms": [
+    0,
+    1000
+  ],
+  "decision_delay_min": 1,
+  "max_event_gap_ms": 300000,
+  "full_resolution": true,
+  "grid_rows": 211680,
+  "decision_windows": 4536,
+  "wall_seconds": 982.5122583000921,
+  "cpu_seconds": 933.078125,
+  "peak_rss_bytes": 193589248,
+  "opportunity": [
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "cost_bps": 10,
+      "latency_ms": 0,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.2887537993920973,
+      "oracle_adjacent_profitable_region_rate": 0.008105369807497468,
+      "oracle_top_5pct_profitable_sessions_share": 0.2521641650948201,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          13
+        ],
+        "1": [
+          42,
+          15
+        ],
+        "2": [
+          42,
+          13
+        ],
+        "3": [
+          42,
+          17
+        ],
+        "4": [
+          42,
+          14
+        ],
+        "5": [
+          42,
+          15
+        ],
+        "6": [
+          42,
+          9
+        ],
+        "7": [
+          42,
+          11
+        ],
+        "8": [
+          42,
+          10
+        ],
+        "9": [
+          42,
+          9
+        ],
+        "10": [
+          42,
+          14
+        ],
+        "11": [
+          42,
+          9
+        ],
+        "12": [
+          42,
+          7
+        ],
+        "13": [
+          42,
+          13
+        ],
+        "14": [
+          42,
+          18
+        ],
+        "15": [
+          42,
+          17
+        ],
+        "16": [
+          42,
+          9
+        ],
+        "17": [
+          42,
+          14
+        ],
+        "18": [
+          42,
+          17
+        ],
+        "19": [
+          42,
+          13
+        ],
+        "20": [
+          42,
+          9
+        ],
+        "21": [
+          42,
+          10
+        ],
+        "22": [
+          42,
+          4
+        ],
+        "23": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "cost_bps": 10,
+      "latency_ms": 1000,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.2847011144883485,
+      "oracle_adjacent_profitable_region_rate": 0.008105369807497468,
+      "oracle_top_5pct_profitable_sessions_share": 0.2543512508383252,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          13
+        ],
+        "1": [
+          42,
+          14
+        ],
+        "2": [
+          42,
+          11
+        ],
+        "3": [
+          42,
+          18
+        ],
+        "4": [
+          42,
+          14
+        ],
+        "5": [
+          42,
+          15
+        ],
+        "6": [
+          42,
+          8
+        ],
+        "7": [
+          42,
+          9
+        ],
+        "8": [
+          42,
+          10
+        ],
+        "9": [
+          42,
+          9
+        ],
+        "10": [
+          42,
+          14
+        ],
+        "11": [
+          42,
+          8
+        ],
+        "12": [
+          42,
+          8
+        ],
+        "13": [
+          42,
+          13
+        ],
+        "14": [
+          42,
+          17
+        ],
+        "15": [
+          42,
+          18
+        ],
+        "16": [
+          42,
+          8
+        ],
+        "17": [
+          42,
+          14
+        ],
+        "18": [
+          42,
+          17
+        ],
+        "19": [
+          42,
+          13
+        ],
+        "20": [
+          42,
+          10
+        ],
+        "21": [
+          42,
+          11
+        ],
+        "22": [
+          42,
+          4
+        ],
+        "23": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "cost_bps": 13,
+      "latency_ms": 0,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.2259371833839919,
+      "oracle_adjacent_profitable_region_rate": 0.004052684903748734,
+      "oracle_top_5pct_profitable_sessions_share": 0.24596945784262725,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          10
+        ],
+        "1": [
+          42,
+          9
+        ],
+        "2": [
+          42,
+          11
+        ],
+        "3": [
+          42,
+          16
+        ],
+        "4": [
+          42,
+          11
+        ],
+        "5": [
+          42,
+          12
+        ],
+        "6": [
+          42,
+          7
+        ],
+        "7": [
+          42,
+          7
+        ],
+        "8": [
+          42,
+          8
+        ],
+        "9": [
+          42,
+          6
+        ],
+        "10": [
+          42,
+          11
+        ],
+        "11": [
+          42,
+          4
+        ],
+        "12": [
+          42,
+          7
+        ],
+        "13": [
+          42,
+          10
+        ],
+        "14": [
+          42,
+          14
+        ],
+        "15": [
+          42,
+          16
+        ],
+        "16": [
+          42,
+          5
+        ],
+        "17": [
+          42,
+          11
+        ],
+        "18": [
+          42,
+          15
+        ],
+        "19": [
+          42,
+          10
+        ],
+        "20": [
+          42,
+          9
+        ],
+        "21": [
+          42,
+          8
+        ],
+        "22": [
+          42,
+          2
+        ],
+        "23": [
+          21,
+          4
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "cost_bps": 13,
+      "latency_ms": 1000,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.22087132725430597,
+      "oracle_adjacent_profitable_region_rate": 0.002026342451874367,
+      "oracle_top_5pct_profitable_sessions_share": 0.23302578866508858,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          7
+        ],
+        "1": [
+          42,
+          9
+        ],
+        "2": [
+          42,
+          10
+        ],
+        "3": [
+          42,
+          14
+        ],
+        "4": [
+          42,
+          12
+        ],
+        "5": [
+          42,
+          12
+        ],
+        "6": [
+          42,
+          7
+        ],
+        "7": [
+          42,
+          7
+        ],
+        "8": [
+          42,
+          8
+        ],
+        "9": [
+          42,
+          7
+        ],
+        "10": [
+          42,
+          11
+        ],
+        "11": [
+          42,
+          5
+        ],
+        "12": [
+          42,
+          8
+        ],
+        "13": [
+          42,
+          11
+        ],
+        "14": [
+          42,
+          13
+        ],
+        "15": [
+          42,
+          14
+        ],
+        "16": [
+          42,
+          5
+        ],
+        "17": [
+          42,
+          11
+        ],
+        "18": [
+          42,
+          15
+        ],
+        "19": [
+          42,
+          9
+        ],
+        "20": [
+          42,
+          9
+        ],
+        "21": [
+          42,
+          8
+        ],
+        "22": [
+          42,
+          2
+        ],
+        "23": [
+          21,
+          4
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "cost_bps": 20,
+      "latency_ms": 0,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.1458966565349544,
+      "oracle_adjacent_profitable_region_rate": 0.0010131712259371835,
+      "oracle_top_5pct_profitable_sessions_share": 0.23178024289915589,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          5
+        ],
+        "1": [
+          42,
+          7
+        ],
+        "2": [
+          42,
+          7
+        ],
+        "3": [
+          42,
+          10
+        ],
+        "4": [
+          42,
+          7
+        ],
+        "5": [
+          42,
+          8
+        ],
+        "6": [
+          42,
+          4
+        ],
+        "7": [
+          42,
+          5
+        ],
+        "8": [
+          42,
+          5
+        ],
+        "9": [
+          42,
+          4
+        ],
+        "10": [
+          42,
+          8
+        ],
+        "11": [
+          42,
+          2
+        ],
+        "12": [
+          42,
+          4
+        ],
+        "13": [
+          42,
+          8
+        ],
+        "14": [
+          42,
+          11
+        ],
+        "15": [
+          42,
+          12
+        ],
+        "16": [
+          42,
+          5
+        ],
+        "17": [
+          42,
+          6
+        ],
+        "18": [
+          42,
+          8
+        ],
+        "19": [
+          42,
+          5
+        ],
+        "20": [
+          42,
+          3
+        ],
+        "21": [
+          42,
+          6
+        ],
+        "22": [
+          42,
+          2
+        ],
+        "23": [
+          21,
+          2
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 30,
+      "cost_bps": 20,
+      "latency_ms": 1000,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.14488348530901723,
+      "oracle_adjacent_profitable_region_rate": 0.002026342451874367,
+      "oracle_top_5pct_profitable_sessions_share": 0.23863244201403314,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          5
+        ],
+        "1": [
+          42,
+          7
+        ],
+        "2": [
+          42,
+          6
+        ],
+        "3": [
+          42,
+          9
+        ],
+        "4": [
+          42,
+          7
+        ],
+        "5": [
+          42,
+          9
+        ],
+        "6": [
+          42,
+          3
+        ],
+        "7": [
+          42,
+          5
+        ],
+        "8": [
+          42,
+          5
+        ],
+        "9": [
+          42,
+          5
+        ],
+        "10": [
+          42,
+          8
+        ],
+        "11": [
+          42,
+          2
+        ],
+        "12": [
+          42,
+          5
+        ],
+        "13": [
+          42,
+          9
+        ],
+        "14": [
+          42,
+          10
+        ],
+        "15": [
+          42,
+          12
+        ],
+        "16": [
+          42,
+          5
+        ],
+        "17": [
+          42,
+          5
+        ],
+        "18": [
+          42,
+          8
+        ],
+        "19": [
+          42,
+          6
+        ],
+        "20": [
+          42,
+          2
+        ],
+        "21": [
+          42,
+          6
+        ],
+        "22": [
+          42,
+          2
+        ],
+        "23": [
+          21,
+          2
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "cost_bps": 10,
+      "latency_ms": 0,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.35196687370600416,
+      "oracle_adjacent_profitable_region_rate": 0.010351966873706004,
+      "oracle_top_5pct_profitable_sessions_share": 0.2437141596263473,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          6
+        ],
+        "1": [
+          21,
+          10
+        ],
+        "2": [
+          21,
+          5
+        ],
+        "3": [
+          21,
+          11
+        ],
+        "4": [
+          21,
+          10
+        ],
+        "5": [
+          21,
+          9
+        ],
+        "6": [
+          21,
+          4
+        ],
+        "7": [
+          21,
+          6
+        ],
+        "8": [
+          21,
+          5
+        ],
+        "9": [
+          21,
+          5
+        ],
+        "10": [
+          21,
+          9
+        ],
+        "11": [
+          21,
+          4
+        ],
+        "12": [
+          21,
+          5
+        ],
+        "13": [
+          21,
+          7
+        ],
+        "14": [
+          21,
+          13
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          6
+        ],
+        "17": [
+          21,
+          10
+        ],
+        "18": [
+          21,
+          12
+        ],
+        "19": [
+          21,
+          9
+        ],
+        "20": [
+          21,
+          2
+        ],
+        "21": [
+          21,
+          7
+        ],
+        "22": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "cost_bps": 10,
+      "latency_ms": 1000,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.36024844720496896,
+      "oracle_adjacent_profitable_region_rate": 0.010351966873706004,
+      "oracle_top_5pct_profitable_sessions_share": 0.2427113923705256,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          6
+        ],
+        "1": [
+          21,
+          10
+        ],
+        "2": [
+          21,
+          5
+        ],
+        "3": [
+          21,
+          11
+        ],
+        "4": [
+          21,
+          9
+        ],
+        "5": [
+          21,
+          9
+        ],
+        "6": [
+          21,
+          4
+        ],
+        "7": [
+          21,
+          8
+        ],
+        "8": [
+          21,
+          5
+        ],
+        "9": [
+          21,
+          5
+        ],
+        "10": [
+          21,
+          9
+        ],
+        "11": [
+          21,
+          4
+        ],
+        "12": [
+          21,
+          6
+        ],
+        "13": [
+          21,
+          8
+        ],
+        "14": [
+          21,
+          12
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          6
+        ],
+        "17": [
+          21,
+          10
+        ],
+        "18": [
+          21,
+          12
+        ],
+        "19": [
+          21,
+          9
+        ],
+        "20": [
+          21,
+          4
+        ],
+        "21": [
+          21,
+          7
+        ],
+        "22": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "cost_bps": 13,
+      "latency_ms": 0,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.30434782608695654,
+      "oracle_adjacent_profitable_region_rate": 0.006211180124223602,
+      "oracle_top_5pct_profitable_sessions_share": 0.24973310066925392,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          4
+        ],
+        "1": [
+          21,
+          9
+        ],
+        "2": [
+          21,
+          4
+        ],
+        "3": [
+          21,
+          9
+        ],
+        "4": [
+          21,
+          9
+        ],
+        "5": [
+          21,
+          8
+        ],
+        "6": [
+          21,
+          1
+        ],
+        "7": [
+          21,
+          5
+        ],
+        "8": [
+          21,
+          5
+        ],
+        "9": [
+          21,
+          4
+        ],
+        "10": [
+          21,
+          8
+        ],
+        "11": [
+          21,
+          2
+        ],
+        "12": [
+          21,
+          4
+        ],
+        "13": [
+          21,
+          5
+        ],
+        "14": [
+          21,
+          12
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          6
+        ],
+        "17": [
+          21,
+          10
+        ],
+        "18": [
+          21,
+          11
+        ],
+        "19": [
+          21,
+          9
+        ],
+        "20": [
+          21,
+          1
+        ],
+        "21": [
+          21,
+          7
+        ],
+        "22": [
+          21,
+          4
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "cost_bps": 13,
+      "latency_ms": 1000,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.3002070393374741,
+      "oracle_adjacent_profitable_region_rate": 0.008281573498964804,
+      "oracle_top_5pct_profitable_sessions_share": 0.25063788583495333,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          4
+        ],
+        "1": [
+          21,
+          9
+        ],
+        "2": [
+          21,
+          4
+        ],
+        "3": [
+          21,
+          8
+        ],
+        "4": [
+          21,
+          8
+        ],
+        "5": [
+          21,
+          7
+        ],
+        "6": [
+          21,
+          1
+        ],
+        "7": [
+          21,
+          6
+        ],
+        "8": [
+          21,
+          5
+        ],
+        "9": [
+          21,
+          4
+        ],
+        "10": [
+          21,
+          8
+        ],
+        "11": [
+          21,
+          3
+        ],
+        "12": [
+          21,
+          5
+        ],
+        "13": [
+          21,
+          7
+        ],
+        "14": [
+          21,
+          10
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          5
+        ],
+        "17": [
+          21,
+          9
+        ],
+        "18": [
+          21,
+          12
+        ],
+        "19": [
+          21,
+          9
+        ],
+        "20": [
+          21,
+          1
+        ],
+        "21": [
+          21,
+          6
+        ],
+        "22": [
+          21,
+          4
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "cost_bps": 20,
+      "latency_ms": 0,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.20082815734989648,
+      "oracle_adjacent_profitable_region_rate": 0.002070393374741201,
+      "oracle_top_5pct_profitable_sessions_share": 0.2206608208560246,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          4
+        ],
+        "1": [
+          21,
+          5
+        ],
+        "2": [
+          21,
+          4
+        ],
+        "3": [
+          21,
+          5
+        ],
+        "4": [
+          21,
+          7
+        ],
+        "5": [
+          21,
+          4
+        ],
+        "6": [
+          21,
+          1
+        ],
+        "7": [
+          21,
+          4
+        ],
+        "8": [
+          21,
+          2
+        ],
+        "9": [
+          21,
+          3
+        ],
+        "10": [
+          21,
+          5
+        ],
+        "11": [
+          21,
+          1
+        ],
+        "12": [
+          21,
+          3
+        ],
+        "13": [
+          21,
+          4
+        ],
+        "14": [
+          21,
+          8
+        ],
+        "15": [
+          21,
+          9
+        ],
+        "16": [
+          21,
+          3
+        ],
+        "17": [
+          21,
+          6
+        ],
+        "18": [
+          21,
+          6
+        ],
+        "19": [
+          21,
+          6
+        ],
+        "20": [
+          21,
+          1
+        ],
+        "21": [
+          21,
+          4
+        ],
+        "22": [
+          21,
+          2
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "SOLUSDT",
+      "session_min": 60,
+      "cost_bps": 20,
+      "latency_ms": 1000,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.2028985507246377,
+      "oracle_adjacent_profitable_region_rate": 0.002070393374741201,
+      "oracle_top_5pct_profitable_sessions_share": 0.2220612063846708,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          4
+        ],
+        "1": [
+          21,
+          5
+        ],
+        "2": [
+          21,
+          4
+        ],
+        "3": [
+          21,
+          5
+        ],
+        "4": [
+          21,
+          7
+        ],
+        "5": [
+          21,
+          4
+        ],
+        "6": [
+          21,
+          0
+        ],
+        "7": [
+          21,
+          4
+        ],
+        "8": [
+          21,
+          2
+        ],
+        "9": [
+          21,
+          2
+        ],
+        "10": [
+          21,
+          4
+        ],
+        "11": [
+          21,
+          2
+        ],
+        "12": [
+          21,
+          3
+        ],
+        "13": [
+          21,
+          4
+        ],
+        "14": [
+          21,
+          8
+        ],
+        "15": [
+          21,
+          8
+        ],
+        "16": [
+          21,
+          4
+        ],
+        "17": [
+          21,
+          6
+        ],
+        "18": [
+          21,
+          8
+        ],
+        "19": [
+          21,
+          7
+        ],
+        "20": [
+          21,
+          1
+        ],
+        "21": [
+          21,
+          4
+        ],
+        "22": [
+          21,
+          2
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "cost_bps": 10,
+      "latency_ms": 0,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.2755825734549139,
+      "oracle_adjacent_profitable_region_rate": 0.0070921985815602835,
+      "oracle_top_5pct_profitable_sessions_share": 0.3035405765921518,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          10
+        ],
+        "1": [
+          42,
+          16
+        ],
+        "2": [
+          42,
+          13
+        ],
+        "3": [
+          42,
+          13
+        ],
+        "4": [
+          42,
+          13
+        ],
+        "5": [
+          42,
+          14
+        ],
+        "6": [
+          42,
+          7
+        ],
+        "7": [
+          42,
+          8
+        ],
+        "8": [
+          42,
+          9
+        ],
+        "9": [
+          42,
+          11
+        ],
+        "10": [
+          42,
+          13
+        ],
+        "11": [
+          42,
+          9
+        ],
+        "12": [
+          42,
+          14
+        ],
+        "13": [
+          42,
+          10
+        ],
+        "14": [
+          42,
+          19
+        ],
+        "15": [
+          42,
+          16
+        ],
+        "16": [
+          42,
+          8
+        ],
+        "17": [
+          42,
+          12
+        ],
+        "18": [
+          42,
+          13
+        ],
+        "19": [
+          42,
+          14
+        ],
+        "20": [
+          42,
+          6
+        ],
+        "21": [
+          42,
+          16
+        ],
+        "22": [
+          42,
+          4
+        ],
+        "23": [
+          21,
+          4
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "cost_bps": 10,
+      "latency_ms": 1000,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.2755825734549139,
+      "oracle_adjacent_profitable_region_rate": 0.0121580547112462,
+      "oracle_top_5pct_profitable_sessions_share": 0.3226044661112016,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          9
+        ],
+        "1": [
+          42,
+          15
+        ],
+        "2": [
+          42,
+          13
+        ],
+        "3": [
+          42,
+          14
+        ],
+        "4": [
+          42,
+          13
+        ],
+        "5": [
+          42,
+          11
+        ],
+        "6": [
+          42,
+          6
+        ],
+        "7": [
+          42,
+          10
+        ],
+        "8": [
+          42,
+          9
+        ],
+        "9": [
+          42,
+          11
+        ],
+        "10": [
+          42,
+          11
+        ],
+        "11": [
+          42,
+          8
+        ],
+        "12": [
+          42,
+          14
+        ],
+        "13": [
+          42,
+          12
+        ],
+        "14": [
+          42,
+          19
+        ],
+        "15": [
+          42,
+          17
+        ],
+        "16": [
+          42,
+          7
+        ],
+        "17": [
+          42,
+          14
+        ],
+        "18": [
+          42,
+          13
+        ],
+        "19": [
+          42,
+          13
+        ],
+        "20": [
+          42,
+          7
+        ],
+        "21": [
+          42,
+          16
+        ],
+        "22": [
+          42,
+          5
+        ],
+        "23": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "cost_bps": 13,
+      "latency_ms": 0,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.21175278622087132,
+      "oracle_adjacent_profitable_region_rate": 0.005065856129685917,
+      "oracle_top_5pct_profitable_sessions_share": 0.307210076953925,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          7
+        ],
+        "1": [
+          42,
+          11
+        ],
+        "2": [
+          42,
+          11
+        ],
+        "3": [
+          42,
+          10
+        ],
+        "4": [
+          42,
+          11
+        ],
+        "5": [
+          42,
+          11
+        ],
+        "6": [
+          42,
+          4
+        ],
+        "7": [
+          42,
+          6
+        ],
+        "8": [
+          42,
+          6
+        ],
+        "9": [
+          42,
+          9
+        ],
+        "10": [
+          42,
+          9
+        ],
+        "11": [
+          42,
+          4
+        ],
+        "12": [
+          42,
+          10
+        ],
+        "13": [
+          42,
+          9
+        ],
+        "14": [
+          42,
+          16
+        ],
+        "15": [
+          42,
+          14
+        ],
+        "16": [
+          42,
+          7
+        ],
+        "17": [
+          42,
+          10
+        ],
+        "18": [
+          42,
+          12
+        ],
+        "19": [
+          42,
+          10
+        ],
+        "20": [
+          42,
+          2
+        ],
+        "21": [
+          42,
+          14
+        ],
+        "22": [
+          42,
+          2
+        ],
+        "23": [
+          21,
+          4
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "cost_bps": 13,
+      "latency_ms": 1000,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.22188449848024316,
+      "oracle_adjacent_profitable_region_rate": 0.005065856129685917,
+      "oracle_top_5pct_profitable_sessions_share": 0.32107086832763887,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          7
+        ],
+        "1": [
+          42,
+          11
+        ],
+        "2": [
+          42,
+          11
+        ],
+        "3": [
+          42,
+          11
+        ],
+        "4": [
+          42,
+          10
+        ],
+        "5": [
+          42,
+          10
+        ],
+        "6": [
+          42,
+          4
+        ],
+        "7": [
+          42,
+          7
+        ],
+        "8": [
+          42,
+          6
+        ],
+        "9": [
+          42,
+          9
+        ],
+        "10": [
+          42,
+          9
+        ],
+        "11": [
+          42,
+          4
+        ],
+        "12": [
+          42,
+          11
+        ],
+        "13": [
+          42,
+          11
+        ],
+        "14": [
+          42,
+          19
+        ],
+        "15": [
+          42,
+          15
+        ],
+        "16": [
+          42,
+          7
+        ],
+        "17": [
+          42,
+          12
+        ],
+        "18": [
+          42,
+          12
+        ],
+        "19": [
+          42,
+          9
+        ],
+        "20": [
+          42,
+          2
+        ],
+        "21": [
+          42,
+          16
+        ],
+        "22": [
+          42,
+          2
+        ],
+        "23": [
+          21,
+          4
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "cost_bps": 20,
+      "latency_ms": 0,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.13779128672745694,
+      "oracle_adjacent_profitable_region_rate": 0.004052684903748734,
+      "oracle_top_5pct_profitable_sessions_share": 0.3107744398551628,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          5
+        ],
+        "1": [
+          42,
+          9
+        ],
+        "2": [
+          42,
+          9
+        ],
+        "3": [
+          42,
+          6
+        ],
+        "4": [
+          42,
+          7
+        ],
+        "5": [
+          42,
+          5
+        ],
+        "6": [
+          42,
+          2
+        ],
+        "7": [
+          42,
+          5
+        ],
+        "8": [
+          42,
+          5
+        ],
+        "9": [
+          42,
+          4
+        ],
+        "10": [
+          42,
+          7
+        ],
+        "11": [
+          42,
+          1
+        ],
+        "12": [
+          42,
+          5
+        ],
+        "13": [
+          42,
+          5
+        ],
+        "14": [
+          42,
+          12
+        ],
+        "15": [
+          42,
+          11
+        ],
+        "16": [
+          42,
+          6
+        ],
+        "17": [
+          42,
+          6
+        ],
+        "18": [
+          42,
+          7
+        ],
+        "19": [
+          42,
+          4
+        ],
+        "20": [
+          42,
+          1
+        ],
+        "21": [
+          42,
+          10
+        ],
+        "22": [
+          42,
+          1
+        ],
+        "23": [
+          21,
+          3
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 30,
+      "cost_bps": 20,
+      "latency_ms": 1000,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.13880445795339413,
+      "oracle_adjacent_profitable_region_rate": 0.004052684903748734,
+      "oracle_top_5pct_profitable_sessions_share": 0.3419314164711355,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          5
+        ],
+        "1": [
+          42,
+          9
+        ],
+        "2": [
+          42,
+          9
+        ],
+        "3": [
+          42,
+          5
+        ],
+        "4": [
+          42,
+          7
+        ],
+        "5": [
+          42,
+          5
+        ],
+        "6": [
+          42,
+          2
+        ],
+        "7": [
+          42,
+          5
+        ],
+        "8": [
+          42,
+          5
+        ],
+        "9": [
+          42,
+          5
+        ],
+        "10": [
+          42,
+          7
+        ],
+        "11": [
+          42,
+          1
+        ],
+        "12": [
+          42,
+          6
+        ],
+        "13": [
+          42,
+          6
+        ],
+        "14": [
+          42,
+          12
+        ],
+        "15": [
+          42,
+          11
+        ],
+        "16": [
+          42,
+          6
+        ],
+        "17": [
+          42,
+          6
+        ],
+        "18": [
+          42,
+          6
+        ],
+        "19": [
+          42,
+          4
+        ],
+        "20": [
+          42,
+          1
+        ],
+        "21": [
+          42,
+          10
+        ],
+        "22": [
+          42,
+          1
+        ],
+        "23": [
+          21,
+          3
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "cost_bps": 10,
+      "latency_ms": 0,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.32919254658385094,
+      "oracle_adjacent_profitable_region_rate": 0.010351966873706004,
+      "oracle_top_5pct_profitable_sessions_share": 0.29330542691487543,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          7
+        ],
+        "1": [
+          21,
+          11
+        ],
+        "2": [
+          21,
+          9
+        ],
+        "3": [
+          21,
+          7
+        ],
+        "4": [
+          21,
+          9
+        ],
+        "5": [
+          21,
+          8
+        ],
+        "6": [
+          21,
+          4
+        ],
+        "7": [
+          21,
+          8
+        ],
+        "8": [
+          21,
+          7
+        ],
+        "9": [
+          21,
+          4
+        ],
+        "10": [
+          21,
+          8
+        ],
+        "11": [
+          21,
+          3
+        ],
+        "12": [
+          21,
+          7
+        ],
+        "13": [
+          21,
+          6
+        ],
+        "14": [
+          21,
+          10
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          5
+        ],
+        "17": [
+          21,
+          7
+        ],
+        "18": [
+          21,
+          8
+        ],
+        "19": [
+          21,
+          5
+        ],
+        "20": [
+          21,
+          2
+        ],
+        "21": [
+          21,
+          10
+        ],
+        "22": [
+          21,
+          4
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "cost_bps": 10,
+      "latency_ms": 1000,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.34782608695652173,
+      "oracle_adjacent_profitable_region_rate": 0.012422360248447204,
+      "oracle_top_5pct_profitable_sessions_share": 0.3259225380569389,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          7
+        ],
+        "1": [
+          21,
+          9
+        ],
+        "2": [
+          21,
+          10
+        ],
+        "3": [
+          21,
+          8
+        ],
+        "4": [
+          21,
+          9
+        ],
+        "5": [
+          21,
+          8
+        ],
+        "6": [
+          21,
+          4
+        ],
+        "7": [
+          21,
+          9
+        ],
+        "8": [
+          21,
+          6
+        ],
+        "9": [
+          21,
+          5
+        ],
+        "10": [
+          21,
+          8
+        ],
+        "11": [
+          21,
+          5
+        ],
+        "12": [
+          21,
+          10
+        ],
+        "13": [
+          21,
+          7
+        ],
+        "14": [
+          21,
+          10
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          4
+        ],
+        "17": [
+          21,
+          7
+        ],
+        "18": [
+          21,
+          8
+        ],
+        "19": [
+          21,
+          6
+        ],
+        "20": [
+          21,
+          3
+        ],
+        "21": [
+          21,
+          10
+        ],
+        "22": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "cost_bps": 13,
+      "latency_ms": 0,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.2836438923395445,
+      "oracle_adjacent_profitable_region_rate": 0.010351966873706004,
+      "oracle_top_5pct_profitable_sessions_share": 0.30567500030753175,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          6
+        ],
+        "1": [
+          21,
+          8
+        ],
+        "2": [
+          21,
+          9
+        ],
+        "3": [
+          21,
+          6
+        ],
+        "4": [
+          21,
+          8
+        ],
+        "5": [
+          21,
+          8
+        ],
+        "6": [
+          21,
+          3
+        ],
+        "7": [
+          21,
+          7
+        ],
+        "8": [
+          21,
+          5
+        ],
+        "9": [
+          21,
+          3
+        ],
+        "10": [
+          21,
+          6
+        ],
+        "11": [
+          21,
+          3
+        ],
+        "12": [
+          21,
+          6
+        ],
+        "13": [
+          21,
+          6
+        ],
+        "14": [
+          21,
+          10
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          2
+        ],
+        "17": [
+          21,
+          5
+        ],
+        "18": [
+          21,
+          7
+        ],
+        "19": [
+          21,
+          5
+        ],
+        "20": [
+          21,
+          2
+        ],
+        "21": [
+          21,
+          9
+        ],
+        "22": [
+          21,
+          3
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "cost_bps": 13,
+      "latency_ms": 1000,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.2919254658385093,
+      "oracle_adjacent_profitable_region_rate": 0.008281573498964804,
+      "oracle_top_5pct_profitable_sessions_share": 0.34032240171623396,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          6
+        ],
+        "1": [
+          21,
+          8
+        ],
+        "2": [
+          21,
+          9
+        ],
+        "3": [
+          21,
+          5
+        ],
+        "4": [
+          21,
+          8
+        ],
+        "5": [
+          21,
+          8
+        ],
+        "6": [
+          21,
+          2
+        ],
+        "7": [
+          21,
+          8
+        ],
+        "8": [
+          21,
+          5
+        ],
+        "9": [
+          21,
+          4
+        ],
+        "10": [
+          21,
+          5
+        ],
+        "11": [
+          21,
+          4
+        ],
+        "12": [
+          21,
+          8
+        ],
+        "13": [
+          21,
+          6
+        ],
+        "14": [
+          21,
+          10
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          3
+        ],
+        "17": [
+          21,
+          5
+        ],
+        "18": [
+          21,
+          8
+        ],
+        "19": [
+          21,
+          4
+        ],
+        "20": [
+          21,
+          2
+        ],
+        "21": [
+          21,
+          9
+        ],
+        "22": [
+          21,
+          4
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "cost_bps": 20,
+      "latency_ms": 0,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.18633540372670807,
+      "oracle_adjacent_profitable_region_rate": 0.004140786749482402,
+      "oracle_top_5pct_profitable_sessions_share": 0.333922405606498,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          3
+        ],
+        "1": [
+          21,
+          6
+        ],
+        "2": [
+          21,
+          2
+        ],
+        "3": [
+          21,
+          4
+        ],
+        "4": [
+          21,
+          8
+        ],
+        "5": [
+          21,
+          4
+        ],
+        "6": [
+          21,
+          0
+        ],
+        "7": [
+          21,
+          3
+        ],
+        "8": [
+          21,
+          3
+        ],
+        "9": [
+          21,
+          2
+        ],
+        "10": [
+          21,
+          3
+        ],
+        "11": [
+          21,
+          3
+        ],
+        "12": [
+          21,
+          5
+        ],
+        "13": [
+          21,
+          4
+        ],
+        "14": [
+          21,
+          9
+        ],
+        "15": [
+          21,
+          9
+        ],
+        "16": [
+          21,
+          1
+        ],
+        "17": [
+          21,
+          4
+        ],
+        "18": [
+          21,
+          6
+        ],
+        "19": [
+          21,
+          1
+        ],
+        "20": [
+          21,
+          1
+        ],
+        "21": [
+          21,
+          6
+        ],
+        "22": [
+          21,
+          3
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "session_min": 60,
+      "cost_bps": 20,
+      "latency_ms": 1000,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.19668737060041408,
+      "oracle_adjacent_profitable_region_rate": 0.002070393374741201,
+      "oracle_top_5pct_profitable_sessions_share": 0.3364267506185267,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          2
+        ],
+        "1": [
+          21,
+          6
+        ],
+        "2": [
+          21,
+          3
+        ],
+        "3": [
+          21,
+          3
+        ],
+        "4": [
+          21,
+          7
+        ],
+        "5": [
+          21,
+          4
+        ],
+        "6": [
+          21,
+          1
+        ],
+        "7": [
+          21,
+          3
+        ],
+        "8": [
+          21,
+          3
+        ],
+        "9": [
+          21,
+          2
+        ],
+        "10": [
+          21,
+          3
+        ],
+        "11": [
+          21,
+          3
+        ],
+        "12": [
+          21,
+          6
+        ],
+        "13": [
+          21,
+          5
+        ],
+        "14": [
+          21,
+          9
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          2
+        ],
+        "17": [
+          21,
+          4
+        ],
+        "18": [
+          21,
+          7
+        ],
+        "19": [
+          21,
+          2
+        ],
+        "20": [
+          21,
+          1
+        ],
+        "21": [
+          21,
+          6
+        ],
+        "22": [
+          21,
+          3
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "cost_bps": 10,
+      "latency_ms": 0,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.3890577507598784,
+      "oracle_adjacent_profitable_region_rate": 0.017223910840932118,
+      "oracle_top_5pct_profitable_sessions_share": 0.26230053089862926,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          16
+        ],
+        "1": [
+          42,
+          19
+        ],
+        "2": [
+          42,
+          17
+        ],
+        "3": [
+          42,
+          14
+        ],
+        "4": [
+          42,
+          22
+        ],
+        "5": [
+          42,
+          20
+        ],
+        "6": [
+          42,
+          10
+        ],
+        "7": [
+          42,
+          14
+        ],
+        "8": [
+          42,
+          13
+        ],
+        "9": [
+          42,
+          16
+        ],
+        "10": [
+          42,
+          16
+        ],
+        "11": [
+          42,
+          14
+        ],
+        "12": [
+          42,
+          14
+        ],
+        "13": [
+          42,
+          18
+        ],
+        "14": [
+          42,
+          24
+        ],
+        "15": [
+          42,
+          19
+        ],
+        "16": [
+          42,
+          16
+        ],
+        "17": [
+          42,
+          16
+        ],
+        "18": [
+          42,
+          21
+        ],
+        "19": [
+          42,
+          20
+        ],
+        "20": [
+          42,
+          9
+        ],
+        "21": [
+          42,
+          17
+        ],
+        "22": [
+          42,
+          13
+        ],
+        "23": [
+          21,
+          6
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "cost_bps": 10,
+      "latency_ms": 1000,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.3961499493414387,
+      "oracle_adjacent_profitable_region_rate": 0.016210739614994935,
+      "oracle_top_5pct_profitable_sessions_share": 0.2567978414528702,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          16
+        ],
+        "1": [
+          42,
+          18
+        ],
+        "2": [
+          42,
+          18
+        ],
+        "3": [
+          42,
+          13
+        ],
+        "4": [
+          42,
+          23
+        ],
+        "5": [
+          42,
+          20
+        ],
+        "6": [
+          42,
+          11
+        ],
+        "7": [
+          42,
+          14
+        ],
+        "8": [
+          42,
+          14
+        ],
+        "9": [
+          42,
+          17
+        ],
+        "10": [
+          42,
+          19
+        ],
+        "11": [
+          42,
+          14
+        ],
+        "12": [
+          42,
+          16
+        ],
+        "13": [
+          42,
+          18
+        ],
+        "14": [
+          42,
+          24
+        ],
+        "15": [
+          42,
+          18
+        ],
+        "16": [
+          42,
+          17
+        ],
+        "17": [
+          42,
+          13
+        ],
+        "18": [
+          42,
+          21
+        ],
+        "19": [
+          42,
+          21
+        ],
+        "20": [
+          42,
+          10
+        ],
+        "21": [
+          42,
+          15
+        ],
+        "22": [
+          42,
+          15
+        ],
+        "23": [
+          21,
+          6
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "cost_bps": 13,
+      "latency_ms": 0,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.32016210739615,
+      "oracle_adjacent_profitable_region_rate": 0.011144883485309016,
+      "oracle_top_5pct_profitable_sessions_share": 0.26296865683717635,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          14
+        ],
+        "1": [
+          42,
+          15
+        ],
+        "2": [
+          42,
+          14
+        ],
+        "3": [
+          42,
+          12
+        ],
+        "4": [
+          42,
+          17
+        ],
+        "5": [
+          42,
+          18
+        ],
+        "6": [
+          42,
+          8
+        ],
+        "7": [
+          42,
+          12
+        ],
+        "8": [
+          42,
+          12
+        ],
+        "9": [
+          42,
+          15
+        ],
+        "10": [
+          42,
+          11
+        ],
+        "11": [
+          42,
+          11
+        ],
+        "12": [
+          42,
+          10
+        ],
+        "13": [
+          42,
+          15
+        ],
+        "14": [
+          42,
+          22
+        ],
+        "15": [
+          42,
+          13
+        ],
+        "16": [
+          42,
+          11
+        ],
+        "17": [
+          42,
+          11
+        ],
+        "18": [
+          42,
+          19
+        ],
+        "19": [
+          42,
+          16
+        ],
+        "20": [
+          42,
+          9
+        ],
+        "21": [
+          42,
+          16
+        ],
+        "22": [
+          42,
+          10
+        ],
+        "23": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "cost_bps": 13,
+      "latency_ms": 1000,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.3252279635258359,
+      "oracle_adjacent_profitable_region_rate": 0.0121580547112462,
+      "oracle_top_5pct_profitable_sessions_share": 0.2662328797728067,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          15
+        ],
+        "1": [
+          42,
+          16
+        ],
+        "2": [
+          42,
+          14
+        ],
+        "3": [
+          42,
+          10
+        ],
+        "4": [
+          42,
+          18
+        ],
+        "5": [
+          42,
+          18
+        ],
+        "6": [
+          42,
+          7
+        ],
+        "7": [
+          42,
+          12
+        ],
+        "8": [
+          42,
+          11
+        ],
+        "9": [
+          42,
+          15
+        ],
+        "10": [
+          42,
+          15
+        ],
+        "11": [
+          42,
+          11
+        ],
+        "12": [
+          42,
+          10
+        ],
+        "13": [
+          42,
+          16
+        ],
+        "14": [
+          42,
+          23
+        ],
+        "15": [
+          42,
+          14
+        ],
+        "16": [
+          42,
+          14
+        ],
+        "17": [
+          42,
+          10
+        ],
+        "18": [
+          42,
+          18
+        ],
+        "19": [
+          42,
+          16
+        ],
+        "20": [
+          42,
+          10
+        ],
+        "21": [
+          42,
+          13
+        ],
+        "22": [
+          42,
+          10
+        ],
+        "23": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "cost_bps": 20,
+      "latency_ms": 0,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.21479229989868287,
+      "oracle_adjacent_profitable_region_rate": 0.0060790273556231,
+      "oracle_top_5pct_profitable_sessions_share": 0.2687623958940787,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          8
+        ],
+        "1": [
+          42,
+          13
+        ],
+        "2": [
+          42,
+          8
+        ],
+        "3": [
+          42,
+          9
+        ],
+        "4": [
+          42,
+          13
+        ],
+        "5": [
+          42,
+          11
+        ],
+        "6": [
+          42,
+          4
+        ],
+        "7": [
+          42,
+          11
+        ],
+        "8": [
+          42,
+          8
+        ],
+        "9": [
+          42,
+          9
+        ],
+        "10": [
+          42,
+          10
+        ],
+        "11": [
+          42,
+          8
+        ],
+        "12": [
+          42,
+          3
+        ],
+        "13": [
+          42,
+          13
+        ],
+        "14": [
+          42,
+          15
+        ],
+        "15": [
+          42,
+          9
+        ],
+        "16": [
+          42,
+          6
+        ],
+        "17": [
+          42,
+          7
+        ],
+        "18": [
+          42,
+          9
+        ],
+        "19": [
+          42,
+          10
+        ],
+        "20": [
+          42,
+          4
+        ],
+        "21": [
+          42,
+          14
+        ],
+        "22": [
+          42,
+          5
+        ],
+        "23": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 30,
+      "cost_bps": 20,
+      "latency_ms": 1000,
+      "decision_windows": 1008,
+      "complete_windows": 987,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.22087132725430597,
+      "oracle_adjacent_profitable_region_rate": 0.0060790273556231,
+      "oracle_top_5pct_profitable_sessions_share": 0.2641933662936257,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          42,
+          8
+        ],
+        "1": [
+          42,
+          13
+        ],
+        "2": [
+          42,
+          9
+        ],
+        "3": [
+          42,
+          9
+        ],
+        "4": [
+          42,
+          14
+        ],
+        "5": [
+          42,
+          11
+        ],
+        "6": [
+          42,
+          4
+        ],
+        "7": [
+          42,
+          11
+        ],
+        "8": [
+          42,
+          6
+        ],
+        "9": [
+          42,
+          9
+        ],
+        "10": [
+          42,
+          13
+        ],
+        "11": [
+          42,
+          8
+        ],
+        "12": [
+          42,
+          5
+        ],
+        "13": [
+          42,
+          13
+        ],
+        "14": [
+          42,
+          15
+        ],
+        "15": [
+          42,
+          10
+        ],
+        "16": [
+          42,
+          7
+        ],
+        "17": [
+          42,
+          7
+        ],
+        "18": [
+          42,
+          8
+        ],
+        "19": [
+          42,
+          11
+        ],
+        "20": [
+          42,
+          5
+        ],
+        "21": [
+          42,
+          13
+        ],
+        "22": [
+          42,
+          4
+        ],
+        "23": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "cost_bps": 10,
+      "latency_ms": 0,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.4451345755693582,
+      "oracle_adjacent_profitable_region_rate": 0.035196687370600416,
+      "oracle_top_5pct_profitable_sessions_share": 0.22642413562930128,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          10
+        ],
+        "1": [
+          21,
+          9
+        ],
+        "2": [
+          21,
+          8
+        ],
+        "3": [
+          21,
+          8
+        ],
+        "4": [
+          21,
+          13
+        ],
+        "5": [
+          21,
+          12
+        ],
+        "6": [
+          21,
+          7
+        ],
+        "7": [
+          21,
+          9
+        ],
+        "8": [
+          21,
+          7
+        ],
+        "9": [
+          21,
+          9
+        ],
+        "10": [
+          21,
+          7
+        ],
+        "11": [
+          21,
+          8
+        ],
+        "12": [
+          21,
+          13
+        ],
+        "13": [
+          21,
+          11
+        ],
+        "14": [
+          21,
+          13
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          7
+        ],
+        "17": [
+          21,
+          7
+        ],
+        "18": [
+          21,
+          9
+        ],
+        "19": [
+          21,
+          12
+        ],
+        "20": [
+          21,
+          5
+        ],
+        "21": [
+          21,
+          13
+        ],
+        "22": [
+          21,
+          8
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "cost_bps": 10,
+      "latency_ms": 1000,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.4554865424430642,
+      "oracle_adjacent_profitable_region_rate": 0.035196687370600416,
+      "oracle_top_5pct_profitable_sessions_share": 0.22335825913801716,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          9
+        ],
+        "1": [
+          21,
+          9
+        ],
+        "2": [
+          21,
+          8
+        ],
+        "3": [
+          21,
+          8
+        ],
+        "4": [
+          21,
+          14
+        ],
+        "5": [
+          21,
+          12
+        ],
+        "6": [
+          21,
+          7
+        ],
+        "7": [
+          21,
+          10
+        ],
+        "8": [
+          21,
+          8
+        ],
+        "9": [
+          21,
+          9
+        ],
+        "10": [
+          21,
+          7
+        ],
+        "11": [
+          21,
+          8
+        ],
+        "12": [
+          21,
+          15
+        ],
+        "13": [
+          21,
+          12
+        ],
+        "14": [
+          21,
+          13
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          7
+        ],
+        "17": [
+          21,
+          8
+        ],
+        "18": [
+          21,
+          8
+        ],
+        "19": [
+          21,
+          12
+        ],
+        "20": [
+          21,
+          5
+        ],
+        "21": [
+          21,
+          13
+        ],
+        "22": [
+          21,
+          8
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "cost_bps": 13,
+      "latency_ms": 0,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.41200828157349895,
+      "oracle_adjacent_profitable_region_rate": 0.024844720496894408,
+      "oracle_top_5pct_profitable_sessions_share": 0.2327647713547781,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          9
+        ],
+        "1": [
+          21,
+          9
+        ],
+        "2": [
+          21,
+          8
+        ],
+        "3": [
+          21,
+          7
+        ],
+        "4": [
+          21,
+          13
+        ],
+        "5": [
+          21,
+          11
+        ],
+        "6": [
+          21,
+          5
+        ],
+        "7": [
+          21,
+          8
+        ],
+        "8": [
+          21,
+          7
+        ],
+        "9": [
+          21,
+          8
+        ],
+        "10": [
+          21,
+          6
+        ],
+        "11": [
+          21,
+          7
+        ],
+        "12": [
+          21,
+          13
+        ],
+        "13": [
+          21,
+          11
+        ],
+        "14": [
+          21,
+          13
+        ],
+        "15": [
+          21,
+          10
+        ],
+        "16": [
+          21,
+          7
+        ],
+        "17": [
+          21,
+          7
+        ],
+        "18": [
+          21,
+          8
+        ],
+        "19": [
+          21,
+          9
+        ],
+        "20": [
+          21,
+          3
+        ],
+        "21": [
+          21,
+          13
+        ],
+        "22": [
+          21,
+          7
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "cost_bps": 13,
+      "latency_ms": 1000,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.3995859213250518,
+      "oracle_adjacent_profitable_region_rate": 0.022774327122153208,
+      "oracle_top_5pct_profitable_sessions_share": 0.23215206435739527,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          8
+        ],
+        "1": [
+          21,
+          9
+        ],
+        "2": [
+          21,
+          8
+        ],
+        "3": [
+          21,
+          7
+        ],
+        "4": [
+          21,
+          14
+        ],
+        "5": [
+          21,
+          12
+        ],
+        "6": [
+          21,
+          4
+        ],
+        "7": [
+          21,
+          8
+        ],
+        "8": [
+          21,
+          7
+        ],
+        "9": [
+          21,
+          8
+        ],
+        "10": [
+          21,
+          7
+        ],
+        "11": [
+          21,
+          7
+        ],
+        "12": [
+          21,
+          12
+        ],
+        "13": [
+          21,
+          11
+        ],
+        "14": [
+          21,
+          13
+        ],
+        "15": [
+          21,
+          9
+        ],
+        "16": [
+          21,
+          7
+        ],
+        "17": [
+          21,
+          5
+        ],
+        "18": [
+          21,
+          7
+        ],
+        "19": [
+          21,
+          8
+        ],
+        "20": [
+          21,
+          3
+        ],
+        "21": [
+          21,
+          12
+        ],
+        "22": [
+          21,
+          7
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "cost_bps": 20,
+      "latency_ms": 0,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.3167701863354037,
+      "oracle_adjacent_profitable_region_rate": 0.010351966873706004,
+      "oracle_top_5pct_profitable_sessions_share": 0.24307421345621416,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          6
+        ],
+        "1": [
+          21,
+          8
+        ],
+        "2": [
+          21,
+          4
+        ],
+        "3": [
+          21,
+          5
+        ],
+        "4": [
+          21,
+          11
+        ],
+        "5": [
+          21,
+          10
+        ],
+        "6": [
+          21,
+          4
+        ],
+        "7": [
+          21,
+          7
+        ],
+        "8": [
+          21,
+          6
+        ],
+        "9": [
+          21,
+          7
+        ],
+        "10": [
+          21,
+          4
+        ],
+        "11": [
+          21,
+          5
+        ],
+        "12": [
+          21,
+          8
+        ],
+        "13": [
+          21,
+          10
+        ],
+        "14": [
+          21,
+          10
+        ],
+        "15": [
+          21,
+          7
+        ],
+        "16": [
+          21,
+          5
+        ],
+        "17": [
+          21,
+          3
+        ],
+        "18": [
+          21,
+          7
+        ],
+        "19": [
+          21,
+          8
+        ],
+        "20": [
+          21,
+          3
+        ],
+        "21": [
+          21,
+          10
+        ],
+        "22": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "session_min": 60,
+      "cost_bps": 20,
+      "latency_ms": 1000,
+      "decision_windows": 504,
+      "complete_windows": 483,
+      "data_incomplete_windows": 0,
+      "cross_day_excluded": 21,
+      "oracle_any_profitable_d_rate": 0.32091097308488614,
+      "oracle_adjacent_profitable_region_rate": 0.010351966873706004,
+      "oracle_top_5pct_profitable_sessions_share": 0.2387981284260149,
+      "oracle_opportunity_by_utc_hour": {
+        "0": [
+          21,
+          5
+        ],
+        "1": [
+          21,
+          8
+        ],
+        "2": [
+          21,
+          4
+        ],
+        "3": [
+          21,
+          5
+        ],
+        "4": [
+          21,
+          12
+        ],
+        "5": [
+          21,
+          8
+        ],
+        "6": [
+          21,
+          4
+        ],
+        "7": [
+          21,
+          8
+        ],
+        "8": [
+          21,
+          7
+        ],
+        "9": [
+          21,
+          7
+        ],
+        "10": [
+          21,
+          6
+        ],
+        "11": [
+          21,
+          4
+        ],
+        "12": [
+          21,
+          9
+        ],
+        "13": [
+          21,
+          10
+        ],
+        "14": [
+          21,
+          10
+        ],
+        "15": [
+          21,
+          7
+        ],
+        "16": [
+          21,
+          6
+        ],
+        "17": [
+          21,
+          3
+        ],
+        "18": [
+          21,
+          6
+        ],
+        "19": [
+          21,
+          8
+        ],
+        "20": [
+          21,
+          3
+        ],
+        "21": [
+          21,
+          10
+        ],
+        "22": [
+          21,
+          5
+        ]
+      },
+      "oracle_warning": "Best D is chosen after the session; not an executable result."
+    }
+  ]
+}

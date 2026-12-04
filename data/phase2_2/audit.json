@@ -1,0 +1,947 @@
+[
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-01",
+    "status": "ok",
+    "rows": 248215,
+    "issues": [
+      "missing_trade_ids=12365"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-02",
+    "status": "ok",
+    "rows": 360733,
+    "issues": [
+      "missing_trade_ids=15508"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-03",
+    "status": "ok",
+    "rows": 169337,
+    "issues": [
+      "missing_trade_ids=7539"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-04",
+    "status": "ok",
+    "rows": 217239,
+    "issues": [
+      "missing_trade_ids=7095"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-05",
+    "status": "ok",
+    "rows": 268975,
+    "issues": [
+      "missing_trade_ids=10252"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-06",
+    "status": "ok",
+    "rows": 273220,
+    "issues": [
+      "missing_trade_ids=9513"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-07",
+    "status": "ok",
+    "rows": 290296,
+    "issues": [
+      "missing_trade_ids=12230"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-08",
+    "status": "ok",
+    "rows": 375882,
+    "issues": [
+      "missing_trade_ids=16162"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-09",
+    "status": "ok",
+    "rows": 252282,
+    "issues": [
+      "missing_trade_ids=10913"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-10",
+    "status": "ok",
+    "rows": 185043,
+    "issues": [
+      "missing_trade_ids=6537"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-11",
+    "status": "ok",
+    "rows": 225367,
+    "issues": [
+      "missing_trade_ids=7479"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-12",
+    "status": "ok",
+    "rows": 319106,
+    "issues": [
+      "missing_trade_ids=12362"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-13",
+    "status": "ok",
+    "rows": 321591,
+    "issues": [
+      "missing_trade_ids=13698"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-14",
+    "status": "ok",
+    "rows": 286696,
+    "issues": [
+      "missing_trade_ids=12415"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-15",
+    "status": "ok",
+    "rows": 333843,
+    "issues": [
+      "missing_trade_ids=14243"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-16",
+    "status": "ok",
+    "rows": 290607,
+    "issues": [
+      "missing_trade_ids=9610"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-17",
+    "status": "ok",
+    "rows": 186590,
+    "issues": [
+      "missing_trade_ids=7060"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-18",
+    "status": "ok",
+    "rows": 222856,
+    "issues": [
+      "missing_trade_ids=8336"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-19",
+    "status": "ok",
+    "rows": 217703,
+    "issues": [
+      "missing_trade_ids=7354"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-20",
+    "status": "ok",
+    "rows": 220291,
+    "issues": [
+      "missing_trade_ids=8358"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-21",
+    "status": "ok",
+    "rows": 213030,
+    "issues": [
+      "missing_trade_ids=8951"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-22",
+    "status": "ok",
+    "rows": 235803,
+    "issues": [
+      "missing_trade_ids=7698"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-23",
+    "status": "ok",
+    "rows": 196156,
+    "issues": [
+      "missing_trade_ids=7043"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-24",
+    "status": "ok",
+    "rows": 212316,
+    "issues": [
+      "missing_trade_ids=8471"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-25",
+    "status": "ok",
+    "rows": 171100,
+    "issues": [
+      "missing_trade_ids=8522"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-26",
+    "status": "ok",
+    "rows": 221465,
+    "issues": [
+      "missing_trade_ids=9733"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-27",
+    "status": "ok",
+    "rows": 237878,
+    "issues": [
+      "missing_trade_ids=30149"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-28",
+    "status": "ok",
+    "rows": 215638,
+    "issues": [
+      "missing_trade_ids=8163"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-29",
+    "status": "ok",
+    "rows": 342110,
+    "issues": [
+      "missing_trade_ids=12142"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-30",
+    "status": "ok",
+    "rows": 371682,
+    "issues": [
+      "missing_trade_ids=13283"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-10-31",
+    "status": "ok",
+    "rows": 153934,
+    "issues": [
+      "missing_trade_ids=4971"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-11-01",
+    "status": "ok",
+    "rows": 188112,
+    "issues": [
+      "missing_trade_ids=6997"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-11-02",
+    "status": "ok",
+    "rows": 286558,
+    "issues": [
+      "missing_trade_ids=8420"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-11-03",
+    "status": "ok",
+    "rows": 210592,
+    "issues": [
+      "missing_trade_ids=5512"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-11-04",
+    "status": "ok",
+    "rows": 348395,
+    "issues": [
+      "missing_trade_ids=10789"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-01",
+    "status": "ok",
+    "rows": 156445,
+    "issues": [
+      "missing_trade_ids=3404"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-02",
+    "status": "ok",
+    "rows": 207143,
+    "issues": [
+      "missing_trade_ids=5298"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-03",
+    "status": "ok",
+    "rows": 119888,
+    "issues": [
+      "missing_trade_ids=2270"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-04",
+    "status": "ok",
+    "rows": 173888,
+    "issues": [
+      "missing_trade_ids=3176"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-05",
+    "status": "ok",
+    "rows": 165020,
+    "issues": [
+      "missing_trade_ids=3841"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-06",
+    "status": "ok",
+    "rows": 142759,
+    "issues": [
+      "missing_trade_ids=3435"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-07",
+    "status": "ok",
+    "rows": 209669,
+    "issues": [
+      "missing_trade_ids=5066"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-08",
+    "status": "ok",
+    "rows": 248066,
+    "issues": [
+      "missing_trade_ids=3962"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-09",
+    "status": "ok",
+    "rows": 121203,
+    "issues": [
+      "missing_trade_ids=2194"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-10",
+    "status": "ok",
+    "rows": 107558,
+    "issues": [
+      "missing_trade_ids=2380"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-11",
+    "status": "ok",
+    "rows": 113305,
+    "issues": [
+      "missing_trade_ids=1910"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-12",
+    "status": "ok",
+    "rows": 159676,
+    "issues": [
+      "missing_trade_ids=3779"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-13",
+    "status": "ok",
+    "rows": 163552,
+    "issues": [
+      "missing_trade_ids=3199"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-14",
+    "status": "ok",
+    "rows": 144644,
+    "issues": [
+      "missing_trade_ids=2931"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-15",
+    "status": "ok",
+    "rows": 207662,
+    "issues": [
+      "missing_trade_ids=3952"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-16",
+    "status": "ok",
+    "rows": 145266,
+    "issues": [
+      "missing_trade_ids=3367"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-17",
+    "status": "ok",
+    "rows": 127912,
+    "issues": [
+      "missing_trade_ids=3331"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-18",
+    "status": "ok",
+    "rows": 144841,
+    "issues": [
+      "missing_trade_ids=2863"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-19",
+    "status": "ok",
+    "rows": 117558,
+    "issues": [
+      "missing_trade_ids=2983"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-20",
+    "status": "ok",
+    "rows": 116581,
+    "issues": [
+      "missing_trade_ids=3064"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-21",
+    "status": "ok",
+    "rows": 118458,
+    "issues": [
+      "missing_trade_ids=3655"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-22",
+    "status": "ok",
+    "rows": 126341,
+    "issues": [
+      "missing_trade_ids=3682"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-23",
+    "status": "ok",
+    "rows": 124241,
+    "issues": [
+      "missing_trade_ids=3499"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-24",
+    "status": "ok",
+    "rows": 127646,
+    "issues": [
+      "missing_trade_ids=3559"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-25",
+    "status": "ok",
+    "rows": 92524,
+    "issues": [
+      "missing_trade_ids=2420"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-26",
+    "status": "ok",
+    "rows": 103053,
+    "issues": [
+      "missing_trade_ids=3344"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-27",
+    "status": "ok",
+    "rows": 88950,
+    "issues": [
+      "missing_trade_ids=13220"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-28",
+    "status": "ok",
+    "rows": 114363,
+    "issues": [
+      "missing_trade_ids=4317"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-29",
+    "status": "ok",
+    "rows": 181798,
+    "issues": [
+      "missing_trade_ids=5672"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-30",
+    "status": "ok",
+    "rows": 174736,
+    "issues": [
+      "missing_trade_ids=6070"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-10-31",
+    "status": "ok",
+    "rows": 93395,
+    "issues": [
+      "missing_trade_ids=2700"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-11-01",
+    "status": "ok",
+    "rows": 85581,
+    "issues": [
+      "missing_trade_ids=2740"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-11-02",
+    "status": "ok",
+    "rows": 123665,
+    "issues": [
+      "missing_trade_ids=4505"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-11-03",
+    "status": "ok",
+    "rows": 102998,
+    "issues": [
+      "missing_trade_ids=3466"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-11-04",
+    "status": "ok",
+    "rows": 162522,
+    "issues": [
+      "missing_trade_ids=4699"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-01",
+    "status": "ok",
+    "rows": 134844,
+    "issues": [
+      "missing_trade_ids=648"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-02",
+    "status": "ok",
+    "rows": 152958,
+    "issues": [
+      "missing_trade_ids=476"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-03",
+    "status": "ok",
+    "rows": 87052,
+    "issues": [
+      "missing_trade_ids=271"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-04",
+    "status": "ok",
+    "rows": 62151,
+    "issues": [
+      "missing_trade_ids=175"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-05",
+    "status": "ok",
+    "rows": 102331,
+    "issues": [
+      "missing_trade_ids=272"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-06",
+    "status": "ok",
+    "rows": 171490,
+    "issues": [
+      "missing_trade_ids=497"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-07",
+    "status": "ok",
+    "rows": 213734,
+    "issues": [
+      "missing_trade_ids=453"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-08",
+    "status": "ok",
+    "rows": 226529,
+    "issues": [
+      "missing_trade_ids=470"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-09",
+    "status": "ok",
+    "rows": 101510,
+    "issues": [
+      "missing_trade_ids=381"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-10",
+    "status": "ok",
+    "rows": 86613,
+    "issues": [
+      "missing_trade_ids=437"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-11",
+    "status": "ok",
+    "rows": 109629,
+    "issues": [
+      "missing_trade_ids=331"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-12",
+    "status": "ok",
+    "rows": 146458,
+    "issues": [
+      "missing_trade_ids=529"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-13",
+    "status": "ok",
+    "rows": 140186,
+    "issues": [
+      "missing_trade_ids=483"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-14",
+    "status": "ok",
+    "rows": 128807,
+    "issues": [
+      "missing_trade_ids=375"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-15",
+    "status": "ok",
+    "rows": 165129,
+    "issues": [
+      "missing_trade_ids=413"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-16",
+    "status": "ok",
+    "rows": 127484,
+    "issues": [
+      "missing_trade_ids=484"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-17",
+    "status": "ok",
+    "rows": 82935,
+    "issues": [
+      "missing_trade_ids=287"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-18",
+    "status": "ok",
+    "rows": 94463,
+    "issues": [
+      "missing_trade_ids=393"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-19",
+    "status": "ok",
+    "rows": 85194,
+    "issues": [
+      "missing_trade_ids=300"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-20",
+    "status": "ok",
+    "rows": 120018,
+    "issues": [
+      "missing_trade_ids=350"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-21",
+    "status": "ok",
+    "rows": 112137,
+    "issues": [
+      "missing_trade_ids=443"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-22",
+    "status": "ok",
+    "rows": 119893,
+    "issues": [
+      "missing_trade_ids=461"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-23",
+    "status": "ok",
+    "rows": 110401,
+    "issues": [
+      "missing_trade_ids=242"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-24",
+    "status": "ok",
+    "rows": 99391,
+    "issues": [
+      "missing_trade_ids=266"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-25",
+    "status": "ok",
+    "rows": 69881,
+    "issues": [
+      "missing_trade_ids=167"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-26",
+    "status": "ok",
+    "rows": 92770,
+    "issues": [
+      "missing_trade_ids=377"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-27",
+    "status": "ok",
+    "rows": 113271,
+    "issues": [
+      "missing_trade_ids=5563"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-28",
+    "status": "ok",
+    "rows": 105988,
+    "issues": [
+      "missing_trade_ids=598"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-29",
+    "status": "ok",
+    "rows": 172612,
+    "issues": [
+      "missing_trade_ids=590"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-30",
+    "status": "ok",
+    "rows": 169688,
+    "issues": [
+      "missing_trade_ids=507"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-10-31",
+    "status": "ok",
+    "rows": 68982,
+    "issues": [
+      "missing_trade_ids=386"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-11-01",
+    "status": "ok",
+    "rows": 113818,
+    "issues": [
+      "missing_trade_ids=551"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-11-02",
+    "status": "ok",
+    "rows": 98211,
+    "issues": [
+      "missing_trade_ids=606"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-11-03",
+    "status": "ok",
+    "rows": 85980,
+    "issues": [
+      "missing_trade_ids=642"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-11-04",
+    "status": "ok",
+    "rows": 142368,
+    "issues": [
+      "missing_trade_ids=559"
+    ]
+  }
+]

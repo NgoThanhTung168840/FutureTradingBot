@@ -1,0 +1,23 @@
+{
+  "status": "staged technical research; untouched holdout remains closed",
+  "symbols": ["SOLUSDT", "DOGEUSDT", "AVAXUSDT"],
+  "training_start": "2026-10-01",
+  "training_end_inclusive": "2026-10-21",
+  "development_start": "2026-10-22",
+  "development_end_inclusive": "2026-11-04",
+  "holdout_start": "2026-11-19",
+  "holdout_end_inclusive": "2026-12-02",
+  "kind": "aggTrades",
+  "full_resolution": true,
+  "session_minutes": [30, 60],
+  "d_bps": [10, 20, 30, 50, 75, 100, 150, 200],
+  "cost_bps_roundtrip": [10, 13, 20],
+  "execution_latency_ms": [0, 1000],
+  "rolling_lookback_minutes": [120, 180],
+  "volatility_k_grid": [0.1, 0.2, 0.3, 0.4, 0.5],
+  "decision_delay_minutes": 1,
+  "primary_cost_bps": 13,
+  "primary_latency_ms": 1000,
+  "time_convention": "UTC, half-open windows",
+  "selection_rule": "Freeze fixed D, k and sample reliability gate using Training only; evaluate on Development. No holdout reads."
+}

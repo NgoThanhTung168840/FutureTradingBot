@@ -1,0 +1,29 @@
+{
+  "generated_at_utc": "2026-12-04T11:11:22.122598+00:00",
+  "start": "2026-10-01",
+  "end": "2026-11-04",
+  "kind": "aggTrades",
+  "requested": [
+    "SOLUSDT",
+    "DOGEUSDT",
+    "AVAXUSDT"
+  ],
+  "selected": [
+    "SOLUSDT",
+    "DOGEUSDT",
+    "AVAXUSDT"
+  ],
+  "rejected_current": [],
+  "universe_verified_current": true,
+  "historical_membership_verified": false,
+  "archives": 105,
+  "estimate": {
+    "sample_bytes": [
+      3717454,
+      2459472,
+      1909874
+    ],
+    "estimated_total_zip_bytes": 283038000,
+    "warning": "Sample-based compressed-size estimate; symbol/day size can vary greatly."
+  }
+}

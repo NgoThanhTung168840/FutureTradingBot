@@ -3,7 +3,8 @@ import unittest
 from array import array
 
 from bottrading.session import (MINUTE, SessionSpec, TapeStore, build_prior,
-                                run_policy, select_candidate, simulate_session, stable_d)
+                                run_policy, select_candidate, simulate_session,
+                                stable_d, summarize_ledger)
 
 
 def store(points):
@@ -65,7 +66,7 @@ class SessionTests(unittest.TestCase):
         base = SessionSpec(session_min=30, extension="none")
         fixed = simulate_session(a, "X", 100, 0, base, 61 * MINUTE)
         extended = simulate_session(a, "X", 100, 0,
-                                    SessionSpec(session_min=30, extension="market",
+                                    SessionSpec(session_min=30, extension="pnl",
                                                 max_extensions=1, market_range_min_bps=50),
                                     61 * MINUTE)
         self.assertEqual((fixed["exit_ms"], fixed["extensions"]), (30 * MINUTE, 0))
@@ -93,6 +94,9 @@ class SessionTests(unittest.TestCase):
         spec = SessionSpec(optimization_min=20, validation_min=10,
                            d_grid=(100, 200), min_completed=1)
         # At T=50, short-window optimization starts at minute 20.
+        with self.assertRaisesRegex(ValueError, "training-calibrated"):
+            select_candidate(a, ["X"], 50 * MINUTE, spec, "prior", prior)
+        prior["k_by_symbol"] = {"X": 0.25}
         select_candidate(a, ["X"], 50 * MINUTE, spec, "prior", prior)
         with self.assertRaisesRegex(ValueError, "trained after"):
             select_candidate(a, ["X"], 49 * MINUTE, spec, "prior", prior)
@@ -119,6 +123,32 @@ class SessionTests(unittest.TestCase):
                          (102, 104, True))
         self.assertAlmostEqual(trade["cost"], 0.103, places=12)
         self.assertAlmostEqual(trade["net"], 1.897, places=12)
+
+    def test_unclosed_position_blocks_next_session_and_invalidates_total(self):
+        a = store([(0, 100), (MINUTE, 102), (2 * MINUTE, 104)])
+        spec = SessionSpec(session_min=30, step_min=30)
+        ledger = run_policy(a, ["X"], 0, 65 * MINUTE, spec, "fixed", "X", 100)
+        self.assertEqual([x["status"] for x in ledger],
+                         ["unclosed", "blocked_unclosed"])
+        self.assertTrue(ledger[0]["position_open"])
+        self.assertEqual(ledger[1]["reason"], "unclosed_position")
+        summary = summarize_ledger(ledger)
+        self.assertEqual(summary["unclosed_sessions"], 1)
+        self.assertEqual(summary["blocked_by_unclosed"], 1)
+        self.assertIsNone(summary["total_return_bps_equal_notional_no_compounding"])
+
+    def test_window_coverage_rejects_internal_gap_and_excludes_pnl(self):
+        a = store([(0, 100), (MINUTE, 102), (20 * MINUTE, 104),
+                   (29 * MINUTE, 103), (30 * MINUTE, 103)])
+        coverage = a.coverage("X", 0, 30 * MINUTE, max_gap_ms=5 * MINUTE)
+        self.assertFalse(coverage["complete"])
+        self.assertEqual(coverage["reason"], "internal_event_gap")
+        result = simulate_session(a, "X", 100, 0,
+                                  SessionSpec(session_min=30), 31 * MINUTE)
+        self.assertEqual(result["status"], "data_incomplete")
+        summary = summarize_ledger([result])
+        self.assertEqual(summary["traded_sessions"], 0)
+        self.assertEqual(summary["data_incomplete_sessions"], 1)
 
 
 if __name__ == "__main__":

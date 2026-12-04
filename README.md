@@ -31,3 +31,5 @@ Xem [hướng dẫn chạy](docs/guides/running.md) để tải và kiểm tra d
 Định hướng tiếp theo: [kiểm định giao dịch theo phiên](docs/research/session_based_adaptive_trading.md) và [kiểm chứng Phase 2.1](docs/reports/phase2_1_verification.md). Hai tài liệu tách rõ những gì đã đo từ hai ngày dữ liệu và những gì còn phải xây/test trước khi đánh giá H1–H5.
 
 [Hướng dẫn Phase 2.1](docs/guides/phase2_1.md) chứa lệnh tái lập benchmark engine, đối chiếu `trades`/`aggTrades`, mô phỏng hai loại độ trễ và session A–D. Kết quả Phase 2 trước đó vẫn được giữ trong `results/pilot_2day_agg_sample5/` để đối chiếu.
+
+[Báo cáo Phase 2.2](docs/reports/phase2_2_market_opportunity.md) có kết quả Training/Development trên SOL, DOGE, AVAX, oracle opportunity, sample size và parameter persistence. [Hướng dẫn chạy Phase 2.2](docs/guides/phase2_2_run.md) ghi các lệnh tái lập. Kết luận hiện tại là **No-Go** cho bot production; Untouched Holdout chưa được dùng.

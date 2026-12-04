@@ -1,0 +1,134 @@
+{
+  "AVAXUSDT": {
+    "volatility_regime_bounds_bps": [
+      119.19927206551431,
+      181.70369704056847
+    ],
+    "sessions": {
+      "30": {
+        "fixed_d_bps": 200,
+        "fixed_training_lcb_daily_return_bps": -11.331696881310076,
+        "k_by_regime": {
+          "low": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -163.9664082601956
+          },
+          "mid": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -47.925566493550484
+          },
+          "high": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -24.037852186233458
+          }
+        }
+      },
+      "60": {
+        "fixed_d_bps": 200,
+        "fixed_training_lcb_daily_return_bps": -22.18902939266221,
+        "k_by_regime": {
+          "low": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -297.76288613294014
+          },
+          "mid": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -133.05985728505016
+          },
+          "high": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -47.19392298239656
+          }
+        }
+      }
+    }
+  },
+  "DOGEUSDT": {
+    "volatility_regime_bounds_bps": [
+      83.97042235869031,
+      130.2643227519923
+    ],
+    "sessions": {
+      "30": {
+        "fixed_d_bps": 200,
+        "fixed_training_lcb_daily_return_bps": -2.1890088214388665,
+        "k_by_regime": {
+          "low": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -154.65975160257145
+          },
+          "mid": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -73.73826023943138
+          },
+          "high": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -59.356128946628516
+          }
+        }
+      },
+      "60": {
+        "fixed_d_bps": 150,
+        "fixed_training_lcb_daily_return_bps": -20.09179432422066,
+        "k_by_regime": {
+          "low": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -291.4207855271269
+          },
+          "mid": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -224.88612279052904
+          },
+          "high": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -102.82071125920513
+          }
+        }
+      }
+    }
+  },
+  "SOLUSDT": {
+    "volatility_regime_bounds_bps": [
+      81.77763092681273,
+      127.82527723694278
+    ],
+    "sessions": {
+      "30": {
+        "fixed_d_bps": 100,
+        "fixed_training_lcb_daily_return_bps": -4.099361422348702,
+        "k_by_regime": {
+          "low": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -129.10234757792955
+          },
+          "mid": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -57.71322330618919
+          },
+          "high": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -20.212831687638083
+          }
+        }
+      },
+      "60": {
+        "fixed_d_bps": 200,
+        "fixed_training_lcb_daily_return_bps": -15.299223994136526,
+        "k_by_regime": {
+          "low": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -320.8708412093951
+          },
+          "mid": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -139.4861993874005
+          },
+          "high": {
+            "k": 0.5,
+            "training_lcb_daily_return_bps": -93.64160203439886
+          }
+        }
+      }
+    }
+  }
+}

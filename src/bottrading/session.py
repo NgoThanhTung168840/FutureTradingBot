@@ -60,6 +60,21 @@ class TapeStore:
         values = prices[lo:hi]
         return (max(values) - min(values)) / values[0] * 10000
 
+    def coverage(self, symbol, start_ms, end_ms, max_gap_ms=300_000):
+        """Observable event coverage; a long quiet spell is marked unknown, not filled."""
+        times = self.times[symbol]
+        lo, hi = bisect.bisect_left(times, start_ms), bisect.bisect_left(times, end_ms)
+        if lo == hi:
+            return {"complete": False, "reason": "empty_window", "events": 0}
+        if times[lo] - start_ms > max_gap_ms:
+            return {"complete": False, "reason": "late_first_event", "events": hi-lo}
+        if end_ms - times[hi-1] > max_gap_ms:
+            return {"complete": False, "reason": "early_last_event", "events": hi-lo}
+        for i in range(lo+1, hi):
+            if times[i] - times[i-1] > max_gap_ms:
+                return {"complete": False, "reason": "internal_event_gap", "events": hi-lo}
+        return {"complete": True, "reason": None, "events": hi-lo}
+
 
 @dataclass(frozen=True)
 class SessionSpec:
@@ -72,12 +87,16 @@ class SessionSpec:
     d_grid: tuple[float, ...] = (20, 50, 100)
     cost_bps: float = 10.0
     min_completed: int = 30
-    min_validation_completed: int = 1
+    min_validation_completed: int = 3
     stop_loss_bps: float | None = None
     extension: str = "none"  # none, pnl, market, both
     max_extensions: int = 0
     market_range_min_bps: float = 50.0
     market_lookback_min: int = 30
+    max_event_gap_ms: int = 300_000
+    market_min_completed: int = 2
+    market_min_overshoot_ratio: float = 1.0
+    market_max_whipsaw_rate: float = 0.5
 
     def __post_init__(self):
         if min(self.optimization_min, self.validation_min, self.session_min,
@@ -93,6 +112,10 @@ class SessionSpec:
             raise ValueError("Invalid D grid")
         if self.stop_loss_bps is not None and self.stop_loss_bps <= 0:
             raise ValueError("Stop loss must be positive")
+        if self.max_event_gap_ms <= 0:
+            raise ValueError("max_event_gap_ms must be positive")
+        if self.market_min_completed < 1 or self.market_min_overshoot_ratio < 0 or not 0 <= self.market_max_whipsaw_rate <= 1:
+            raise ValueError("Invalid market structure thresholds")
 
 
 def stable_d(opt_metrics, d_grid, min_completed):
@@ -153,10 +176,14 @@ def select_candidate(store, symbols, decision_ms, spec, policy="short", prior=No
             raise ValueError("Historical prior missing or trained after optimization start")
     candidates = []
     for symbol in symbols:
+        if not store.coverage(symbol, opt_start, val_start, spec.max_event_gap_ms)["complete"]:
+            continue
+        if not store.coverage(symbol, val_start, decision_ms, spec.max_event_gap_ms)["complete"]:
+            continue
         if policy == "short":
             try:
-                grid = backtest_grid(store.rows(symbol, opt_start, val_start),
-                                     spec.d_grid, ["entry_pct"], [spec.cost_bps])
+                grid = _window_grid(store, symbol, opt_start, val_start,
+                                    spec.d_grid, spec)
             except ValueError as exc:
                 if str(exc) == "Empty input":
                     continue
@@ -170,7 +197,10 @@ def select_candidate(store, symbols, decision_ms, spec, policy="short", prior=No
             observed_range = store.range_bps(symbol, opt_start, val_start)
             if observed_range is None:
                 continue
-            target = observed_range / 4  # fixed, preregistered volatility-to-D mapping
+            coefficient = prior.get("k_by_symbol", {}).get(symbol)
+            if coefficient is None:
+                raise ValueError("Prior lacks training-calibrated volatility coefficient")
+            target = observed_range * coefficient
             chosen = min(allowed, key=lambda d: (abs(d - target), d))
             opt = None
         else:
@@ -178,29 +208,49 @@ def select_candidate(store, symbols, decision_ms, spec, policy="short", prior=No
         if chosen is None:
             continue
         try:
-            validation = backtest_grid(store.rows(symbol, val_start, decision_ms),
-                                       [chosen], ["entry_pct"], [spec.cost_bps])[
+            validation = _window_grid(store, symbol, val_start, decision_ms,
+                                      [chosen], spec)[
                                            ("entry_pct", chosen, spec.cost_bps)]
         except ValueError as exc:
             if str(exc) == "Empty input":
                 continue
             raise
-        if validation["completed_trades"] < spec.min_validation_completed or (validation["net_expectancy_bps"] or 0) <= 0:
+        lower_bound = validation["net_expectancy_lower_bound_1se_bps"]
+        if validation["completed_trades"] < spec.min_validation_completed or lower_bound is None or lower_bound <= 0:
             continue
         candidates.append({"symbol": symbol, "d_bps": chosen,
                            "validation_net_expectancy_bps": validation["net_expectancy_bps"],
+                           "validation_lower_bound_1se_bps": lower_bound,
                            "validation_completed": validation["completed_trades"],
                            "optimization_start_ms": opt_start,
                            "validation_start_ms": val_start,
                            "decision_ms": decision_ms})
-    candidates.sort(key=lambda x: (-x["validation_net_expectancy_bps"], x["symbol"]))
+    candidates.sort(key=lambda x: (-x["validation_lower_bound_1se_bps"],
+                                   -x["validation_completed"], x["symbol"]))
     return candidates
+
+
+def _window_grid(store, symbol, start_ms, end_ms, d_values, spec):
+    if spec.execution_latency_ms == 0:
+        return backtest_grid(store.rows(symbol, start_ms, end_ms),
+                             d_values, ["entry_pct"], [spec.cost_bps])
+    return {("entry_pct", d, spec.cost_bps): backtest_latency(
+                store.rows(symbol, start_ms, end_ms), d, "entry_pct",
+                spec.cost_bps, spec.execution_latency_ms) for d in d_values}
 
 
 def _extend(replay, store, symbol, boundary, spec):
     positive = replay.equity > 0
     current_range = store.range_bps(symbol, boundary - spec.market_lookback_min * MINUTE, boundary)
-    market = current_range is not None and current_range >= spec.market_range_min_bps
+    recent = [trade for trade in replay.trades
+              if not trade["terminal"] and
+              boundary - spec.market_lookback_min * MINUTE <= trade["exit_t"] < boundary]
+    structure = (len(recent) >= spec.market_min_completed and
+                 sum(trade["overshoot"] / trade["d"] for trade in recent) / len(recent)
+                 >= spec.market_min_overshoot_ratio and
+                 sum(trade["overshoot"] <= trade["d"] for trade in recent) / len(recent)
+                 <= spec.market_max_whipsaw_rate)
+    market = current_range is not None and current_range >= spec.market_range_min_bps and structure
     return {"none": False, "pnl": positive, "market": market,
             "both": positive and market}[spec.extension]
 
@@ -244,10 +294,19 @@ def simulate_session(store, symbol, d_bps, decision_ms, spec, evaluation_end_ms)
                     exit_reason = "stop_loss"
                     break
     else:
-        return {"status": "unclosed", "reason": "no_trade_at_or_after_boundary_or_stop_due",
+        open_position = bool(replay.side)
+        return {"status": "unclosed" if open_position else "no_trade",
+                "position_open": open_position,
+                "last_observed_ms": replay.last_t,
+                "provisional_mark_pnl_per_unit": replay.equity if open_position else None,
+                "reason": "no_trade_at_or_after_boundary_or_stop_due",
                 "decision_ms": decision_ms, "activation_ms": activation,
                 "symbol": symbol, "d_bps": d_bps}
-    return {"status": "traded" if metrics["trade_count"] else "no_trade",
+    coverage = store.coverage(symbol, activation, min(boundary, evaluation_end_ms),
+                              spec.max_event_gap_ms)
+    return {"status": ("traded" if metrics["trade_count"] else "no_trade")
+            if coverage["complete"] else "data_incomplete",
+            "coverage": coverage,
             "reason": exit_reason, "symbol": symbol, "d_bps": d_bps,
             "decision_ms": decision_ms, "activation_ms": activation,
             "first_eligible_trade_ms": times[first] if first < last else None,
@@ -267,11 +326,14 @@ def run_policy(store, symbols, start_ms, end_ms, spec, policy="short",
         raise ValueError("Single-coin policy requires fixed_symbol in universe")
     ledger = []
     occupied_until = -1
+    unresolved = False
     for decision in range(start_ms, end_ms, spec.step_min * MINUTE):
         if decision + (spec.decision_delay_min + spec.session_min) * MINUTE > end_ms:
             break
         if decision < occupied_until:
-            ledger.append({"status": "no_trade", "reason": "active_session", "decision_ms": decision})
+            ledger.append({"status": "blocked_unclosed" if unresolved else "no_trade",
+                           "reason": "unclosed_position" if unresolved else "active_session",
+                           "decision_ms": decision})
             continue
         if policy == "fixed":
             if fixed_symbol is None or fixed_d_bps is None:
@@ -290,6 +352,9 @@ def run_policy(store, symbols, start_ms, end_ms, spec, policy="short",
         ledger.append(session)
         if session.get("exit_ms") is not None:
             occupied_until = session["exit_ms"]
+        elif session["status"] == "unclosed":
+            occupied_until = end_ms
+            unresolved = True
     return ledger
 
 
@@ -297,13 +362,19 @@ def summarize_ledger(ledger):
     traded = [x for x in ledger if x["status"] == "traded"]
     opportunities = len(ledger)
     returns = [x["session_return_bps"] for x in traded]
+    unclosed = sum(x["status"] == "unclosed" for x in ledger)
     return {"decision_count": opportunities, "traded_sessions": len(traded),
             "no_candidate_count": sum(x["status"] == "no_candidate" for x in ledger),
+            "unclosed_sessions": unclosed,
+            "blocked_by_unclosed": sum(x["status"] == "blocked_unclosed" for x in ledger),
+            "data_incomplete_sessions": sum(x["status"] == "data_incomplete" for x in ledger),
             "no_trade_rate": 1 - len(traded) / opportunities if opportunities else None,
             "profitable_session_rate": sum(x > 0 for x in returns) / len(returns) if returns else None,
             "average_session_return_bps": sum(returns) / len(returns) if returns else None,
-            "total_return_bps_equal_notional_no_compounding": sum(returns),
-            "mean_return_bps_per_decision_including_cash": sum(returns) / opportunities if opportunities else None,
+            "closed_sessions_return_bps": sum(returns),
+            "total_return_bps_equal_notional_no_compounding": None if unclosed else sum(returns),
+            "mean_return_bps_per_decision_including_cash":
+                None if unclosed or not opportunities else sum(returns) / opportunities,
             "worst_session_return_bps": min(returns) if returns else None,
             "max_session_drawdown_bps": max((x["session_max_drawdown_bps"] for x in traded), default=None)}
 
@@ -362,6 +433,7 @@ def main():
     p.add_argument("--d-bps", nargs="+", type=float, default=[20, 50, 100])
     p.add_argument("--cost-bps", type=float, default=10)
     p.add_argument("--min-completed", type=int, default=30)
+    p.add_argument("--min-validation-completed", type=int, default=3)
     p.add_argument("--stop-loss-bps", type=float)
     p.add_argument("--extension", choices=["none", "pnl", "market", "both"], default="none")
     p.add_argument("--max-extensions", type=int, default=0)
@@ -370,7 +442,8 @@ def main():
     a = p.parse_args()
     spec = SessionSpec(a.optimization_min, a.validation_min, a.session_min,
                        a.decision_delay_min, a.execution_latency_ms, a.step_min,
-                       tuple(a.d_bps), a.cost_bps, a.min_completed, 1,
+                       tuple(a.d_bps), a.cost_bps, a.min_completed,
+                       a.min_validation_completed,
                        a.stop_loss_bps, a.extension, a.max_extensions,
                        a.market_range_min_bps)
     store = TapeStore.load(a.root, a.kind, a.symbols, a.dates)

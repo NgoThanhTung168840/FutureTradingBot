@@ -127,3 +127,18 @@ def backtest_latency(rows, d_bps, mode, cost_bps, latency_ms=0, return_trades=Fa
         replay.step(row["price"], row["timestamp_ms"])
     metrics = replay.finish()
     return (metrics, replay.trades, replay.signals) if return_trades else metrics
+
+
+def latency_grid(rows, d_values, costs, latencies, mode="entry_pct"):
+    """Evaluate all execution-delay and cost scenarios in one tape traversal."""
+    states = {(d, cost, latency): Replay(d, cost, mode, latency)
+              for d in d_values for cost in costs for latency in latencies}
+    seen = False
+    for row in rows:
+        seen = True
+        price, stamp = row["price"], row["timestamp_ms"]
+        for state in states.values():
+            state.step(price, stamp)
+    if not seen:
+        raise ValueError("Empty input")
+    return {key: state.finish() for key, state in states.items()}

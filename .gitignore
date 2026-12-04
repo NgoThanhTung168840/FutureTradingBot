@@ -9,5 +9,8 @@ data/normalized/
 data/verification/raw/
 data/verification/normalized/
 data/verification/collect.log
+data/phase2_2/raw/
+data/phase2_2/normalized/
+data/phase2_2/collect.log
 data/*.part
 results/refactor_smoke/

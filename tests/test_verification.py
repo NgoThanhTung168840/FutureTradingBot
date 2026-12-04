@@ -4,7 +4,7 @@ import unittest
 
 from bottrading.backtest import backtest
 from bottrading.grid import backtest_grid
-from bottrading.latency import backtest_latency
+from bottrading.latency import backtest_latency, latency_grid
 
 
 def tape(prices):
@@ -77,6 +77,18 @@ class VerificationTests(unittest.TestCase):
                             self._same(value, result[key][subkey], key + "." + subkey)
                     else:
                         self._same(expected[key], result[key], key)
+
+    def test_latency_grid_matches_individual_replays(self):
+        rows = tape([100, 101, 105, 103, 98, 102, 108, 105, 97, 103])
+        grid = latency_grid(rows, [50, 100], [10, 20], [0, 1000])
+        for (d, cost, latency), result in grid.items():
+            expected = backtest_latency(rows, d, "entry_pct", cost, latency)
+            for key, value in expected.items():
+                if isinstance(value, dict):
+                    for subkey, subvalue in value.items():
+                        self._same(subvalue, result[key][subkey], key + "." + subkey)
+                else:
+                    self._same(value, result[key], key)
 
     def _same(self, expected, actual, key):
         if isinstance(expected, float) and expected is not None:
