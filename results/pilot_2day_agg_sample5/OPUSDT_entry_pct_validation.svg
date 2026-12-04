@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420">
+<rect width="100%" height="100%" fill="white"/><text x="60" y="30" font-size="18">OPUSDT entry_pct validation, cost 10 bps</text>
+<path d="M60 60V350H710" fill="none" stroke="black"/>
+<path d="M60 29.2H710" stroke="#aaa" stroke-dasharray="4 4"/>
+<polyline points="60.0,62.0 94.2,60.0 196.8,75.1 367.9,158.4 710.0,350.0" fill="none" stroke="#1565c0" stroke-width="2"/>
+<text x="380" y="395" text-anchor="middle">D at entry (bps)</text>
+<text x="20" y="210" transform="rotate(-90 20 210)" text-anchor="middle">Net expectancy (bps/trade)</text>
+<text x="60" y="369">10</text><text x="710" y="369" text-anchor="end">200</text>
+<text x="52" y="64" text-anchor="end">-8.12</text>
+<text x="52" y="350" text-anchor="end">-84.54</text></svg>

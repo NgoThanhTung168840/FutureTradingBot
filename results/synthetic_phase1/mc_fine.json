@@ -1,0 +1,32 @@
+{
+  "paths": 120,
+  "steps": 192000,
+  "step_sd": 0.025,
+  "d": 1.0,
+  "cost_per_position": 0.12,
+  "seed": 20261204,
+  "mean_overshoot_ratio_path_average": 1.0127817834785255,
+  "ci95_overshoot_ratio_path_average": [
+    0.9953365261187324,
+    1.0302270408383187
+  ],
+  "mean_p_os_gt_d_path_average": 0.3694113992110158,
+  "ci95_p_os_gt_d_path_average": [
+    0.3612032118921675,
+    0.3776195865298641
+  ],
+  "mean_gross_terminal_included": -0.37301857102109726,
+  "ci95_gross_terminal_included": [
+    -2.307641705082223,
+    1.5616045630400288
+  ],
+  "mean_net_terminal_included": -14.076018571021097,
+  "ci95_net_terminal_included": [
+    -16.17375781495903,
+    -11.978279327083165
+  ],
+  "mean_completed_events": 113.19166666666666,
+  "mean_terminal_gross": 0.5419550761088789,
+  "theory_ratio": 1.0,
+  "theory_p_os_gt_d": 0.36787944117144233
+}

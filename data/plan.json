@@ -1,0 +1,64 @@
+{
+  "generated_at_utc": "2026-12-04T08:37:14.406939+00:00",
+  "start": "2026-11-17",
+  "end": "2026-11-18",
+  "kind": "aggTrades",
+  "requested": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "BNBUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "ADAUSDT",
+    "DOGEUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "LTCUSDT",
+    "BCHUSDT",
+    "TRXUSDT",
+    "DOTUSDT",
+    "NEARUSDT",
+    "SUIUSDT",
+    "APTUSDT",
+    "ARBUSDT",
+    "OPUSDT",
+    "PEPEUSDT",
+    "WIFUSDT"
+  ],
+  "selected": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "BNBUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "ADAUSDT",
+    "DOGEUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "LTCUSDT",
+    "BCHUSDT",
+    "TRXUSDT",
+    "DOTUSDT",
+    "NEARUSDT",
+    "SUIUSDT",
+    "APTUSDT",
+    "ARBUSDT",
+    "OPUSDT",
+    "WIFUSDT"
+  ],
+  "rejected_current": [
+    "PEPEUSDT"
+  ],
+  "universe_verified_current": true,
+  "historical_membership_verified": false,
+  "archives": 38,
+  "estimate": {
+    "sample_bytes": [
+      20959303,
+      23488020,
+      3269534
+    ],
+    "estimated_total_zip_bytes": 604413522,
+    "warning": "Sample-based compressed-size estimate; symbol/day size can vary greatly."
+  }
+}

@@ -1,0 +1,344 @@
+[
+  {
+    "symbol": "BTCUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 1725813,
+    "issues": [
+      "missing_trade_ids=412"
+    ]
+  },
+  {
+    "symbol": "BTCUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 1677359,
+    "issues": [
+      "missing_trade_ids=375"
+    ]
+  },
+  {
+    "symbol": "ETHUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 1729561,
+    "issues": [
+      "missing_trade_ids=344"
+    ]
+  },
+  {
+    "symbol": "ETHUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 1345792,
+    "issues": [
+      "missing_trade_ids=339"
+    ]
+  },
+  {
+    "symbol": "BNBUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 242002,
+    "issues": [
+      "missing_trade_ids=74"
+    ]
+  },
+  {
+    "symbol": "BNBUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 243115,
+    "issues": [
+      "missing_trade_ids=62"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 309651,
+    "issues": [
+      "missing_trade_ids=203"
+    ]
+  },
+  {
+    "symbol": "SOLUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 248763,
+    "issues": [
+      "missing_trade_ids=141"
+    ]
+  },
+  {
+    "symbol": "XRPUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 196414,
+    "issues": [
+      "missing_trade_ids=238"
+    ]
+  },
+  {
+    "symbol": "XRPUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 200085,
+    "issues": [
+      "missing_trade_ids=191"
+    ]
+  },
+  {
+    "symbol": "ADAUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 70049,
+    "issues": [
+      "missing_trade_ids=34"
+    ]
+  },
+  {
+    "symbol": "ADAUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 67607,
+    "issues": [
+      "missing_trade_ids=49"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 121842,
+    "issues": [
+      "missing_trade_ids=65"
+    ]
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 114455,
+    "issues": [
+      "missing_trade_ids=41"
+    ]
+  },
+  {
+    "symbol": "LINKUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 111153,
+    "issues": [
+      "missing_trade_ids=14"
+    ]
+  },
+  {
+    "symbol": "LINKUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 97253,
+    "issues": [
+      "missing_trade_ids=18"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 113252,
+    "issues": [
+      "missing_trade_ids=24"
+    ]
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 101243,
+    "issues": [
+      "missing_trade_ids=39"
+    ]
+  },
+  {
+    "symbol": "LTCUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 46950,
+    "issues": [
+      "missing_trade_ids=18"
+    ]
+  },
+  {
+    "symbol": "LTCUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 50412,
+    "issues": [
+      "missing_trade_ids=20"
+    ]
+  },
+  {
+    "symbol": "BCHUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 115026,
+    "issues": [
+      "missing_trade_ids=13"
+    ]
+  },
+  {
+    "symbol": "BCHUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 84610,
+    "issues": [
+      "missing_trade_ids=3"
+    ]
+  },
+  {
+    "symbol": "TRXUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 72887,
+    "issues": [
+      "missing_trade_ids=14"
+    ]
+  },
+  {
+    "symbol": "TRXUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 70268,
+    "issues": [
+      "missing_trade_ids=10"
+    ]
+  },
+  {
+    "symbol": "DOTUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 77581,
+    "issues": [
+      "missing_trade_ids=12"
+    ]
+  },
+  {
+    "symbol": "DOTUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 68628,
+    "issues": [
+      "missing_trade_ids=8"
+    ]
+  },
+  {
+    "symbol": "NEARUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 129549,
+    "issues": [
+      "missing_trade_ids=35"
+    ]
+  },
+  {
+    "symbol": "NEARUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 116429,
+    "issues": [
+      "missing_trade_ids=35"
+    ]
+  },
+  {
+    "symbol": "SUIUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 116512,
+    "issues": [
+      "missing_trade_ids=34"
+    ]
+  },
+  {
+    "symbol": "SUIUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 101213,
+    "issues": [
+      "missing_trade_ids=40"
+    ]
+  },
+  {
+    "symbol": "APTUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 66837,
+    "issues": [
+      "missing_trade_ids=9"
+    ]
+  },
+  {
+    "symbol": "APTUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 70802,
+    "issues": [
+      "missing_trade_ids=10"
+    ]
+  },
+  {
+    "symbol": "ARBUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 153973,
+    "issues": [
+      "missing_trade_ids=7"
+    ]
+  },
+  {
+    "symbol": "ARBUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 124553,
+    "issues": [
+      "missing_trade_ids=18"
+    ]
+  },
+  {
+    "symbol": "OPUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 120712,
+    "issues": [
+      "missing_trade_ids=10"
+    ]
+  },
+  {
+    "symbol": "OPUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 74599,
+    "issues": [
+      "missing_trade_ids=6"
+    ]
+  },
+  {
+    "symbol": "WIFUSDT",
+    "date": "2026-11-17",
+    "status": "ok",
+    "rows": 20264,
+    "issues": [
+      "missing_trade_ids=8"
+    ]
+  },
+  {
+    "symbol": "WIFUSDT",
+    "date": "2026-11-18",
+    "status": "ok",
+    "rows": 16270,
+    "issues": [
+      "missing_trade_ids=17"
+    ]
+  }
+]

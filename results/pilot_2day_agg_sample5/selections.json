@@ -1,0 +1,268 @@
+[
+  {
+    "symbol": "BTCUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "BTCUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "ETHUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "ETHUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "BNBUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "BNBUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "SOLUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "SOLUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "XRPUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "XRPUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "ADAUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "ADAUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "DOGEUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "LINKUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "LINKUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "AVAXUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "LTCUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "LTCUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "BCHUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "BCHUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "TRXUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "TRXUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "DOTUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "DOTUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "NEARUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "NEARUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "SUIUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "SUIUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "APTUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "APTUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "ARBUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "ARBUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "OPUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "OPUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "WIFUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "WIFUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  }
+]

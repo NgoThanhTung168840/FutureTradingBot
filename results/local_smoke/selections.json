@@ -1,0 +1,16 @@
+[
+  {
+    "symbol": "SOLUSDT",
+    "fold": 0,
+    "mode": "absolute",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  },
+  {
+    "symbol": "SOLUSDT",
+    "fold": 0,
+    "mode": "entry_pct",
+    "selected_d_bps": null,
+    "reason": "No adjacent positive-D region with enough trades"
+  }
+]

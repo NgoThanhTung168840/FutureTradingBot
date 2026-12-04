@@ -1,0 +1,9 @@
+{
+  "benchmarks": ["BTCUSDT", "ETHUSDT"],
+  "altcoins": [
+    "BNBUSDT", "SOLUSDT", "XRPUSDT", "ADAUSDT", "DOGEUSDT", "LINKUSDT",
+    "AVAXUSDT", "LTCUSDT", "BCHUSDT", "TRXUSDT", "DOTUSDT", "NEARUSDT",
+    "SUIUSDT", "APTUSDT", "ARBUSDT", "OPUSDT", "PEPEUSDT", "WIFUSDT"
+  ],
+  "note": "Research candidates fixed before observing pilot returns. Validate current exchangeInfo and each archive; historical point-in-time membership is not established by current exchangeInfo."
+}

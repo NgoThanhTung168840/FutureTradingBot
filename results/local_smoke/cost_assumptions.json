@@ -1,0 +1,15 @@
+{
+  "components": {
+    "entry_fee_bps": 5,
+    "exit_fee_bps": 5,
+    "spread_bps_roundtrip": 0,
+    "slippage_bps_roundtrip": 0
+  },
+  "selection_total_cost_bps": 10,
+  "sensitivity_total_cost_bps": [
+    0.0,
+    10.0,
+    13.0
+  ],
+  "note": "Gross uses trade price; spread/slippage are separate proxies. Funding unavailable."
+}
