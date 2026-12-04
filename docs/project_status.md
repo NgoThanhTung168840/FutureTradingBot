@@ -12,3 +12,5 @@
 | Kiến trúc hai bot độc lập, Python, Binance Futures, Telegram | Giữ như thiết kế có thể tái sử dụng cho chiến lược khác nếu được kiểm chứng riêng. |
 
 Kết luận dừng không áp dụng cho mọi chiến lược Trailing Stop hoặc mọi biến thể Stop and Reverse. Các giới hạn quan trọng: chỉ ba coin và 35 ngày trong Phase 2.2/2.3, trade-price execution proxy, không có BBO/depth/funding/fill thực, cửa sổ có phụ thuộc và chưa kiểm tra Holdout.
+
+**Hướng nghiên cứu độc lập:** [Conditional Trend Following Event Study](research/conditional_trend_following_event_study.md) mới ở mức thiết kế. Không thay đổi trạng thái đóng của baseline, không sử dụng Untouched Holdout và chưa có chứng cứ sinh lời cho breakout/RVOL.

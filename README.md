@@ -31,3 +31,7 @@ python -m bottrading.collect --help
 Xem [hướng dẫn dữ liệu](docs/guides/running.md) và các báo cáo lịch sử [Phase 2](docs/reports/phase2.md), [Phase 2.1](docs/reports/phase2_1_verification.md), [Phase 2.2](docs/reports/phase2_2_market_opportunity.md), [Phase 2.3](docs/reports/phase2_3_decision_diagnostics.md). Các tài liệu trong `docs/research/` ghi lại giả thuyết và thiết kế ở thời điểm nghiên cứu, không còn là kế hoạch triển khai baseline.
 
 Kiến trúc dự kiến gồm **Market Scanner Bot và Trading Bot độc lập**, Python, Binance Futures và Telegram được giữ làm thiết kế có thể tái sử dụng cho một chiến lược khác. Chưa triển khai production Scanner, Trading Bot hay Telegram cho baseline đã đóng.
+
+## Hướng nghiên cứu mới
+
+[Conditional Trend Following — Momentum Breakout Event Study](docs/research/conditional_trend_following_event_study.md) là **thiết kế nghiên cứu độc lập**, chưa có kết quả thực nghiệm hay bot. Mục tiêu đầu tiên là kiểm tra tín hiệu vào lệnh breakout 5 phút và một bộ lọc RVOL; trạng thái FLAT được phép. Hướng này không mở lại hoặc tối ưu baseline Stop and Reverse đã đóng.
