@@ -1,5 +1,7 @@
 # ART Phase 1.2 reproduction
 
+For byte-for-byte Phase 1.2 reproduction, use commit `68df040`. From Phase 1.3 onward, the volatility runner requires fingerprinted cache entries and rejects the legacy Phase 1.2 cache in place; use a new `--out` directory for any new diagnostic run. Published Phase 1.2 outputs remain unchanged.
+
 Run from the repository root with Python 3.10+ and `PYTHONPATH=src`. Phase 1/1.1 source data remain under `data/art_phase1_live/`; their prior JSON/CSV outputs are not overwritten. The new outputs are under `results/art_phase1_2/`.
 
 ```powershell

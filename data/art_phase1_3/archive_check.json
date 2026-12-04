@@ -1,0 +1,15 @@
+{
+  "symbol": "EVAAUSDT",
+  "requests": [
+    {
+      "status": 404,
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/EVAAUSDT/EVAAUSDT-aggTrades-2026-12-04.zip"
+    },
+    {
+      "status": 404,
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/EVAAUSDT/EVAAUSDT-aggTrades-2026-12-04.zip.CHECKSUM"
+    }
+  ],
+  "checked_at_utc": "2026-12-04T22:32:49.2041126Z",
+  "date_utc": "2026-12-04"
+}

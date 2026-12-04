@@ -1,0 +1,11 @@
+{
+  "symbol": "EVAAUSDT",
+  "status": "blocked_coverage",
+  "reason": "2026-12-04: neither verified archive nor complete API partition",
+  "window_utc": [
+    "2026-11-28T17:00:00Z",
+    "2026-12-04T17:00:00Z"
+  ],
+  "strict": null,
+  "delayed": null
+}
