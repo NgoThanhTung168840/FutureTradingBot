@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="390" viewBox="0 0 760 390">
+<rect width="100%" height="100%" fill="white"/>
+<text x="45" y="28" font-size="18">Development net forward return, 13 bps / 1 s</text>
+<path d="M60 60V300H620" fill="none" stroke="#222"/>
+<path d="M60 160.1H620" stroke="#aaa" stroke-dasharray="4 4"/>
+<text x="15" y="170" transform="rotate(-90 15 170)" font-size="12">bps / event</text>
+<text x="90" y="320" text-anchor="middle" font-size="12">5m</text>
+<text x="220" y="320" text-anchor="middle" font-size="12">15m</text>
+<text x="390" y="320" text-anchor="middle" font-size="12">30m</text>
+<text x="560" y="320" text-anchor="middle" font-size="12">60m</text>
+<polyline points="90,300.0 220,293.2 390,289.0 560,263.4" fill="none" stroke="#1565c0" stroke-width="2"/>
+<text x="635" y="90" fill="#1565c0" font-size="13">A</text>
+<polyline points="90,295.1 220,286.3 390,282.3 560,258.8" fill="none" stroke="#e65100" stroke-width="2"/>
+<text x="635" y="115" fill="#e65100" font-size="13">B</text>
+<polyline points="90,101.3 220,87.5 390,80.6 560,60.0" fill="none" stroke="#2e7d32" stroke-width="2"/>
+<text x="635" y="140" fill="#2e7d32" font-size="13">C_A</text>
+<text x="55" y="52" font-size="11">8.3</text>
+<text x="55" y="300" font-size="11">-11.6</text>
+</svg>

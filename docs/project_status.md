@@ -13,4 +13,6 @@
 
 Kết luận dừng không áp dụng cho mọi chiến lược Trailing Stop hoặc mọi biến thể Stop and Reverse. Các giới hạn quan trọng: chỉ ba coin và 35 ngày trong Phase 2.2/2.3, trade-price execution proxy, không có BBO/depth/funding/fill thực, cửa sổ có phụ thuộc và chưa kiểm tra Holdout.
 
-**Hướng nghiên cứu độc lập:** [Conditional Trend Following Event Study](research/conditional_trend_following_event_study.md) mới ở mức thiết kế. Không thay đổi trạng thái đóng của baseline, không sử dụng Untouched Holdout và chưa có chứng cứ sinh lời cho breakout/RVOL.
+**Hướng nghiên cứu độc lập:** [Conditional Trend Following Event Study](research/conditional_trend_following_event_study.md) có protocol riêng và đã được chạy exploratory ở Phase 1. Không thay đổi trạng thái đóng của baseline hoặc sử dụng Untouched Holdout.
+
+[CTF Phase 1](reports/ctf_phase1_momentum_edge.md) đã hoàn tất implementation và Event Study exploratory. Primary 30 phút, cost 13 bps, latency 1 giây không cho thấy edge của breakout/RVOL so với cash hoặc matched control. Không triển khai exit, Scanner, Trading Bot, Telegram hay human-delay sensitivity; Untouched Holdout cũ vẫn giữ nguyên.

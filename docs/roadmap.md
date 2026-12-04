@@ -18,4 +18,6 @@ Kiến trúc dự kiến cho **một chiến lược khác trong tương lai** v
 
 ## Hướng độc lập đang ở bước thiết kế
 
-[Conditional Trend Following — Momentum Breakout](research/conditional_trend_following_event_study.md) đang ở bước nghiên cứu tài liệu và thiết kế Event Study. Chưa chạy tín hiệu, chưa kiểm chứng edge, chưa nghiên cứu exit hoặc xây bot. Dữ liệu SOL/DOGE/AVAX cũ chỉ dùng cho exploratory research; Holdout của baseline đã đóng tiếp tục được giữ nguyên. Chỉ cân nhắc bước implementation Event Study sau khi quy tắc thông tin, đối chứng, cost và inference trong protocol được review.
+[Conditional Trend Following — Momentum Breakout](research/conditional_trend_following_event_study.md) có protocol Event Study độc lập. Dữ liệu SOL/DOGE/AVAX cũ chỉ dùng cho exploratory research; Holdout của baseline đã đóng tiếp tục được giữ nguyên. Chưa nghiên cứu exit hoặc xây bot.
+
+**CTF Phase 1 đã chạy:** [Event Study exploratory](reports/ctf_phase1_momentum_edge.md) cho thấy primary breakout A và RVOL-filtered B đều âm sau cost 13 bps, latency 1 giây; A kém matched control. Kết luận hiện tại là No-Go cho phát triển exit/bot theo tín hiệu này. Human decision delay không được chạy vì cổng tín hiệu ban đầu không đạt. Protocol gốc được giữ làm lịch sử thiết kế, không tối ưu lại tham số trên kết quả này.

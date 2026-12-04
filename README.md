@@ -34,4 +34,6 @@ Kiến trúc dự kiến gồm **Market Scanner Bot và Trading Bot độc lập
 
 ## Hướng nghiên cứu mới
 
-[Conditional Trend Following — Momentum Breakout Event Study](docs/research/conditional_trend_following_event_study.md) là **thiết kế nghiên cứu độc lập**, chưa có kết quả thực nghiệm hay bot. Mục tiêu đầu tiên là kiểm tra tín hiệu vào lệnh breakout 5 phút và một bộ lọc RVOL; trạng thái FLAT được phép. Hướng này không mở lại hoặc tối ưu baseline Stop and Reverse đã đóng.
+[Conditional Trend Following — Momentum Breakout Event Study](docs/research/conditional_trend_following_event_study.md) là **protocol nghiên cứu độc lập** đã được dùng cho thử nghiệm exploratory Phase 1. Nó kiểm tra tín hiệu vào lệnh breakout 5 phút và một bộ lọc RVOL; trạng thái FLAT được phép. Hướng này không mở lại hoặc tối ưu baseline Stop and Reverse đã đóng.
+
+[CTF Phase 1](docs/reports/ctf_phase1_momentum_edge.md) đã chạy Event Study exploratory trên SOL/DOGE/AVAX và cho kết quả **No-Go cho việc phát triển chiến lược/bot ở cấu hình tín hiệu hiện tại**. [Hướng dẫn tái lập](docs/guides/ctf_phase1_run.md) ghi lệnh chạy. Không dùng kết quả để tối ưu lookback, RVOL hoặc horizon; Holdout cũ vẫn chưa được mở.
