@@ -15,6 +15,7 @@ from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Setting
                                  Strategy, UncertainOrder, floor_step, symbol_rules,
                                  stop_trigger, process_control, run_stream,
                                  demo_account_safety_gate)
+from bottrading.art_demo_recovery import audit_stop
 
 
 def config(path, mode="DEMO_TRADING"):
@@ -51,7 +52,8 @@ class FakeClient:
         filled = quantity / 2 if self.partial else quantity
         self.orders[cid] = {"status": "PARTIALLY_FILLED" if self.partial else "FILLED",
                             "executedQty": str(filled),
-                            "avgPrice": "100", "side": side}
+                            "avgPrice": "100", "side": side, "clientOrderId": cid,
+                            "orderId": len(self.sent), "symbol": symbol, "reduceOnly": reduce_only}
         signed = filled
         signed *= 1 if side == "BUY" else -1
         current = D(self.actual_positions[0]["positionAmt"]) if self.actual_positions else D("0")
@@ -64,9 +66,11 @@ class FakeClient:
         return self.orders[cid]
     def stop_order(self, symbol, side, stop_price, cid):
         self.stops[cid] = {"algoStatus": "NEW", "side": side, "orderType": "STOP_MARKET",
-                           "closePosition": True, "triggerPrice": str(stop_price)}
+                           "closePosition": True, "triggerPrice": str(stop_price), "algoId": 42}
         return {"algoId": 42}
-    def algo_order(self, cid): return self.stops[cid]
+    def algo_order(self, cid): return dict(self.stops[cid], clientAlgoId=cid, symbol="AIAUSDT")
+    def all_orders(self, symbol, start_ms, end_ms): return list(self.orders.values())
+    def user_trades(self, symbol, start_ms, end_ms): return self.history_trades
     def cancel_algo(self, cid):
         self.stops[cid]["algoStatus"] = "CANCELED"
         return {"algoStatus": "CANCELED"}
@@ -155,6 +159,175 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(e.fees, D("0.02"))
         self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM events WHERE kind='fill'").fetchone()[0], 2)
         self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM fills").fetchone()[0], 2)
+
+    def _stop_event(self, e, status):
+        return {"e": "ALGO_UPDATE", "o": {"caid": e.stop_id, "aid": 42, "s": "AIAUSDT",
+                 "o": "STOP_MARKET", "cp": True, "S": "SELL" if e.position_side == 1 else "BUY",
+                 "X": status}}
+
+    def _trigger_stop(self, e, *, fraction=D("1")):
+        cid = e.stop_id
+        qty = e.position_qty * fraction
+        side = "SELL" if e.position_side == 1 else "BUY"
+        e.client.stops[cid]["algoStatus"] = "FINISHED" if fraction == 1 else "TRIGGERING"
+        e.client.orders[cid] = {"clientOrderId": cid, "orderId": 99, "symbol": "AIAUSDT",
+                                "status": "FILLED" if fraction == 1 else "PARTIALLY_FILLED",
+                                "side": side, "executedQty": str(qty), "avgPrice": "101",
+                                "reduceOnly": True}
+        signed = e.position_side * (e.position_qty - qty)
+        e.client.actual_positions = ([{"symbol": "AIAUSDT", "positionAmt": str(signed),
+                                     "positionSide": "BOTH"}] if signed else [])
+        return {"e": "ORDER_TRADE_UPDATE", "o": {"x": "TRADE", "X": e.client.orders[cid]["status"],
+                "s": "AIAUSDT", "c": cid, "i": 99, "t": 999, "S": side,
+                "R": True, "cp": True, "l": str(qty),
+                "L": "101", "n": "0.01", "rp": "-0.02"}}
+
+    def test_valid_algo_new_and_working_do_not_halt(self):
+        e = self.entered()
+        for status in ("NEW", "WORKING", "NEW"):
+            e.on_user_event(self._stop_event(e, status))
+        self.assertEqual(e.state, "LONG")
+        self.assertTrue(e.exchange_verified)
+
+    def test_algo_identity_mismatch_or_cancel_halts_without_flat_mutation(self):
+        e = self.entered()
+        event = self._stop_event(e, "NEW")
+        event["o"]["aid"] = 999
+        e.on_user_event(event)
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.position_qty, D("0.4"))
+        e.on_user_event(self._stop_event(e, "CANCELED"))
+        self.assertEqual(e.position_qty, D("0.4"))
+        self.assertIsNotNone(e.stop_id)
+
+    def test_trigger_sequence_settles_once_and_keeps_entries_disabled(self):
+        e = self.entered()
+        cid = e.stop_id
+        fill = self._trigger_stop(e)
+        for status in ("TRIGGERING", "TRIGGERED"):
+            e.client.stops[cid]["algoStatus"] = status
+            e.on_user_event(self._stop_event(e, status))
+            self.assertEqual(e.position_qty, D("0.4"))
+            self.assertEqual(e.state, "HALTED")
+        e.client.stops[cid]["algoStatus"] = "FINISHED"
+        e.on_user_event(fill)
+        self.assertEqual(e.position_qty, D("0"))
+        self.assertIsNone(e.stop_id)
+        self.assertEqual(e.journal.intent_record(cid), ("protective_stop", "FILLED"))
+        self.assertEqual(e.state, "HALTED")
+        self.assertFalse(e.new_entries)
+        self.assertEqual(len(e.client.sent), 1)
+        before = (e.fees, e.realized, e.orders)
+        e.on_user_event(fill)
+        e.on_user_event({"e": "ALGO_UPDATE", "o": {"caid": cid, "X": "FINISHED"}})
+        self.assertEqual((e.fees, e.realized, e.orders), before)
+        self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM events WHERE kind='stop_settled'").fetchone()[0], 1)
+        restarted = Engine(config(self.path), self.journal(), e.client)
+        restarted.on_user_event(fill)
+        self.assertEqual(restarted.fees, before[0])
+        self.assertEqual(restarted.realized, before[1])
+        self.assertEqual(restarted.orders, before[2])
+
+    def test_account_flat_before_stop_fill_and_restart(self):
+        e = self.entered()
+        cid = e.stop_id
+        fill = self._trigger_stop(e)
+        e.client.stops[cid]["algoStatus"] = "TRIGGERED"
+        e.on_user_event({"e": "ACCOUNT_UPDATE", "a": {"P": [{"s": "AIAUSDT", "pa": "0"}]}})
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.position_qty, D("0.4"))
+        restarted = Engine(config(self.path), self.journal(), e.client)
+        restarted.initialize()
+        self.assertEqual(restarted.state, "HALTED")
+        e.client.stops[cid]["algoStatus"] = "FINISHED"
+        restarted.on_user_event(fill)
+        self.assertEqual(restarted.position_qty, D("0.4"))
+        self.assertEqual(restarted.state, "HALTED")
+        self.assertTrue(restarted.journal.get("stop_requires_review"))
+        self.assertTrue(restarted.settle_protective_stop(allow_review=True))
+        self.assertEqual(restarted.position_qty, D("0"))
+        self.assertEqual(restarted.journal.intent_record(cid), ("protective_stop", "FILLED"))
+
+    def test_finished_algo_before_fill_waits_for_correlated_execution(self):
+        e = self.entered()
+        cid = e.stop_id
+        fill = self._trigger_stop(e)
+        e.on_user_event(self._stop_event(e, "FINISHED"))
+        self.assertEqual(e.position_qty, D("0.4"))
+        self.assertEqual(e.state, "HALTED")
+        e.on_user_event(fill)
+        self.assertEqual(e.position_qty, D("0"))
+        self.assertEqual(e.journal.intent_record(cid), ("protective_stop", "FILLED"))
+
+    def test_wrong_stop_execution_identity_cannot_book_fee_or_flat(self):
+        e = self.entered()
+        fill = self._trigger_stop(e)
+        fill["o"]["S"] = "BUY"
+        e.on_user_event(fill)
+        self.assertEqual(e.position_qty, D("0.4"))
+        self.assertEqual(e.fees, D("0"))
+        self.assertTrue(e.journal.get("stop_requires_review"))
+
+    def test_partial_stop_fill_and_pending_local_exit_never_auto_settle(self):
+        e = self.entered()
+        partial = self._trigger_stop(e, fraction=D("0.5"))
+        e.on_user_event(partial)
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.position_qty, D("0.4"))
+        self.assertIsNotNone(e.stop_id)
+        e.set_pending(e.journal.intent("exit"), "exit")
+        full = self._trigger_stop(e)
+        e.on_user_event(full)
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.position_qty, D("0.4"))
+        self.assertEqual(len(e.client.sent), 1)
+
+    def test_read_only_recovery_audit_requires_full_history(self):
+        e = self.entered()
+        entry_id = e.client.sent[0][2]
+        e.on_user_event({"e": "ORDER_TRADE_UPDATE", "o": {"x": "TRADE", "s": "AIAUSDT",
+                         "i": 1, "t": 10, "c": entry_id, "l": "0.4", "L": "100",
+                         "n": "0.01", "rp": "0"}})
+        stop_id = e.stop_id
+        stop_fill = self._trigger_stop(e)
+        e.on_user_event(stop_fill)
+        e.client.history_trades = [
+            {"id": 10, "orderId": 1, "qty": "0.4", "commission": "0.01", "commissionAsset": "USDT", "realizedPnl": "0"},
+            {"id": 999, "orderId": 99, "qty": "0.4", "commission": "0.01", "commissionAsset": "USDT", "realizedPnl": "-0.02"}]
+        readonly = Journal.open_read_only(str(self.path))
+        self.addCleanup(readonly.db.close)
+        self.assertTrue(audit_stop(readonly, e.client, "AIAUSDT")["passed"])
+        e.client.history_trades.pop()
+        bad = audit_stop(readonly, e.client, "AIAUSDT")
+        self.assertFalse(bad["passed"])
+        self.assertIn("trade_history_incomplete_or_unexpected_trade", bad["reasons"])
+        self.assertEqual(readonly.intent_record(stop_id), ("protective_stop", "FILLED"))
+
+    def test_legacy_stale_journal_can_settle_only_after_external_audit(self):
+        e = self.entered()
+        entry_id = e.client.sent[0][2]
+        e.on_user_event({"e": "ORDER_TRADE_UPDATE", "o": {"x": "TRADE", "s": "AIAUSDT",
+                         "i": 1, "t": 10, "c": entry_id, "l": "0.4", "L": "100",
+                         "n": "0.01", "rp": "0"}})
+        stop_id = e.stop_id
+        stop_fill = self._trigger_stop(e)
+        e.on_user_event({"e": "ACCOUNT_UPDATE", "a": {"P": [{"s": "AIAUSDT", "pa": "0"}]}})
+        e.on_user_event(stop_fill)
+        self.assertEqual(e.position_qty, D("0.4"))
+        e.client.history_trades = [
+            {"id": 10, "orderId": 1, "qty": "0.4", "commission": "0.01", "commissionAsset": "USDT", "realizedPnl": "0"},
+            {"id": 999, "orderId": 99, "qty": "0.4", "commission": "0.01", "commissionAsset": "USDT", "realizedPnl": "-0.02"}]
+        readonly = Journal.open_read_only(str(self.path))
+        self.addCleanup(readonly.db.close)
+        self.assertTrue(audit_stop(readonly, e.client, "AIAUSDT")["passed"])
+        fresh = Engine(config(self.path), self.journal(), e.client)
+        fresh.initialize()
+        self.assertEqual(fresh.state, "HALTED")
+        self.assertTrue(fresh.settle_protective_stop(allow_review=True))
+        self.assertTrue(fresh.reconcile())
+        self.assertEqual(fresh.position_qty, D("0"))
+        self.assertFalse(fresh.new_entries)
+        self.assertEqual(fresh.journal.intent_record(stop_id), ("protective_stop", "FILLED"))
 
     def test_timeout_halts_without_duplicate_order(self):
         e = self.engine()
@@ -247,8 +420,9 @@ class ArtDemoTest(unittest.TestCase):
 
     def test_fill_event_deduplicates_fee_and_protective_update_halts(self):
         e = self.engine()
+        cid = e.journal.intent("entry")
         msg = {"e": "ORDER_TRADE_UPDATE", "o": {"x": "TRADE", "s": "AIAUSDT", "i": 7,
-               "t": 9, "n": "0.02", "rp": "0.1", "c": "other", "l": "1", "L": "100"}}
+               "t": 9, "n": "0.02", "rp": "0.1", "c": cid, "l": "1", "L": "100"}}
         e.on_user_event(msg); e.on_user_event(msg)
         self.assertEqual(e.fees, D("0.02"))
         self.assertEqual(e.realized, D("0.08"))

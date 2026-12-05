@@ -61,6 +61,12 @@ class Settings:
 
 
 class Journal:
+    @classmethod
+    def open_read_only(cls, path: str):
+        obj = cls.__new__(cls)
+        obj.db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+        return obj
+
     def __init__(self, path: str):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path, check_same_thread=False, timeout=10)
@@ -212,10 +218,67 @@ class Journal:
     def intents(self):
         return self.db.execute("SELECT client_id,kind,status FROM intents").fetchall()
 
-    def mark_fill(self, symbol, order_id, trade_id) -> bool:
-        cursor = self.db.execute("INSERT OR IGNORE INTO fills VALUES(?,?,?)", (str(symbol), str(order_id), str(trade_id)))
-        self.db.commit()
-        return cursor.rowcount == 1
+    def intent_record(self, cid):
+        return self.db.execute("SELECT kind,status FROM intents WHERE client_id=?", (cid,)).fetchone()
+
+    def expected_algo_id(self, cid):
+        for (raw,) in self.db.execute("SELECT payload FROM events WHERE kind='stop_ack' ORDER BY id DESC"):
+            event = json.loads(raw)
+            if event.get("client_id") == cid:
+                return event.get("response", {}).get("algoId")
+        return None
+
+    def finish_stop_settlement(self, cid, strategy: dict, order: dict, algo: dict):
+        """Atomically close the protective intent and local exposure after exchange proof."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            if self.get("stop_id") != cid or self.get("position_qty", "0") == "0":
+                raise RuntimeError("stop settlement local state changed")
+            self.db.execute("UPDATE intents SET status='FILLED' WHERE client_id=? AND kind='protective_stop' AND status='ACTIVE'", (cid,))
+            if self.db.execute("SELECT changes()").fetchone()[0] != 1:
+                raise RuntimeError("protective intent not active")
+            old_state = self.get("state")
+            for key, value in {"stop_id": None, "position_qty": "0", "position_side": 0,
+                               "strategy": strategy, "state": "HALTED", "stop_fill_seen": False,
+                               "stop_requires_review": False}.items():
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", (key, json.dumps(value)))
+            self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
+                            (now_ms(), "stop_settled", json.dumps({"client_id": cid,
+                             "order_id": order.get("orderId"), "algo_id": algo.get("algoId"),
+                             "quantity": order.get("executedQty"), "price": order.get("avgPrice")})))
+            self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
+                            (now_ms(), "transition", json.dumps({"old": old_state, "new": "HALTED",
+                             "reason": "protective stop filled; exchange flat verified; operator review required"})))
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def record_fill(self, order: dict):
+        """Deduplicate fill and persist fee/PnL/event in one transaction."""
+        if any(order.get(key) is None for key in ("s", "i", "t", "c", "l", "L", "n", "rp")) or str(order["t"]) == "0":
+            raise ValueError("incomplete trade execution event")
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            cursor = self.db.execute("INSERT OR IGNORE INTO fills VALUES(?,?,?)",
+                                     (str(order["s"]), str(order["i"]), str(order["t"])))
+            if cursor.rowcount == 0:
+                self.db.commit()
+                return None
+            fee = Decimal(str(order["n"]))
+            fees = Decimal(str(self.get("fees", "0"))) + fee
+            realized = Decimal(str(self.get("realized", "0"))) + Decimal(str(order["rp"])) - fee
+            for key, value in (("fees", fees), ("realized", realized)):
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", (key, json.dumps(value, default=str)))
+            self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
+                            (now_ms(), "fill", json.dumps({"client_id": order["c"], "order_id": order["i"],
+                             "trade_id": order["t"], "quantity": order["l"], "price": order["L"],
+                             "fee": str(fee), "realized": order["rp"]}, default=str)))
+            self.db.commit()
+            return fees, realized
+        except Exception:
+            self.db.rollback()
+            raise
 
 
 def now_ms() -> int:
@@ -293,6 +356,14 @@ class DemoClient:
 
     def algo_order(self, cid):
         return self.call("GET", "/fapi/v1/algoOrder", {"clientAlgoId": cid}, signed=True)
+
+    def all_orders(self, symbol, start_ms, end_ms):
+        return self.call("GET", "/fapi/v1/allOrders", {"symbol": symbol, "startTime": start_ms,
+                                                        "endTime": end_ms, "limit": 1000}, signed=True)
+
+    def user_trades(self, symbol, start_ms, end_ms):
+        return self.call("GET", "/fapi/v1/userTrades", {"symbol": symbol, "startTime": start_ms,
+                                                         "endTime": end_ms, "limit": 1000}, signed=True)
 
     def market_order(self, symbol, side, quantity, cid, reduce_only=False):
         p = {"symbol": symbol, "side": side, "type": "MARKET", "quantity": str(quantity), "newClientOrderId": cid, "newOrderRespType": "ACK"}
@@ -501,17 +572,34 @@ class Engine:
         self.journal.event("user_stream", message=msg)
         if msg.get("e") == "ORDER_TRADE_UPDATE":
             order = msg.get("o", {})
-            if order.get("x") == "TRADE" and self.journal.mark_fill(order.get("s"), order.get("i"), order.get("t")):
-                fee = Decimal(str(order.get("n", "0")))
-                self.fees += fee
-                self.realized += Decimal(str(order.get("rp", "0"))) - fee
-                self.journal.set("fees", self.fees)
-                self.journal.set("realized", self.realized)
-                self.journal.event("fill", client_id=order.get("c"), order_id=order.get("i"),
-                                   trade_id=order.get("t"), quantity=order.get("l"),
-                                   price=order.get("L"), fee=fee, realized=order.get("rp"))
-            if self.stop_id and order.get("c") == self.stop_id and order.get("X") in TERMINAL:
-                self.halt("protective stop changed; reconcile position")
+            known = self.journal.intent_record(order.get("c"))
+            if order.get("x") == "TRADE" and (order.get("s") != self.cfg.symbol or known is None):
+                self.halt("unmatched execution event; supervised reconciliation")
+                return
+            if self.stop_id and order.get("c") == self.stop_id and (
+                    order.get("s") != self.cfg.symbol or
+                    order.get("S") != ("SELL" if self.position_side == 1 else "BUY") or
+                    order.get("R") is not True or order.get("cp") is not True):
+                self.journal.set("stop_requires_review", True)
+                self.halt("protective stop execution identity mismatch")
+                return
+            if order.get("x") == "TRADE" and order.get("s") == self.cfg.symbol:
+                try:
+                    recorded = self.journal.record_fill(order)
+                    if recorded is not None:
+                        self.fees, self.realized = recorded
+                except Exception as exc:
+                    self.halt("fill journal uncertain; supervised reconciliation")
+                    self.journal.event("error", error_kind="fill_journal", error=str(exc))
+                    return
+            if self.stop_id and order.get("c") == self.stop_id:
+                if order.get("X") == "FILLED":
+                    self.journal.set("stop_fill_seen", True)
+                    self.halt("protective stop filled; verifying exchange terminal state")
+                    self.settle_protective_stop()
+                elif order.get("X") in TERMINAL or order.get("X") == "PARTIALLY_FILLED":
+                    self.journal.set("stop_requires_review", True)
+                    self.halt("protective stop partial or terminal outcome requires supervised review")
             if self.pending_id and order.get("c") == self.pending_id:
                 self.reconcile_pending()
         elif msg.get("e") == "ACCOUNT_UPDATE":
@@ -523,13 +611,94 @@ class Engine:
             changed = msg.get("a", {}).get("P", [])
             self.journal.event("position_update", positions=changed)
             if any(p.get("s") == self.cfg.symbol for p in changed) and self.cfg.mode == "DEMO_TRADING" and not self.pending_id:
-                self.reconcile()
+                if self.stop_id and any(p.get("s") == self.cfg.symbol and Decimal(str(p.get("pa", "0"))) == 0 for p in changed):
+                    self.halt("flat account update before protective stop terminal proof")
+                    if not self.journal.get("stop_fill_seen", False):
+                        self.journal.set("stop_requires_review", True)
+                    self.settle_protective_stop()
+                else:
+                    self.reconcile()
         elif msg.get("e") == "listenKeyExpired":
             self.halt("user stream expired")
-        elif msg.get("e") in {"ALGO_UPDATE", "STRATEGY_UPDATE", "CONDITIONAL_ORDER_TRIGGER_REJECT"}:
+        elif msg.get("e") == "ALGO_UPDATE":
+            algo = msg.get("o", {})
+            if not self.stop_id:
+                completed = self.journal.intent_record(algo.get("caid"))
+                if (completed == ("protective_stop", "FILLED") and algo.get("X") in {"TRIGGERING", "TRIGGERED", "FINISHED"}) or (
+                        completed == ("protective_stop", "CANCELED") and algo.get("X") == "CANCELED"):
+                    return  # late duplicate event after verified fill or local cancellation
+            if not self.stop_id or algo.get("caid") != self.stop_id or algo.get("s") != self.cfg.symbol:
+                self.halt("unmatched Algo update; supervised reconciliation")
+                return
+            if (algo.get("o") != "STOP_MARKET" or algo.get("cp") is not True or
+                    algo.get("S") != ("SELL" if self.position_side == 1 else "BUY") or
+                    (self.journal.expected_algo_id(self.stop_id) is not None and
+                     str(algo.get("aid")) != str(self.journal.expected_algo_id(self.stop_id)))):
+                self.halt("protective Algo identity/side mismatch")
+                return
+            status = algo.get("X")
+            if status in {"NEW", "WORKING"}:
+                return
+            if status in {"TRIGGERING", "TRIGGERED", "FINISHED"}:
+                self.halt("protective Algo triggered; verifying exchange terminal state")
+                self.settle_protective_stop()
+                return
+            self.halt("protective Algo rejected/canceled/expired or unknown status")
+        elif msg.get("e") in {"STRATEGY_UPDATE", "CONDITIONAL_ORDER_TRIGGER_REJECT"}:
             self.halt("protective order update requires reconciliation")
             if self.cfg.mode == "DEMO_TRADING":
                 self.reconcile()
+
+    def settle_protective_stop(self, *, allow_review=False):
+        """Close local exposure only from matching terminal exchange evidence; never send an order."""
+        if self.cfg.mode != "DEMO_TRADING" or not self.stop_id or not self.position_qty or self.pending_id:
+            return False
+        if not allow_review and (self.journal.get("stop_requires_review", False) or
+                                 not self.journal.get("stop_fill_seen", False)):
+            return False
+        cid = self.stop_id
+        try:
+            algo = self.client.algo_order(cid)
+            if algo.get("algoStatus") != "FINISHED":
+                return False
+            order = self.client.order(self.cfg.symbol, cid)
+            positions = [p for p in self.client.positions() if Decimal(str(p["positionAmt"])) != 0]
+            regular = self.client.open_orders()
+            algos = self.client.open_algo_orders()
+            self.journal.event("stop_settlement_snapshot", algo=algo, order=order,
+                               positions=positions, open_orders=regular, open_algos=algos)
+            if (algo.get("clientAlgoId") != cid or algo.get("algoStatus") != "FINISHED" or
+                    algo.get("orderType") != "STOP_MARKET" or algo.get("closePosition") is not True or
+                    algo.get("side") != ("SELL" if self.position_side == 1 else "BUY") or
+                    (self.journal.expected_algo_id(cid) is not None and
+                     str(algo.get("algoId")) != str(self.journal.expected_algo_id(cid)))):
+                return False
+            if (order.get("clientOrderId") != cid or order.get("status") != "FILLED" or
+                    order.get("side") != algo.get("side") or order.get("reduceOnly") is not True or
+                    Decimal(str(order.get("executedQty", "0"))) != self.position_qty or
+                    Decimal(str(order.get("avgPrice", "0"))) <= 0):
+                return False
+            if positions or regular or algos:
+                return False
+            flat_strategy = Strategy()
+            flat_strategy.__dict__.update(self.strategy.__dict__)
+            flat_strategy.flat(Decimal(str(order["avgPrice"])))
+            saved_strategy = {key: str(getattr(flat_strategy, key)) if getattr(flat_strategy, key) is not None else None
+                              for key in ("flat_anchor", "flat_high", "flat_low", "entry", "high", "low")}
+            saved_strategy["side"] = flat_strategy.side
+            self.journal.finish_stop_settlement(cid, saved_strategy, order, algo)
+            self.strategy = flat_strategy
+            self.stop_id = None
+            self.position_qty = Decimal("0")
+            self.position_side = 0
+            self.new_entries = False
+            self.exchange_verified = False
+            self.state = "HALTED"
+            return True
+        except Exception as exc:
+            self.halt("protective stop settlement uncertain; supervised recovery")
+            self.journal.event("error", error_kind="stop_settlement", error=str(exc))
+            return False
 
     def start(self):
         if self.journal.get("emergency_latched", False):
@@ -726,6 +895,8 @@ class Engine:
         side = "SELL" if self.strategy.side == 1 else "BUY"
         trigger = stop_trigger(self.strategy.entry, self.rules["tick"], self.strategy.side)
         cid = self.journal.intent("protective_stop")
+        self.journal.set("stop_fill_seen", False)
+        self.journal.set("stop_requires_review", False)
         self.set_stop(cid)
         self.orders += 1
         self.journal.set("orders", self.orders)
