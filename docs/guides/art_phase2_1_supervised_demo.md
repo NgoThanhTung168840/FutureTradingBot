@@ -20,7 +20,7 @@ Check `demo_account_safety_gate.passed` and `blocking_reasons` in the output. Th
 
 ## Acceptance before the first virtual order
 
-- [ ] `pytest -q` passes; use a workspace-local `TMP`/`TEMP` on Windows if the system temp folder has an ACL error.
+- [ ] `.\.venv\Scripts\python.exe -m pytest -q --basetemp=.tmp\pytest-local` passes; this uses a Git-ignored workspace-local temp directory if the Windows system temp folder has an ACL error.
 - [ ] `verify-demo` succeeds on the intended Demo account and symbol; exchangeInfo says TRADING PERPETUAL; quantity/tick/min-notional filters are recorded.
 - [ ] One-way, isolated 1x, account balance and risk caps are checked. No unrelated position, regular order or Algo order exists.
 - [ ] User explicitly authorizes a supervised virtual-money test and agrees on the smallest valid notional, time window and operator present at the Demo UI.
