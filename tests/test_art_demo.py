@@ -129,6 +129,33 @@ class ArtDemoTest(unittest.TestCase):
         self.assertIsNotNone(e.stop_id)
         self.assertEqual(len(e.client.sent), 1)
 
+    def test_supervised_lifecycle_fake_exchange_and_fee_journal(self):
+        e = self.entered()
+        entry_side, entry_qty, entry_id, entry_reduce_only = e.client.sent[0]
+        self.assertEqual((entry_side, entry_reduce_only), ("BUY", False))
+        self.assertEqual(e.client.order("AIAUSDT", entry_id)["status"], "FILLED")
+        self.assertEqual(D(e.client.actual_positions[0]["positionAmt"]), entry_qty)
+        self.assertEqual(e.position_side, 1)
+        self.assertEqual(e.client.algo_order(e.stop_id)["algoStatus"], "NEW")
+        self.assertTrue(e.reconcile())
+        e.on_user_event({"e": "ORDER_TRADE_UPDATE", "o": {"x": "TRADE", "s": "AIAUSDT",
+                         "i": 101, "t": 201, "c": entry_id, "l": str(entry_qty),
+                         "L": "100", "n": "0.01", "rp": "0"}})
+        e.close_position(manual=True)
+        exit_side, exit_qty, exit_id, exit_reduce_only = e.client.sent[-1]
+        self.assertEqual((exit_side, exit_qty, exit_reduce_only), ("SELL", entry_qty, True))
+        self.assertEqual(e.client.order("AIAUSDT", exit_id)["status"], "FILLED")
+        e.on_user_event({"e": "ORDER_TRADE_UPDATE", "o": {"x": "TRADE", "s": "AIAUSDT",
+                         "i": 102, "t": 202, "c": exit_id, "l": str(exit_qty),
+                         "L": "100", "n": "0.01", "rp": "0"}})
+        self.assertEqual(e.position_qty, D("0"))
+        self.assertEqual(e.client.actual_positions, [])
+        self.assertEqual(e.client.open_orders(), [])
+        self.assertEqual(e.client.open_algo_orders(), [])
+        self.assertEqual(e.fees, D("0.02"))
+        self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM events WHERE kind='fill'").fetchone()[0], 2)
+        self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM fills").fetchone()[0], 2)
+
     def test_timeout_halts_without_duplicate_order(self):
         e = self.engine()
         e.client.fail_entry = True
@@ -437,11 +464,47 @@ class ArtDemoTest(unittest.TestCase):
         fresh.recover_commands()
         self.assertEqual(fresh.claim_command(), (emergency, "emergency_stop"))
         fresh.finish_command(emergency)
-        self.assertEqual(fresh.claim_command(), (first, "start"))
+        self.assertEqual(fresh.claim_command(), (second, "stop_new_entries"))
         fresh.recover_commands()
         states = {row[0]: row[2] for row in fresh.command_status()}
-        self.assertEqual(states[first], "UNCERTAIN")
-        self.assertEqual(states[second], "PENDING")
+        self.assertEqual(states[first], "REJECTED")
+        self.assertEqual(states[second], "UNCERTAIN")
+
+    def test_emergency_latch_invalidates_activation_and_requires_reset(self):
+        e = self.engine()
+        e.on_market(D("100"), 1000, 1000)
+        old_start = e.journal.enqueue_command("start")
+        old_resume = e.journal.enqueue_command("resume")
+        emergency = e.journal.enqueue_command("emergency_stop")
+        self.assertEqual(e.journal.claim_command(), (emergency, "emergency_stop"))
+        e.journal.finish_command(emergency)
+        e.emergency_stop()
+        self.assertIsNone(e.journal.claim_command())
+        states = {row[0]: row[2] for row in e.journal.command_status()}
+        self.assertEqual(states[old_start], "REJECTED")
+        self.assertEqual(states[old_resume], "REJECTED")
+        with self.assertRaises(RuntimeError): e.journal.enqueue_command("start")
+        with self.assertRaises(RuntimeError): e.start()
+        with self.assertRaises(RuntimeError): e.resume()
+        restarted = Engine(config(self.path), self.journal(), e.client)
+        restarted.initialize()
+        self.assertEqual(restarted.state, "HALTED")
+        self.assertTrue(restarted.status()["emergency_latched"])
+        with self.assertRaises(RuntimeError): restarted.start()
+        reset = restarted.journal.enqueue_command("reset_emergency")
+        asyncio.run(process_control(restarted, "unused.json"))
+        self.assertEqual(dict((row[0], row[2]) for row in restarted.journal.command_status())[reset], "DONE")
+        self.assertFalse(restarted.status()["emergency_latched"])
+        self.assertFalse(restarted.new_entries)
+
+    def test_emergency_reset_rejects_orphan_order(self):
+        e = self.engine()
+        e.emergency_stop()
+        e.client.orders["orphan"] = {"status": "NEW"}
+        reset = e.journal.enqueue_command("reset_emergency")
+        asyncio.run(process_control(e, "unused.json"))
+        self.assertEqual(dict((row[0], row[2]) for row in e.journal.command_status())[reset], "REJECTED")
+        self.assertTrue(e.status()["emergency_latched"])
 
     def test_telemetry_batches_without_dropping_strategy_events(self):
         e = self.engine("LIVE_SHADOW")

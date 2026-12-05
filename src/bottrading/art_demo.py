@@ -125,13 +125,18 @@ class Journal:
         self._telemetry_last_flush = time.monotonic()
 
     def enqueue_command(self, command: str) -> int:
-        allowed = {"start", "resume", "reconcile", "stop_new_entries", "close_position", "emergency_stop", "update_config"}
+        allowed = {"start", "resume", "reconcile", "stop_new_entries", "close_position", "emergency_stop", "reset_emergency", "update_config"}
         if command not in allowed:
             raise ValueError("Unknown control command")
         self.db.execute("BEGIN IMMEDIATE")
         try:
+            if command in {"start", "resume"} and self.get("emergency_latched", False):
+                raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
+            if command == "emergency_stop":
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("emergency_latched", "true"))
+                self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by emergency stop' WHERE command IN ('start','resume','reset_emergency') AND status='PENDING'", (now_ms(),))
             cursor = self.db.execute("INSERT INTO commands(command,priority,status,created_ms) VALUES(?,?,?,?)",
-                                     (command, 100 if command == "emergency_stop" else 0, "PENDING", now_ms()))
+                                     (command, 100 if command == "emergency_stop" else 10 if command == "reset_emergency" else 0, "PENDING", now_ms()))
             cid = cursor.lastrowid
             self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
                             (now_ms(), "control_requested", json.dumps({"command_id": cid, "command": command})))
@@ -152,6 +157,8 @@ class Journal:
                 self.db.execute("INSERT INTO commands(command,priority,status,created_ms) VALUES(?,?,?,?)",
                                 (legacy, 100 if legacy == "emergency_stop" else 0, "PENDING", now_ms()))
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("command", "null"))
+            if self.get("emergency_latched", False):
+                self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by emergency stop' WHERE command IN ('start','resume') AND status='PENDING'", (now_ms(),))
             self.db.commit()
         except Exception:
             self.db.rollback()
@@ -483,7 +490,9 @@ class Engine:
             raise RuntimeError("Configure isolated margin and 1x leverage in Demo before starting")
         account = self.client.account()
         self.session_start_equity = Decimal(str(account["totalMarginBalance"]))
-        if self.reconcile() and self.position_qty == 0 and not self.pending_id and self.prior_state is None:
+        if self.journal.get("emergency_latched", False):
+            self.halt("Emergency Stop latched; reset requires supervised reconciliation")
+        elif self.reconcile() and self.position_qty == 0 and not self.pending_id and self.prior_state is None:
             self.transition("FLAT", "exchange flat and reconciled; entries disabled")
         else:
             self.halt("restart requires explicit resume after reconciliation")
@@ -523,6 +532,8 @@ class Engine:
                 self.reconcile()
 
     def start(self):
+        if self.journal.get("emergency_latched", False):
+            raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
         if self.cfg.mode == "DEMO_TRADING" and not self.reconcile():
             raise RuntimeError("Exchange verification failed")
         if self.state != "FLAT" or self.strategy.flat_anchor is None:
@@ -782,6 +793,7 @@ class Engine:
             self.journal.event("error", error_kind="exit", client_id=cid, error=str(exc))
 
     def emergency_stop(self):
+        self.journal.set("emergency_latched", True)
         self.stop_new_entries()
         self.journal.event("control", command="emergency_stop")
         if self.cfg.mode == "DEMO_TRADING" and not self.pending_id:
@@ -790,6 +802,7 @@ class Engine:
 
     def status(self):
         return {"mode": self.cfg.mode, "symbol": self.cfg.symbol, "state": self.state,
+                "emergency_latched": self.journal.get("emergency_latched", False),
                 "new_entries": self.new_entries, "position_qty": str(self.position_qty),
                 "position_side": self.position_side, "exchange_verified": self.exchange_verified,
                 "pending_id": self.pending_id, "protective_stop_id": self.stop_id,
@@ -841,6 +854,8 @@ class Engine:
             return False
 
     def resume(self):
+        if self.journal.get("emergency_latched", False):
+            raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
         if not self.reconcile() or self.pending_id:
             raise RuntimeError("Cannot resume with unverified exchange or pending order")
         if self.position_qty:
@@ -851,6 +866,16 @@ class Engine:
         self.save_strategy()
         self.transition("FLAT", "manual flat resume after reconciliation")
         self.new_entries = False
+
+    def reset_emergency(self):
+        if not self.journal.get("emergency_latched", False):
+            raise RuntimeError("No Emergency Stop latch to reset")
+        if self.state != "HALTED" or self.position_qty or self.pending_id:
+            raise RuntimeError("Emergency reset requires HALTED and no local exposure or pending order")
+        if not self.reconcile() or self.position_qty or self.pending_id:
+            raise RuntimeError("Emergency reset requires verified flat exchange and no open orders")
+        self.journal.set("emergency_latched", False)
+        self.journal.event("control", command="reset_emergency", result="latch_cleared_entries_disabled")
 
 
 async def run_stream(engine: Engine, engine_config_path: str):
@@ -968,6 +993,7 @@ async def process_control(engine: Engine, config_path: str):
             await asyncio.to_thread(engine.emergency_stop)
             if engine.position_qty or engine.pending_id:
                 raise RuntimeError("Emergency HALTED; exposure or pending order remains, use Demo UI")
+        elif control == "reset_emergency": await asyncio.to_thread(engine.reset_emergency)
         elif control == "update_config": await asyncio.to_thread(engine.update_config, Settings.load(config_path))
         else: raise ValueError("Unknown control command")
         engine.journal.finish_command(command_id)
@@ -979,16 +1005,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
     parser.add_argument("--algo-client-id")
-    parser.add_argument("command", choices=["run", "status", "positions", "performance", "verify-demo", "start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "update-config"])
+    parser.add_argument("--confirm-emergency-reset", action="store_true")
+    parser.add_argument("command", choices=["run", "status", "positions", "performance", "verify-demo", "start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "reset-emergency", "update-config"])
     args = parser.parse_args()
     cfg = Settings.load(args.config)
     journal = Journal(cfg.db_path)
-    if args.command in {"start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "update-config"}:
+    if args.command == "reset-emergency" and not args.confirm_emergency_reset:
+        raise ValueError("reset-emergency requires --confirm-emergency-reset after checking Demo UI")
+    if args.command in {"start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "reset-emergency", "update-config"}:
         cid = journal.enqueue_command(args.command.replace("-", "_"))
         print(f"Command {cid} queued; inspect status and journal for confirmed outcome.")
         return
     if args.command == "status":
         print(json.dumps({"mode": cfg.mode, "symbol": cfg.symbol, "state": journal.get("state", "HALTED"),
+                          "emergency_latched": journal.get("emergency_latched", False),
                           "orders": journal.get("orders", 0), "fees": journal.get("fees", "0"),
                           "realized": journal.get("realized", "0"),
                           "position_qty": journal.get("position_qty", "0"),

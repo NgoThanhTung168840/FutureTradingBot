@@ -1,6 +1,10 @@
 # ART Phase 2.2 — Binance Demo authenticated verification
 
-Date: 06/12/2026 (Asia/Bangkok). **Status: authenticated read-only check completed by the user on local Demo; account safety gate failed. No trading order was sent.**
+Date: 06/12/2026 (Asia/Bangkok). **Status: authenticated read-only check completed by the user on local Demo; latest reported account safety gate passed. No trading order was sent.**
+
+## Subsequent user verification
+
+After the first local check documented below, the user reported a second authenticated `verify-demo` run for AIAUSDT: One-way mode, ISOLATED margin, 1x leverage, account read passed, zero open positions, zero regular orders, zero Algo orders, private WebSocket connectivity passed, and `demo_account_safety_gate.passed=true`. This is a user-reported sanitized result; the Agent did not independently replay the authenticated command or receive raw responses. The exact second-run timestamp, exchangeInfo fields, listen-key lifecycle details, and execution-event delivery were not supplied. This supersedes the earlier CROSSED/20x blocker for the reported account state, which must be rechecked immediately before any separately authorized order test. **Read-only prerequisites passed as reported; no order lifecycle is verified.**
 
 ## Environment
 
@@ -11,7 +15,7 @@ Date: 06/12/2026 (Asia/Bangkok). **Status: authenticated read-only check complet
 | Python | 3.13.16 |
 | pytest | 9.2.0 |
 | websockets | 15.0.1 |
-| Full test suite | Initial: `118 passed`; after adding read-only safety-gate test: `119 passed` via `python -m pytest -q` (workspace-local `TMP`/`TEMP` on Windows) |
+| Full test suite | Prior commit: `119 passed` via `python -m pytest -q`; Phase 2.3 test count is recorded in its own report/runbook. |
 | Private Demo config | User has a private `DEMO_TRADING` config outside the repository at `%USERPROFILE%\.art-demo\demo.json`; inspected only nonsecret metadata. No credential-like field names were present. |
 | Credentials in Agent command environment | `BINANCE_DEMO_API_KEY`: absent; `BINANCE_DEMO_API_SECRET`: absent. Values were never read or printed. The user's separate PowerShell session had access to them. |
 
@@ -42,10 +46,10 @@ The supplied output shows no endpoint error or schema incompatibility on the exe
 
 ## Decision and next gate
 
-**No-Go for a supervised virtual-money order test now.** The Demo AIAUSDT account setting must be changed manually to ISOLATED margin and 1x leverage while flat and with no open orders. Then repeat the read-only check in the user's credentialed local session:
+The earlier CROSSED/20x state was **No-Go**. The user's later passing read-only gate removes that specific blocker. Immediately before any separately authorized supervised virtual-money order test, repeat the read-only check in the credentialed local session:
 
 ```powershell
 .\.venv\Scripts\python.exe -m bottrading.art_demo --config "$env:USERPROFILE\.art-demo\demo.json" verify-demo
 ```
 
-The refreshed output must show `demo_account_safety_gate.passed=true`, `marginType=ISOLATED`, `leverage=1`, and still no position or orders. This read-only verification does not authorize the Agent to change margin/leverage through the API or submit any order. A passing result would mean only **Ready for supervised Demo order test**, after separate explicit authorization. It would not establish execution-event integration or readiness for unattended forward trading.
+The refreshed output must show `demo_account_safety_gate.passed=true`, `marginType=ISOLATED`, `leverage=1`, and still no position or orders. This read-only verification does not authorize the Agent to change margin/leverage through the API or submit any order. The latest reported result means **ready to prepare a supervised Demo order test**, subject to a fresh preflight and separate explicit authorization. It does not establish execution-event integration or readiness for unattended forward trading.
