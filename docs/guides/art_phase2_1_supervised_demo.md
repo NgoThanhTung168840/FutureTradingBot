@@ -16,6 +16,8 @@ python -m bottrading.art_demo --config path/to/private-demo.json --algo-client-i
 
 `verify-demo` reads exchangeInfo, account, position mode, symbol configuration, positions, regular and Algo open orders. It creates/keeps alive/closes a user-stream listen key and pings the private Demo WebSocket. The optional Algo ID queries an **existing** Algo order. It never creates or cancels a trading order. Its private WebSocket result proves **connectivity only**; execution events (`ORDER_TRADE_UPDATE`, account updates, stop trigger) remain untested until the separately authorized supervised order test. Inspect the output and Demo UI. A failed read-only gate blocks order testing.
 
+Check `demo_account_safety_gate.passed` and `blocking_reasons` in the output. This is a read-only prerequisite check, not permission to submit an order. The 06/12/2026 AIAUSDT check returned CROSSED margin and 20x leverage; set ISOLATED and 1x manually in the Demo interface while flat, then rerun `verify-demo`. See [Phase 2.2 verification](../reports/art_phase2_2_demo_authenticated_verification.md).
+
 ## Acceptance before the first virtual order
 
 - [ ] `pytest -q` passes; use a workspace-local `TMP`/`TEMP` on Windows if the system temp folder has an ACL error.

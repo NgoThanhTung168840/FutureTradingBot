@@ -325,6 +325,28 @@ def symbol_rules(info: dict, symbol: str) -> dict:
             "tick": Decimal(filters["PRICE_FILTER"]["tickSize"])}
 
 
+def demo_account_safety_gate(position_mode, symbol_config, positions, regular_orders, algo_orders, symbol):
+    """Read-only prerequisite check; passing never authorizes an order."""
+    config = symbol_config
+    if isinstance(config, list):
+        config = next((item for item in config if item.get("symbol") == symbol), {})
+    reasons = []
+    if position_mode.get("dualSidePosition") is not False:
+        reasons.append("one_way_mode_required")
+    if str(config.get("marginType", "")).upper() != "ISOLATED":
+        reasons.append("isolated_margin_required")
+    if str(config.get("leverage", "")) != "1":
+        reasons.append("one_x_leverage_required")
+    if any(Decimal(str(p.get("positionAmt", "0"))) != 0 for p in positions):
+        reasons.append("open_position_present")
+    if regular_orders:
+        reasons.append("open_regular_order_present")
+    if algo_orders:
+        reasons.append("open_algo_order_present")
+    return {"passed": not reasons, "blocking_reasons": reasons,
+            "meaning": "read_only_account_prerequisites_only_not_order_authorization"}
+
+
 def floor_step(value: Decimal, step: Decimal) -> Decimal:
     return (value / step).to_integral_value(rounding=ROUND_DOWN) * step
 
@@ -999,6 +1021,7 @@ def main():
         positions = client.positions()
         regular = client.open_orders()
         algos = client.open_algo_orders()
+        safety_gate = demo_account_safety_gate(mode, margin, positions, regular, algos, cfg.symbol)
         algo = client.algo_order(args.algo_client_id) if args.algo_client_id else None
         key = client.listen_key()
         try:
@@ -1016,7 +1039,8 @@ def main():
               "nonzero_positions": [p for p in positions if Decimal(str(p["positionAmt"])) != 0],
               "open_order_count": len(regular), "open_algo_order_count": len(algos),
               "queried_algo": algo, "private_ws_connectivity": "ping_only",
-              "user_stream_execution_event_integration": "not_tested_no_order"}, default=str, indent=2))
+              "user_stream_execution_event_integration": "not_tested_no_order",
+              "demo_account_safety_gate": safety_gate}, default=str, indent=2))
         return
     client = None
     if cfg.mode == "DEMO_TRADING":

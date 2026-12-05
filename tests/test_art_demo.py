@@ -13,7 +13,8 @@ from urllib.parse import parse_qs
 
 from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Settings,
                                  Strategy, UncertainOrder, floor_step, symbol_rules,
-                                 stop_trigger, process_control, run_stream)
+                                 stop_trigger, process_control, run_stream,
+                                 demo_account_safety_gate)
 
 
 def config(path, mode="DEMO_TRADING"):
@@ -104,6 +105,19 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(floor_step(D("1.259"), f["step"]), D("1.2"))
         with self.assertRaises(ValueError):
             symbol_rules(FakeClient().exchange_info(), "EVAAUSDT")
+
+    def test_demo_read_only_safety_gate_flags_crossed_20x(self):
+        result = demo_account_safety_gate(
+            {"dualSidePosition": False},
+            [{"symbol": "AIAUSDT", "marginType": "CROSSED", "leverage": 20}],
+            [], [], [], "AIAUSDT")
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["blocking_reasons"],
+                         ["isolated_margin_required", "one_x_leverage_required"])
+        self.assertTrue(demo_account_safety_gate(
+            {"dualSidePosition": False},
+            [{"symbol": "AIAUSDT", "marginType": "ISOLATED", "leverage": 1}],
+            [], [], [], "AIAUSDT")["passed"])
 
     def test_ack_is_not_fill_and_confirmed_fill_installs_stop(self):
         e = self.engine()
