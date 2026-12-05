@@ -5,7 +5,7 @@ import argparse
 import asyncio
 from dataclasses import dataclass
 from dataclasses import asdict
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, ROUND_DOWN, ROUND_UP
 import hashlib
 import hmac
 import json
@@ -63,7 +63,7 @@ class Settings:
 class Journal:
     def __init__(self, path: str):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(path)
+        self.db = sqlite3.connect(path, check_same_thread=False, timeout=10)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, ts_ms INTEGER, kind TEXT, payload TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS intents (client_id TEXT PRIMARY KEY, kind TEXT, status TEXT, created_ms INTEGER)")
@@ -97,6 +97,9 @@ class Journal:
 
     def unresolved(self):
         return self.db.execute("SELECT client_id,kind FROM intents WHERE status NOT IN ('FILLED','CANCELED','EXPIRED','REJECTED','EXPIRED_IN_MATCH')").fetchall()
+
+    def intents(self):
+        return self.db.execute("SELECT client_id,kind,status FROM intents").fetchall()
 
     def mark_fill(self, symbol, order_id, trade_id) -> bool:
         cursor = self.db.execute("INSERT OR IGNORE INTO fills VALUES(?,?,?)", (str(symbol), str(order_id), str(trade_id)))
@@ -171,6 +174,12 @@ class DemoClient:
     def order(self, symbol, cid):
         return self.call("GET", "/fapi/v1/order", {"symbol": symbol, "origClientOrderId": cid}, signed=True)
 
+    def open_orders(self, symbol=None):
+        return self.call("GET", "/fapi/v1/openOrders", {"symbol": symbol} if symbol else {}, signed=True)
+
+    def open_algo_orders(self, symbol=None):
+        return self.call("GET", "/fapi/v1/openAlgoOrders", {"symbol": symbol} if symbol else {}, signed=True)
+
     def algo_order(self, cid):
         return self.call("GET", "/fapi/v1/algoOrder", {"clientAlgoId": cid}, signed=True)
 
@@ -197,6 +206,9 @@ class DemoClient:
     def keepalive(self):
         return self.call("PUT", "/fapi/v1/listenKey", keyed=True)
 
+    def close_listen_key(self):
+        return self.call("DELETE", "/fapi/v1/listenKey", keyed=True)
+
 
 def symbol_rules(info: dict, symbol: str) -> dict:
     item = next((s for s in info["symbols"] if s["symbol"] == symbol), None)
@@ -211,6 +223,12 @@ def symbol_rules(info: dict, symbol: str) -> dict:
 
 def floor_step(value: Decimal, step: Decimal) -> Decimal:
     return (value / step).to_integral_value(rounding=ROUND_DOWN) * step
+
+
+def stop_trigger(entry: Decimal, tick: Decimal, side: int) -> Decimal:
+    raw = entry * (Decimal("0.99") if side == 1 else Decimal("1.01"))
+    rounding = ROUND_DOWN if side == 1 else ROUND_UP
+    return (raw / tick).to_integral_value(rounding=rounding) * tick
 
 
 class Strategy:
@@ -259,10 +277,15 @@ class Engine:
             raise ValueError("Shadow must have no authenticated client")
         self.strategy = Strategy()
         self.state = "HALTED"
+        self.prior_state = journal.get("state")
         self.rules = None
-        self.position_qty = Decimal("0")
-        self.pending_id = None
-        self.stop_id = None
+        self.position_qty = Decimal(str(journal.get("position_qty", "0")))
+        self.position_side = int(journal.get("position_side", 0))
+        self.pending_id = journal.get("pending_id")
+        self.pending_kind = journal.get("pending_kind")
+        self.pending_created_ms = journal.get("pending_created_ms")
+        self.stop_id = journal.get("stop_id")
+        self.exchange_verified = False
         self.last_market_ms = 0
         self.last_price = None
         self.orders = int(journal.get("orders", 0))
@@ -273,9 +296,44 @@ class Engine:
         self.shadow_pending = None
         self.shadow_entry = None
         self.shadow_pnl = Decimal(str(journal.get("shadow_pnl", "0")))
+        saved = journal.get("strategy", {})
+        for key in ("flat_anchor", "flat_high", "flat_low", "entry", "high", "low"):
+            if saved.get(key) is not None:
+                setattr(self.strategy, key, Decimal(saved[key]))
+        self.strategy.side = int(saved.get("side", 0))
+
+    def save_strategy(self):
+        self.journal.set("strategy", {key: str(getattr(self.strategy, key)) if getattr(self.strategy, key) is not None else None
+                                      for key in ("flat_anchor", "flat_high", "flat_low", "entry", "high", "low")} |
+                         {"side": self.strategy.side})
+
+    def set_pending(self, cid=None, kind=None):
+        self.pending_id, self.pending_kind = cid, kind
+        self.pending_created_ms = now_ms() if cid else None
+        self.journal.set("pending_id", cid)
+        self.journal.set("pending_kind", kind)
+        self.journal.set("pending_created_ms", self.pending_created_ms)
+
+    def set_stop(self, cid=None):
+        self.stop_id = cid
+        self.journal.set("stop_id", cid)
+
+    def set_position(self, signed: Decimal):
+        self.position_qty = abs(signed)
+        self.position_side = 1 if signed > 0 else -1 if signed < 0 else 0
+        self.journal.set("position_qty", self.position_qty)
+        self.journal.set("position_side", self.position_side)
+
+    def halt(self, reason: str):
+        self.new_entries = False
+        self.exchange_verified = False
+        self.transition("HALTED", reason)
 
     def transition(self, state: str, reason: str):
         old = self.state
+        if state == "HALTED":
+            self.new_entries = False
+            self.exchange_verified = False
         self.state = state
         self.journal.set("state", state)
         self.journal.event("transition", old=old, new=state, reason=reason)
@@ -299,12 +357,10 @@ class Engine:
             raise RuntimeError("Configure isolated margin and 1x leverage in Demo before starting")
         account = self.client.account()
         self.session_start_equity = Decimal(str(account["totalMarginBalance"]))
-        positions = self.client.positions()
-        active = [p for p in positions if Decimal(str(p["positionAmt"])) != 0]
-        if active or self.journal.unresolved():
-            self.transition("HALTED", "Existing position/order intent requires reconciliation")
-            return
-        self.transition("FLAT", "account reconciled")
+        if self.reconcile() and self.position_qty == 0 and not self.pending_id and self.prior_state is None:
+            self.transition("FLAT", "exchange flat and reconciled; entries disabled")
+        else:
+            self.halt("restart requires explicit resume after reconciliation")
 
     def on_user_event(self, msg: dict):
         self.journal.event("user_stream", message=msg)
@@ -320,9 +376,7 @@ class Engine:
                                    trade_id=order.get("t"), quantity=order.get("l"),
                                    price=order.get("L"), fee=fee, realized=order.get("rp"))
             if self.stop_id and order.get("c") == self.stop_id and order.get("X") in TERMINAL:
-                self.stop_id = None
-                self.stop_new_entries()
-                self.transition("HALTED", "protective stop changed; reconcile position")
+                self.halt("protective stop changed; reconcile position")
             if self.pending_id and order.get("c") == self.pending_id:
                 self.reconcile_pending()
         elif msg.get("e") == "ACCOUNT_UPDATE":
@@ -331,15 +385,20 @@ class Engine:
             for balance in msg.get("a", {}).get("B", []):
                 if balance.get("a") == "USDT":
                     self.journal.event("balance", balance=balance)
-            self.journal.event("position_update", positions=msg.get("a", {}).get("P", []))
+            changed = msg.get("a", {}).get("P", [])
+            self.journal.event("position_update", positions=changed)
+            if any(p.get("s") == self.cfg.symbol for p in changed) and self.cfg.mode == "DEMO_TRADING" and not self.pending_id:
+                self.reconcile()
         elif msg.get("e") == "listenKeyExpired":
-            self.stop_new_entries()
-            self.transition("HALTED", "user stream expired")
+            self.halt("user stream expired")
         elif msg.get("e") in {"ALGO_UPDATE", "STRATEGY_UPDATE", "CONDITIONAL_ORDER_TRIGGER_REJECT"}:
-            self.stop_new_entries()
-            self.transition("HALTED", "protective order update requires reconciliation")
+            self.halt("protective order update requires reconciliation")
+            if self.cfg.mode == "DEMO_TRADING":
+                self.reconcile()
 
     def start(self):
+        if self.cfg.mode == "DEMO_TRADING" and not self.reconcile():
+            raise RuntimeError("Exchange verification failed")
         if self.state != "FLAT" or self.strategy.flat_anchor is None:
             raise RuntimeError("Start requires reconciled FLAT state and fresh market anchor")
         self.new_entries = True
@@ -373,14 +432,18 @@ class Engine:
     def on_market(self, price: Decimal, event_ms: int, received_ms: int | None = None):
         received_ms = received_ms or now_ms()
         if price <= 0 or event_ms > received_ms + 1000 or received_ms - event_ms > self.cfg.stale_ms:
-            self.stop_new_entries()
+            self.halt("stale/invalid market event")
             self.journal.event("stale_market", event_ms=event_ms, received_ms=received_ms)
             return
         self.last_market_ms, self.last_price = received_ms, price
         self.journal.event("market", price=price, event_ms=event_ms, received_ms=received_ms)
         if self.state not in {"FLAT", "LONG", "SHORT"}:
             return
+        if self.cfg.mode == "DEMO_TRADING" and not self.exchange_verified:
+            self.halt("market signal before exchange verification")
+            return
         signal = self.strategy.observe(price)
+        self.save_strategy()
         if not signal:
             return
         self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
@@ -402,7 +465,7 @@ class Engine:
             self.transition("HALTED", "Demo symbol filters prevent minimum order")
             return
         cid = self.journal.intent("entry")
-        self.pending_id = cid
+        self.set_pending(cid, "entry")
         self.transition("ENTRY_PENDING", "entry submitted")
         self.orders += 1; self.journal.set("orders", self.orders)
         try:
@@ -413,7 +476,7 @@ class Engine:
             self.journal.event("order_ack", client_id=cid, response=response)
             self.reconcile_pending()
         except Exception as exc:
-            self.transition("HALTED", f"entry outcome unresolved: {type(exc).__name__}")
+            self.halt(f"entry outcome unresolved: {type(exc).__name__}")
             self.journal.event("error", error_kind="entry", client_id=cid, error=str(exc))
 
     def on_quote(self, bid: Decimal, ask: Decimal, event_ms: int, received_ms: int | None = None):
@@ -449,72 +512,85 @@ class Engine:
             self.strategy.flat(fill)
             self.transition("FLAT", "shadow quote proxy exit")
 
-    def reconcile_pending(self):
+    def reconcile_pending(self, *, force_cancel=False):
         if not self.pending_id:
             return
-        order = self.client.order(self.cfg.symbol, self.pending_id)
-        self.journal.event("order_query", client_id=self.pending_id, order=order)
-        status = order["status"]
-        qty = Decimal(str(order.get("executedQty", "0")))
-        if status == "FILLED":
-            if self.state == "ENTRY_PENDING":
-                self.position_qty = qty
-                self.journal.set("position_qty", self.position_qty)
-                side = 1 if order["side"] == "BUY" else -1
-                price = Decimal(str(order["avgPrice"]))
-                self.strategy.filled_entry(side, price)
-                self.journal.intent_status(self.pending_id, status)
-                self.pending_id = None
-                self.transition("LONG" if side == 1 else "SHORT", "entry fill confirmed")
-                self.install_stop()
-            elif self.state == "EXIT_PENDING":
-                if qty != self.position_qty:
-                    self.transition("HALTED", "partial exit requires position reconciliation")
-                    return
-                self.position_qty = Decimal("0")
-                self.journal.set("position_qty", self.position_qty)
-                self.strategy.flat(Decimal(str(order["avgPrice"])))
-                self.journal.intent_status(self.pending_id, status)
-                self.pending_id = None
-                self.transition("FLAT", "exit fill confirmed")
-                self.cancel_stop()
-        elif qty > 0:
-            self.stop_new_entries()
-            self.transition("HALTED", "partial fill; cancel remainder and protect exposure")
-            if self.state == "HALTED" and self.position_qty == 0:
-                self.position_qty = qty
-                self.journal.set("position_qty", qty)
-                side = 1 if order["side"] == "BUY" else -1
-                self.strategy.filled_entry(side, Decimal(str(order["avgPrice"])))
-                self.install_stop()
-            try:
-                if status not in TERMINAL:
-                    self.client.cancel_order(self.cfg.symbol, self.pending_id)
-                final = self.client.order(self.cfg.symbol, self.pending_id)
-                self.journal.event("partial_final", order=final)
-                final_qty = Decimal(str(final.get("executedQty", "0")))
-                if final_qty != self.position_qty:
-                    self.position_qty = final_qty
-                    self.journal.set("position_qty", final_qty)
-                if final["status"] in TERMINAL:
-                    self.journal.intent_status(self.pending_id, final["status"])
-                    self.pending_id = None
-                self.transition("HALTED", "partial order requires manual position reconciliation")
-            except Exception as exc:
-                self.journal.event("error", error_kind="partial_cancel", error=str(exc))
-                self.transition("HALTED", "partial remainder cancellation uncertain")
-        elif status in TERMINAL:
-            self.journal.intent_status(self.pending_id, status)
-            self.pending_id = None
-            self.transition("HALTED", "order ended without fill")
+        cid, kind = self.pending_id, self.pending_kind
+        if kind not in {"entry", "exit"}:
+            self.halt("pending order kind missing")
+            return
+        try:
+            order = self.client.order(self.cfg.symbol, cid)
+            self.journal.event("order_query", client_id=cid, order=order)
+            status = order["status"]
+            cumulative = Decimal(str(order.get("executedQty", "0")))
+            if status not in TERMINAL and (cumulative > 0 or force_cancel):
+                self.halt(f"partial {kind}: cancelling remainder")
+                self.client.cancel_order(self.cfg.symbol, cid)
+                order = self.client.order(self.cfg.symbol, cid)
+                status = order["status"]
+                cumulative = Decimal(str(order.get("executedQty", "0")))
+                self.journal.event("partial_final", order=order)
+            positions = [p for p in self.client.positions() if Decimal(str(p["positionAmt"])) != 0]
+            if len(positions) > 1 or any(p["symbol"] != self.cfg.symbol for p in positions):
+                raise RuntimeError("unexpected exchange position during pending order")
+            signed = Decimal(str(positions[0]["positionAmt"])) if positions else Decimal("0")
+            if kind == "entry":
+                expected_side = 1 if order["side"] == "BUY" else -1
+                if signed and (signed * expected_side <= 0 or abs(signed) != cumulative):
+                    raise RuntimeError("entry fill differs from signed exchange position")
+                if signed:
+                    if self.strategy.side not in (0, expected_side):
+                        raise RuntimeError("entry strategy side mismatch")
+                    self.set_position(signed)
+                    self.strategy.filled_entry(expected_side, Decimal(str(order["avgPrice"])))
+                    self.save_strategy()
+                    if not self.stop_id:
+                        self.install_stop()
+                if status in TERMINAL:
+                    self.journal.intent_status(cid, status)
+                    self.set_pending()
+                if status == "FILLED" and signed and self.stop_id and self.reconcile():
+                    self.transition("LONG" if expected_side > 0 else "SHORT", "entry and stop verified")
+                else:
+                    self.halt("entry partial/terminal requires supervised reconciliation")
+            else:
+                original_side = self.position_side
+                if original_side == 0 or signed * original_side < 0 or abs(signed) > self.position_qty:
+                    raise RuntimeError("exit produced opposite/increased exposure")
+                # cumulative is the EXIT order fill, never the remaining position.
+                if self.position_qty - cumulative != abs(signed):
+                    raise RuntimeError("exit cumulative fill differs from remaining exchange position")
+                self.set_position(signed)
+                if status in TERMINAL:
+                    self.journal.intent_status(cid, status)
+                    self.set_pending()
+                if signed == 0:
+                    if status not in TERMINAL:
+                        self.halt("flat but exit still open")
+                        return
+                    if not self.cancel_stop():
+                        self.halt("flat position has orphan/unknown stop")
+                        return
+                    self.strategy.flat(Decimal(str(order.get("avgPrice") or self.last_price or self.strategy.entry)))
+                    self.save_strategy()
+                    if self.reconcile() and status == "FILLED":
+                        self.transition("FLAT", "exit fill and flat exchange verified")
+                    else:
+                        self.halt("exit/stop race requires supervised resume")
+                else:
+                    # Keep the original entry and trailing watermarks; stop closes all remaining exposure.
+                    self.halt("partial exit leaves protected position; manual reconciliation")
+        except Exception as exc:
+            self.halt(f"pending {kind} unresolved: {exc}")
+            self.journal.event("error", error_kind="pending_reconcile", client_id=cid, error=str(exc))
 
     def install_stop(self):
         # Disaster stop at the initial D threshold; local trailing exit remains authoritative.
         side = "SELL" if self.strategy.side == 1 else "BUY"
-        raw = self.strategy.entry * (Decimal("0.99") if self.strategy.side == 1 else Decimal("1.01"))
-        trigger = floor_step(raw, self.rules["tick"])
+        trigger = stop_trigger(self.strategy.entry, self.rules["tick"], self.strategy.side)
         cid = self.journal.intent("protective_stop")
-        self.stop_id = cid
+        self.set_stop(cid)
         self.orders += 1
         self.journal.set("orders", self.orders)
         try:
@@ -522,94 +598,134 @@ class Engine:
             response = self.client.stop_order(self.cfg.symbol, side, trigger, cid)
             self.journal.event("stop_ack", client_id=cid, response=response)
             confirmed = self.client.algo_order(cid)
-            if confirmed.get("algoStatus") not in {"NEW", "WORKING"}:
+            if (confirmed.get("algoStatus") not in {"NEW", "WORKING"} or
+                    confirmed.get("side") != side or confirmed.get("closePosition") is not True or
+                    Decimal(str(confirmed.get("triggerPrice", "0"))) != trigger):
                 raise RuntimeError("Protective stop not confirmed active")
             self.journal.intent_status(cid, "ACTIVE")
         except Exception as exc:
-            self.transition("HALTED", "unprotected position")
+            self.halt("protective stop placement/verification unresolved")
             self.journal.event("error", error_kind="protective_stop", error=str(exc))
-            self.close_position()
+            # Never delete an uncertain stop or duplicate it. Supervised recovery required.
 
     def cancel_stop(self):
         if not self.stop_id:
-            return
+            return True
         cid = self.stop_id
         try:
+            if any(Decimal(str(p["positionAmt"])) != 0 for p in self.client.positions() if p["symbol"] == self.cfg.symbol):
+                raise RuntimeError("cannot cancel protective stop while exposure remains")
             self.client.cancel_algo(cid)
+            if any(o["clientAlgoId"] == cid for o in self.client.open_algo_orders(self.cfg.symbol)):
+                raise RuntimeError("protective stop still active after cancel")
             self.journal.intent_status(cid, "CANCELED")
-            self.stop_id = None
+            self.set_stop()
+            return True
         except Exception as exc:
-            self.transition("HALTED", "stop cancellation uncertain")
+            self.halt("stop cancellation uncertain")
             self.journal.event("error", error_kind="cancel_stop", error=str(exc))
+            return False
 
-    def close_position(self, *, manual=False):
+    def close_position(self, *, manual=False, force=False):
         if manual:
             self.stop_new_entries()
-        if self.cfg.mode != "DEMO_TRADING" or self.position_qty <= 0 or self.pending_id:
+        if self.cfg.mode != "DEMO_TRADING" or self.pending_id:
+            return
+        if force:
+            actual = [p for p in self.client.positions() if Decimal(str(p["positionAmt"])) != 0]
+            if len(actual) > 1 or any(p["symbol"] != self.cfg.symbol for p in actual):
+                self.halt("emergency position ambiguous; use Demo UI")
+                return
+            self.set_position(Decimal(str(actual[0]["positionAmt"])) if actual else Decimal("0"))
+        elif not self.reconcile():
+            return
+        if self.position_qty <= 0:
             return
         cid = self.journal.intent("exit")
-        self.pending_id = cid
+        self.set_pending(cid, "exit")
         self.transition("EXIT_PENDING", "reduce-only exit submitted")
         self.orders += 1; self.journal.set("orders", self.orders)
         try:
-            side = "SELL" if self.strategy.side == 1 else "BUY"
+            side = "SELL" if self.position_side == 1 else "BUY"
             self.journal.event("order_request", client_id=cid, action="exit", side=side,
                                quantity=self.position_qty, reduce_only=True, request_ms=now_ms())
             response = self.client.market_order(self.cfg.symbol, side, self.position_qty, cid, reduce_only=True)
             self.journal.event("order_ack", client_id=cid, response=response)
             self.reconcile_pending()
         except Exception as exc:
-            self.transition("HALTED", "exit outcome unknown; reconcile")
+            self.halt("exit outcome unknown; reconcile")
             self.journal.event("error", error_kind="exit", client_id=cid, error=str(exc))
 
     def emergency_stop(self):
         self.stop_new_entries()
         self.journal.event("control", command="emergency_stop")
-        if self.position_qty > 0 and not self.pending_id:
-            self.close_position(manual=True)
-        self.transition("HALTED", "emergency stop")
+        if self.cfg.mode == "DEMO_TRADING" and not self.pending_id:
+            self.close_position(manual=True, force=True)
+        self.halt("emergency stop")
 
     def status(self):
         return {"mode": self.cfg.mode, "symbol": self.cfg.symbol, "state": self.state,
                 "new_entries": self.new_entries, "position_qty": str(self.position_qty),
+                "position_side": self.position_side, "exchange_verified": self.exchange_verified,
                 "pending_id": self.pending_id, "protective_stop_id": self.stop_id,
                 "orders": self.orders, "fees": str(self.fees), "realized": str(self.realized)}
 
     def reconcile(self):
         if self.cfg.mode != "DEMO_TRADING":
-            return
-        positions = self.client.positions()
-        actual = [p for p in positions if Decimal(str(p["positionAmt"])) != 0]
-        if any(p["symbol"] != self.cfg.symbol for p in actual) or len(actual) > 1:
-            self.transition("HALTED", "unexpected account position")
-            return
-        if actual and self.position_qty and abs(Decimal(str(actual[0]["positionAmt"]))) != self.position_qty:
-            self.stop_new_entries()
-            self.transition("HALTED", "exchange quantity differs from journal")
-            return
-        if self.pending_id:
-            try:
-                self.reconcile_pending()
-            except Exception as exc:
-                self.transition("HALTED", "pending order query failed")
-                self.journal.event("error", error_kind="reconcile", error=str(exc))
-        if actual and not self.stop_id:
-            self.transition("HALTED", "position has no confirmed protective stop")
-        if actual and self.stop_id:
-            try:
-                stop = self.client.algo_order(self.stop_id)
-                if stop.get("algoStatus") not in {"NEW", "WORKING"}:
-                    self.stop_new_entries()
-                    self.transition("HALTED", "protective stop inactive")
-            except Exception as exc:
-                self.stop_new_entries()
-                self.transition("HALTED", "protective stop query failed")
-                self.journal.event("error", error_kind="stop_reconcile", error=str(exc))
-        if not actual and self.position_qty:
-            self.position_qty = Decimal("0")
-            self.journal.set("position_qty", self.position_qty)
-            self.stop_new_entries()
-            self.transition("HALTED", "exchange position flat; stop/exit reconciliation required")
+            return True
+        self.exchange_verified = False
+        try:
+            positions = [p for p in self.client.positions() if Decimal(str(p["positionAmt"])) != 0]
+            regular = self.client.open_orders()
+            algos = self.client.open_algo_orders()
+            self.journal.event("exchange_snapshot", positions=positions, open_orders=regular, open_algos=algos)
+            if len(positions) > 1 or any(p["symbol"] != self.cfg.symbol or p.get("positionSide", "BOTH") != "BOTH" for p in positions):
+                raise RuntimeError("unexpected exchange position or hedge mode")
+            signed = Decimal(str(positions[0]["positionAmt"])) if positions else Decimal("0")
+            if signed != Decimal(self.position_side) * self.position_qty:
+                raise RuntimeError(f"signed position mismatch: exchange={signed}, journal={self.position_side * self.position_qty}")
+            regular_ids = {o["clientOrderId"] for o in regular}
+            algo_ids = {o["clientAlgoId"] for o in algos}
+            if regular_ids - ({self.pending_id} if self.pending_id else set()):
+                raise RuntimeError("orphan regular order")
+            if algo_ids - ({self.stop_id} if self.stop_id else set()):
+                raise RuntimeError("orphan algo order")
+            if self.stop_id:
+                stop = next((o for o in algos if o["clientAlgoId"] == self.stop_id), None)
+                if not stop:
+                    raise RuntimeError("stale or missing protective stop")
+                expected_side = "SELL" if signed > 0 else "BUY"
+                if signed == 0 or stop.get("side") != expected_side or stop.get("orderType") != "STOP_MARKET" or stop.get("closePosition") is not True or stop.get("algoStatus") not in {"NEW", "WORKING"}:
+                    raise RuntimeError("protective stop does not cover signed position")
+            if signed != 0 and not self.stop_id:
+                raise RuntimeError("position without protective stop")
+            if self.pending_id and self.pending_id not in regular_ids:
+                order = self.client.order(self.cfg.symbol, self.pending_id)
+                if order["status"] not in TERMINAL:
+                    raise RuntimeError("pending order absent from openOrders but not terminal")
+            unresolved = {cid for cid, _ in self.journal.unresolved()}
+            if unresolved - {x for x in (self.pending_id, self.stop_id) if x}:
+                raise RuntimeError("orphan SQLite intent")
+            if signed and (self.strategy.side != self.position_side or self.strategy.entry is None):
+                raise RuntimeError("strategy state differs from exchange position")
+            self.exchange_verified = True
+            return True
+        except Exception as exc:
+            self.halt(f"reconciliation failed: {exc}")
+            self.journal.event("error", error_kind="reconcile", error=str(exc))
+            return False
+
+    def resume(self):
+        if not self.reconcile() or self.pending_id:
+            raise RuntimeError("Cannot resume with unverified exchange or pending order")
+        if self.position_qty:
+            raise RuntimeError("Open position after gap: keep protective stop; supervised close required")
+        if self.last_price is None or now_ms() - self.last_market_ms > self.cfg.stale_ms:
+            raise RuntimeError("Fresh market price required before flat resume")
+        self.strategy.flat(self.last_price)
+        self.save_strategy()
+        self.transition("FLAT", "manual flat resume after reconciliation")
+        self.new_entries = False
 
 
 async def run_stream(engine: Engine, engine_config_path: str):
@@ -622,30 +738,37 @@ async def run_stream(engine: Engine, engine_config_path: str):
         try:
             if engine.cfg.mode == "DEMO_TRADING":
                 if first_connection:
-                    engine.initialize()
+                    await asyncio.to_thread(engine.initialize)
                 else:
-                    engine.reconcile()
-                key = engine.client.listen_key()
+                    await asyncio.to_thread(engine.reconcile)
+                key = await asyncio.to_thread(engine.client.listen_key)
                 user_url = f"{DEMO_WS}/private/ws/{key}"
             else:
                 if first_connection:
-                    engine.initialize()
+                    await asyncio.to_thread(engine.initialize)
                 user_url = None
             first_connection = False
             market_url = f"{market_base}/market/ws/{symbol}@aggTrade"
             quote_url = f"{market_base}/public/ws/{symbol}@bookTicker"
             async with websockets.connect(market_url, ping_interval=20) as market, websockets.connect(quote_url, ping_interval=20) as quotes:
                 inbox = asyncio.Queue(maxsize=10000)
+                seen = {"market": time.monotonic(), "quote": time.monotonic(), "user": time.monotonic()}
                 async def read_loop(ws, source):
-                    async for raw in ws:
-                        inbox.put_nowait((source, raw))
+                    while True:
+                        try:
+                            raw = await asyncio.wait_for(ws.recv(), timeout=10)
+                            seen[source] = time.monotonic()
+                            inbox.put_nowait((source, raw))
+                        except asyncio.TimeoutError:
+                            pong = await ws.ping()
+                            await asyncio.wait_for(pong, timeout=5)
+                            if source == "user":
+                                seen[source] = time.monotonic()
                 async def user_loop():
                     if not user_url:
                         return
                     async with websockets.connect(user_url, ping_interval=20) as user:
-                        async for raw in user:
-                            msg = json.loads(raw)
-                            engine.on_user_event(msg)
+                        await read_loop(user, "user")
                 task = asyncio.create_task(user_loop())
                 market_task = asyncio.create_task(read_loop(market, "market"))
                 quote_task = asyncio.create_task(read_loop(quotes, "quote"))
@@ -653,60 +776,77 @@ async def run_stream(engine: Engine, engine_config_path: str):
                 last_reconcile = time.monotonic()
                 try:
                     while True:
-                        try:
-                            source, raw = await asyncio.wait_for(inbox.get(), timeout=engine.cfg.stale_ms / 1000)
-                        except asyncio.TimeoutError:
-                            engine.stop_new_entries()
-                            engine.transition("HALTED", "market stream stale")
-                            raise RuntimeError("market stream stale")
+                        item = None
+                        try: item = await asyncio.wait_for(inbox.get(), timeout=0.25)
+                        except asyncio.TimeoutError: pass
+                        if any(t.done() for t in (market_task, quote_task)) or (user_url and task.done()):
+                            raise RuntimeError("WebSocket reader disconnected or queue overflow")
+                        if (time.monotonic() - seen["market"] > engine.cfg.stale_ms / 1000 or
+                            time.monotonic() - seen["quote"] > engine.cfg.stale_ms / 1000 or
+                            (user_url and time.monotonic() - seen["user"] > 15)):
+                            raise RuntimeError("market, quote or user stream stale")
                         if engine.cfg.mode == "DEMO_TRADING" and time.monotonic() - last_keepalive > 1800:
-                            engine.client.keepalive(); last_keepalive = time.monotonic()
+                            await asyncio.to_thread(engine.client.keepalive); last_keepalive = time.monotonic()
                         if engine.cfg.mode == "DEMO_TRADING" and time.monotonic() - last_reconcile > 30:
-                            engine.reconcile(); last_reconcile = time.monotonic()
-                        control = engine.journal.get("command")
-                        if control:
-                            engine.journal.set("command", None)
-                            if control == "start":
-                                try:
-                                    engine.start()
-                                except RuntimeError as exc:
-                                    engine.journal.event("control_rejected", command=control, reason=str(exc))
-                            elif control == "stop_new_entries": engine.stop_new_entries()
-                            elif control == "close_position": engine.close_position(manual=True)
-                            elif control == "emergency_stop": engine.emergency_stop()
-                            elif control == "update_config":
-                                try: engine.update_config(Settings.load(engine_config_path))
-                                except Exception as exc:
-                                    engine.journal.event("control_rejected", command=control, reason=str(exc))
-                        msg = json.loads(raw)
-                        if msg.get("e") == "aggTrade":
-                            engine.on_market(Decimal(msg["p"]), int(msg["E"]))
-                        elif msg.get("e") == "bookTicker":
-                            engine.on_quote(Decimal(msg["b"]), Decimal(msg["a"]), int(msg["E"]))
-                        if task.done() and user_url:
-                            raise RuntimeError("User stream disconnected")
-                        if market_task.done() or quote_task.done():
-                            raise RuntimeError("Market or quote stream disconnected")
+                            await asyncio.to_thread(engine.reconcile); last_reconcile = time.monotonic()
+                        if (engine.cfg.mode == "DEMO_TRADING" and engine.pending_id and engine.pending_created_ms and
+                                now_ms() - engine.pending_created_ms > 10_000):
+                            await asyncio.to_thread(engine.reconcile_pending, force_cancel=True)
+                        await process_control(engine, engine_config_path)
+                        if item:
+                            source, raw = item
+                            msg = json.loads(raw)
+                            if source == "market" and msg.get("e") == "aggTrade":
+                                await asyncio.to_thread(engine.on_market, Decimal(msg["p"]), int(msg["E"]))
+                            elif source == "quote" and msg.get("e") == "bookTicker":
+                                await asyncio.to_thread(engine.on_quote, Decimal(msg["b"]), Decimal(msg["a"]), int(msg["E"]))
+                            elif source == "user":
+                                await asyncio.to_thread(engine.on_user_event, msg)
                 finally:
                     task.cancel()
                     market_task.cancel()
                     quote_task.cancel()
-        except (Exception, KeyboardInterrupt) as exc:
-            engine.stop_new_entries()
-            engine.transition("HALTED", "stream disconnected")
+        except asyncio.CancelledError:
+            await asyncio.to_thread(engine.halt, "graceful shutdown; protective stop retained")
+            raise
+        except Exception as exc:
+            await asyncio.to_thread(engine.halt, "stream disconnected; protective stop retained")
             engine.journal.event("error", error_kind="stream", error=str(exc))
-            await asyncio.sleep(backoff)
+            deadline = time.monotonic() + backoff
+            while time.monotonic() < deadline:
+                await process_control(engine, engine_config_path)
+                await asyncio.sleep(0.25)
             backoff = min(backoff * 2, 30)
+
+
+async def process_control(engine: Engine, config_path: str):
+    """Poll independent of market events; REST work runs outside the event loop."""
+    control = engine.journal.get("command")
+    if not control:
+        return
+    engine.journal.set("command", None)
+    try:
+        if control == "start": await asyncio.to_thread(engine.start)
+        elif control == "resume": await asyncio.to_thread(engine.resume)
+        elif control == "reconcile": await asyncio.to_thread(engine.reconcile)
+        elif control == "stop_new_entries": await asyncio.to_thread(engine.stop_new_entries)
+        elif control == "close_position": await asyncio.to_thread(engine.close_position, manual=True)
+        elif control == "emergency_stop": await asyncio.to_thread(engine.emergency_stop)
+        elif control == "update_config": await asyncio.to_thread(engine.update_config, Settings.load(config_path))
+        else: raise ValueError("Unknown control command")
+    except Exception as exc:
+        engine.journal.event("control_rejected", command=control, reason=str(exc))
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
-    parser.add_argument("command", choices=["run", "status", "positions", "performance", "start", "stop-new-entries", "close-position", "emergency-stop", "update-config"])
+    parser.add_argument("--algo-client-id")
+    parser.add_argument("command", choices=["run", "status", "positions", "performance", "verify-demo", "start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "update-config"])
     args = parser.parse_args()
     cfg = Settings.load(args.config)
     journal = Journal(cfg.db_path)
-    if args.command in {"start", "stop-new-entries", "close-position", "emergency-stop", "update-config"}:
+    if args.command in {"start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "update-config"}:
         journal.set("command", args.command.replace("-", "_"))
         journal.event("control_requested", command=args.command)
         print("Command queued; inspect status and journal for confirmed outcome.")
@@ -731,6 +871,36 @@ def main():
             client = DemoClient(os.environ.get("BINANCE_DEMO_API_KEY", ""), os.environ.get("BINANCE_DEMO_API_SECRET", ""))
             client.sync_time()
             print(json.dumps([p for p in client.positions() if p.get("symbol") == cfg.symbol], indent=2))
+        return
+    if args.command == "verify-demo":
+        if cfg.mode != "DEMO_TRADING":
+            raise ValueError("verify-demo requires DEMO_TRADING config")
+        client = DemoClient(os.environ.get("BINANCE_DEMO_API_KEY", ""), os.environ.get("BINANCE_DEMO_API_SECRET", ""))
+        client.sync_time()
+        rules = symbol_rules(client.exchange_info(), cfg.symbol)
+        mode = client.position_mode()
+        margin = client.symbol_config(cfg.symbol)
+        account = client.account()
+        positions = client.positions()
+        regular = client.open_orders()
+        algos = client.open_algo_orders()
+        algo = client.algo_order(args.algo_client_id) if args.algo_client_id else None
+        key = client.listen_key()
+        try:
+            client.keepalive()
+            import websockets
+            async def check_user_ws():
+                async with websockets.connect(f"{DEMO_WS}/private/ws/{key}", open_timeout=10) as ws:
+                    pong = await ws.ping()
+                    await asyncio.wait_for(pong, timeout=5)
+            asyncio.run(check_user_ws())
+        finally:
+            client.close_listen_key()
+        print(json.dumps({"symbol": cfg.symbol, "rules": rules, "position_mode": mode,
+              "symbol_config": margin, "account_can_read": bool(account),
+              "nonzero_positions": [p for p in positions if Decimal(str(p["positionAmt"])) != 0],
+              "open_order_count": len(regular), "open_algo_order_count": len(algos),
+              "queried_algo": algo, "user_stream_lifecycle": "passed"}, default=str, indent=2))
         return
     client = None
     if cfg.mode == "DEMO_TRADING":

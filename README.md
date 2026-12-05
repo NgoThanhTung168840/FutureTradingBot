@@ -4,6 +4,8 @@
 
 Repo gồm pipeline nghiên cứu lịch sử và **ART Phase 2 Demo MVP thử nghiệm**. Module mới có đường đặt lệnh chỉ tới Binance Demo; chưa dùng credentials, chưa gửi lệnh và chưa chạy forward test. Source, dữ liệu, unit test và kết quả nghiên cứu cũ được giữ để tái lập. Untouched Holdout chưa được mở. Xem [hướng dẫn Demo](docs/guides/art_phase2_demo_mvp.md) và [trạng thái kiểm thử](docs/reports/art_phase2_demo_mvp.md).
 
+[ART Phase 2.1](docs/reports/art_phase2_1_demo_hardening.md) đã siết reconciliation, partial fill, protective stop và runtime. [Runbook supervised Demo](docs/guides/art_phase2_1_supervised_demo.md) ghi cổng xác minh API chỉ đọc và xử lý khẩn cấp. Chưa cung cấp Demo key hoặc gửi lệnh.
+
 ## Cấu trúc
 
 | Thư mục | Nội dung |

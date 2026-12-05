@@ -6,11 +6,14 @@ import unittest
 from urllib.error import URLError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import threading
+import asyncio
+import time
 from unittest.mock import patch
 from urllib.parse import parse_qs
 
 from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Settings,
-                                 Strategy, UncertainOrder, floor_step, symbol_rules)
+                                 Strategy, UncertainOrder, floor_step, symbol_rules,
+                                 stop_trigger, process_control, run_stream)
 
 
 def config(path, mode="DEMO_TRADING"):
@@ -35,24 +38,37 @@ class FakeClient:
     def position_mode(self): return {"dualSidePosition": False}
     def symbol_config(self, symbol): return [{"symbol": symbol, "marginType": "ISOLATED", "leverage": 1}]
     def positions(self): return self.actual_positions
+    def open_orders(self, symbol=None):
+        return [{"clientOrderId": cid} for cid, o in self.orders.items() if o["status"] in {"NEW", "PARTIALLY_FILLED"}]
+    def open_algo_orders(self, symbol=None):
+        return [dict(o, clientAlgoId=cid) for cid, o in self.stops.items() if o["algoStatus"] in {"NEW", "WORKING"}]
     def account(self): return {"totalMarginBalance": "100"}
     def market_order(self, symbol, side, quantity, cid, reduce_only=False):
         self.sent.append((side, quantity, cid, reduce_only))
         if self.fail_entry:
             raise UncertainOrder("timeout")
+        filled = quantity / 2 if self.partial else quantity
         self.orders[cid] = {"status": "PARTIALLY_FILLED" if self.partial else "FILLED",
-                            "executedQty": "1" if self.partial else str(quantity),
+                            "executedQty": str(filled),
                             "avgPrice": "100", "side": side}
+        signed = filled
+        signed *= 1 if side == "BUY" else -1
+        current = D(self.actual_positions[0]["positionAmt"]) if self.actual_positions else D("0")
+        result = current + signed
+        self.actual_positions = [{"symbol": symbol, "positionAmt": str(result), "positionSide": "BOTH"}] if result else []
         return {"orderId": len(self.sent), "status": "NEW"}
     def order(self, symbol, cid): return self.orders[cid]
     def cancel_order(self, symbol, cid):
         self.orders[cid]["status"] = "CANCELED"
         return self.orders[cid]
     def stop_order(self, symbol, side, stop_price, cid):
-        self.stops[cid] = {"algoStatus": "NEW"}
+        self.stops[cid] = {"algoStatus": "NEW", "side": side, "orderType": "STOP_MARKET",
+                           "closePosition": True, "triggerPrice": str(stop_price)}
         return {"algoId": 42}
     def algo_order(self, cid): return self.stops[cid]
-    def cancel_algo(self, cid): return {"algoStatus": "CANCELED"}
+    def cancel_algo(self, cid):
+        self.stops[cid]["algoStatus"] = "CANCELED"
+        return {"algoStatus": "CANCELED"}
 
 
 class ArtDemoTest(unittest.TestCase):
@@ -116,7 +132,7 @@ class ArtDemoTest(unittest.TestCase):
         e.on_market(D("99"), 2000, 2000)
         e.on_market(D("101"), 3000, 3000)
         self.assertEqual(e.state, "HALTED")
-        self.assertEqual(e.position_qty, D("1"))
+        self.assertEqual(e.position_qty, D("0.2"))
         self.assertIsNotNone(e.stop_id)
 
     def test_restart_with_unresolved_intent_stays_halted(self):
@@ -129,7 +145,8 @@ class ArtDemoTest(unittest.TestCase):
     def test_emergency_stop_is_reduce_only(self):
         e = self.engine()
         e.strategy.filled_entry(1, D("100"))
-        e.position_qty = D("0.5")
+        e.set_position(D("0.5"))
+        e.client.actual_positions = [{"symbol": "AIAUSDT", "positionAmt": "0.5", "positionSide": "BOTH"}]
         e.transition("LONG", "test")
         e.emergency_stop()
         self.assertEqual(e.client.sent[-1][3], True)
@@ -160,7 +177,7 @@ class ArtDemoTest(unittest.TestCase):
 
         e2 = self.engine()
         e2.client.orders["x"] = {"status": "REJECTED", "executedQty": "0", "side": "BUY"}
-        e2.pending_id = "x"
+        e2.set_pending("x", "entry")
         e2.transition("ENTRY_PENDING", "test")
         e2.reconcile_pending()
         self.assertEqual(e2.state, "HALTED")
@@ -184,8 +201,7 @@ class ArtDemoTest(unittest.TestCase):
         e.on_market(D("100"), 1000, 1000); e.start()
         e.on_market(D("99"), 2000, 10000)
         self.assertFalse(e.new_entries)
-        e.update_config(config(self.path, "LIVE_SHADOW"))
-        e.transition("LONG", "test")
+        self.assertEqual(e.state, "HALTED")
         with self.assertRaises(RuntimeError): e.update_config(config(self.path, "LIVE_SHADOW"))
 
     def test_fill_event_deduplicates_fee_and_protective_update_halts(self):
@@ -235,6 +251,167 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(received[0][1]["newClientOrderId"], ["fixed-id"])
         self.assertIn("signature", received[0][1])
         self.assertEqual(received[0][2], "demo-key")
+
+    def entered(self):
+        e = self.engine()
+        e.on_market(D("100"), 1000, 1000); e.start()
+        e.on_market(D("99"), 2000, 2000)
+        e.on_market(D("101"), 3000, 3000)
+        self.assertEqual(e.state, "LONG")
+        return e
+
+    def test_partial_exit_uses_remaining_exchange_position(self):
+        e = self.entered()
+        entry = e.strategy.entry
+        e.client.partial = True
+        e.close_position(manual=True)
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.position_qty, D("0.2"))
+        self.assertEqual(e.position_side, 1)
+        self.assertEqual(e.strategy.entry, entry)
+        self.assertEqual(e.strategy.side, 1)
+        self.assertIsNotNone(e.stop_id)
+        self.assertEqual(len(e.client.sent), 2)
+
+    def test_short_signed_position_and_partial_exit(self):
+        e = self.engine()
+        e.on_market(D("100"), 1000, 1000); e.start()
+        e.on_market(D("98"), 2000, 2000)
+        self.assertEqual(e.state, "SHORT")
+        self.assertEqual(e.position_side, -1)
+        self.assertEqual(D(e.client.actual_positions[0]["positionAmt"]), -e.position_qty)
+        entry = e.strategy.entry
+        e.client.partial = True
+        e.close_position(manual=True)
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.position_side, -1)
+        self.assertEqual(e.strategy.entry, entry)
+
+    def test_restart_open_position_requires_explicit_resume(self):
+        e = self.entered()
+        fresh = Engine(config(self.path), self.journal(), e.client)
+        fresh.initialize()
+        self.assertEqual(fresh.state, "HALTED")
+        self.assertFalse(fresh.new_entries)
+        with self.assertRaises(RuntimeError): fresh.resume()
+        self.assertEqual(fresh.state, "HALTED")
+        self.assertFalse(fresh.new_entries)
+        self.assertEqual(fresh.strategy.entry, e.strategy.entry)
+
+    def test_restart_pending_entry_and_exit_halt(self):
+        e = self.engine()
+        e.set_pending(e.journal.intent("entry"), "entry")
+        fresh = Engine(config(self.path), self.journal(), e.client)
+        fresh.initialize()
+        self.assertEqual(fresh.state, "HALTED")
+        with self.assertRaises(RuntimeError): fresh.resume()
+
+
+    def test_restart_pending_exit_halts(self):
+        e = self.entered()
+        e.set_pending(e.journal.intent("exit"), "exit")
+        fresh = Engine(config(self.path), self.journal(), e.client)
+        fresh.initialize()
+        self.assertEqual(fresh.state, "HALTED")
+        with self.assertRaises(RuntimeError): fresh.resume()
+
+    def test_orphan_and_stale_stop_block_resume(self):
+        e = self.engine()
+        e.client.stops["orphan"] = {"algoStatus": "NEW", "side": "SELL", "orderType": "STOP_MARKET",
+                                     "closePosition": True, "triggerPrice": "99"}
+        self.assertFalse(e.reconcile())
+        self.assertEqual(e.state, "HALTED")
+
+    def test_orphan_regular_order_and_stale_protective_stop(self):
+        e = self.engine()
+        e.client.orders["manual"] = {"status": "NEW", "executedQty": "0", "side": "BUY"}
+        self.assertFalse(e.reconcile())
+        e.client.orders.clear()
+        e.set_stop("stale")
+        self.assertFalse(e.reconcile())
+        self.assertEqual(e.state, "HALTED")
+
+    def test_exit_and_stop_cancel_race_stays_halted(self):
+        e = self.entered()
+        original = e.client.cancel_algo
+        def race(cid):
+            e.client.stops[cid]["algoStatus"] = "TRIGGERED"
+            raise UncertainOrder("stop trigger raced with cancel")
+        e.client.cancel_algo = race
+        e.close_position()
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.position_qty, D("0"))
+        self.assertIsNotNone(e.stop_id)
+        e.client.cancel_algo = original
+
+    def test_pending_unknown_outcome_cancels_same_id_after_timeout(self):
+        e = self.engine()
+        cid = e.journal.intent("entry")
+        e.set_pending(cid, "entry")
+        e.client.orders[cid] = {"status": "NEW", "executedQty": "0", "side": "BUY"}
+        e.reconcile_pending(force_cancel=True)
+        self.assertEqual(e.client.orders[cid]["status"], "CANCELED")
+        self.assertEqual(e.state, "HALTED")
+        self.assertIsNone(e.pending_id)
+        self.assertEqual(len(e.client.sent), 0)
+
+    def test_protective_stop_trigger_before_local_exit_sends_no_exit(self):
+        e = self.entered()
+        e.client.actual_positions = []
+        e.client.stops[e.stop_id]["algoStatus"] = "TRIGGERED"
+        before = len(e.client.sent)
+        e.close_position()
+        self.assertEqual(len(e.client.sent), before)
+        self.assertEqual(e.state, "HALTED")
+        self.assertIsNotNone(e.stop_id)
+
+    def test_stop_tick_rounding_is_outward(self):
+        self.assertEqual(stop_trigger(D("100.03"), D("0.05"), 1), D("99.00"))
+        self.assertEqual(stop_trigger(D("100.03"), D("0.05"), -1), D("101.05"))
+
+    def test_emergency_control_without_market_event(self):
+        e = self.entered()
+        e.journal.set("command", "emergency_stop")
+        asyncio.run(process_control(e, "unused.json"))
+        self.assertEqual(e.state, "HALTED")
+        self.assertTrue(e.client.sent[-1][3])
+        self.assertEqual(e.position_qty, D("0"))
+
+    def test_slow_rest_control_does_not_block_event_loop(self):
+        e = self.engine()
+        e.on_market(D("100"), 1000, 1000)
+        original = e.client.positions
+        def slow_positions():
+            time.sleep(0.15)
+            return original()
+        e.client.positions = slow_positions
+        e.journal.set("command", "start")
+        async def scenario():
+            ticks = 0
+            async def ticker():
+                nonlocal ticks
+                for _ in range(5):
+                    await asyncio.sleep(0.02)
+                    ticks += 1
+            await asyncio.gather(process_control(e, "unused.json"), ticker())
+            return ticks
+        self.assertEqual(asyncio.run(scenario()), 5)
+        self.assertTrue(e.new_entries)
+
+    def test_websocket_disconnect_halts_without_resuming_entries(self):
+        e = self.engine("LIVE_SHADOW")
+        e.on_market(D("100"), 1000, 1000); e.start()
+        def disconnected(*args, **kwargs):
+            raise ConnectionError("mock websocket disconnected")
+        async def scenario():
+            with patch("websockets.connect", side_effect=disconnected):
+                try:
+                    await asyncio.wait_for(run_stream(e, "unused.json"), timeout=0.35)
+                except TimeoutError:
+                    pass
+        asyncio.run(scenario())
+        self.assertEqual(e.state, "HALTED")
+        self.assertFalse(e.new_entries)
 
 
 if __name__ == "__main__": unittest.main()

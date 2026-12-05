@@ -1,5 +1,7 @@
 # Roadmap và cổng quyết định
 
+**ART Phase 2.1:** hoàn tất hardening cục bộ và full pytest. Cổng kế tiếp: Demo credential chỉ đọc → kiểm tra account/position/Algo/user stream → chỉ sau quyền người dùng mới test lifecycle một lệnh ảo có giám sát. Không chạy unattended hoặc production. Xem [báo cáo](reports/art_phase2_1_demo_hardening.md).
+
 **ART Phase 2 (05/12/2026):** Demo-only MVP đã có source và test mock. Cổng tiếp theo là review độc lập, xử lý partial-fill protection/recovery, kiểm tra API có xác thực bằng Demo key và chỉ sau quyền kích hoạt rõ ràng mới forward test bằng tiền ảo. Xem [báo cáo ART Phase 2](reports/art_phase2_demo_mvp.md). Không triển khai production.
 
 Ngày 04/12/2026. **Baseline Trailing Stop and Reverse theo phiên 30–60 phút đã đóng nghiên cứu.** Xem [kết luận cuối](reports/stop_reverse_final_conclusion.md). Những kế hoạch trong `docs/research/` và các báo cáo phase trước phản ánh thời điểm được viết, không còn là công việc đang triển khai cho baseline.
