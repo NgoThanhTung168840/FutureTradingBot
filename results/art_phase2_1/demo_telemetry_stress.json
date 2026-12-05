@@ -1,0 +1,57 @@
+{
+  "source_density": "FIGHTUSDT 35,111,990 aggTrades / 144h = 67.73 events/s average",
+  "scope": "offline synthetic replay; strategy processes every event; no network/fills",
+  "cases": [
+    {
+      "rate_per_second": 68,
+      "duration_target_s": 5.0,
+      "generated": 340,
+      "processed": 340,
+      "telemetry_count": 340,
+      "durable_raw_market_rows": 0,
+      "dropped": 0,
+      "max_queue_backlog": 1,
+      "elapsed_s": 5.008,
+      "cpu_s": 0.422,
+      "event_to_decision_ms": {
+        "p50": 0.614,
+        "p95": 0.902,
+        "p99": 2.543,
+        "max": 10.969
+      }
+    },
+    {
+      "rate_per_second": 680,
+      "duration_target_s": 5.0,
+      "generated": 3400,
+      "processed": 3400,
+      "telemetry_count": 3400,
+      "durable_raw_market_rows": 0,
+      "dropped": 0,
+      "max_queue_backlog": 15,
+      "elapsed_s": 5.012,
+      "cpu_s": 0.625,
+      "event_to_decision_ms": {
+        "p50": 1.114,
+        "p95": 2.351,
+        "p99": 4.428,
+        "max": 16.693
+      }
+    }
+  ],
+  "persistence_comparison": {
+    "prior_per_event": {
+      "events": 2000,
+      "wall_s": 18.467,
+      "raw_market_rows": 2000,
+      "telemetry_rows": 0
+    },
+    "batched_telemetry": {
+      "events": 2000,
+      "wall_s": 0.015,
+      "raw_market_rows": 0,
+      "telemetry_rows": 3
+    },
+    "speedup_wall_ratio": 1231.13
+  }
+}

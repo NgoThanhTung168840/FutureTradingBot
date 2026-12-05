@@ -14,7 +14,7 @@ python -m bottrading.art_demo --config path/to/private-demo.json verify-demo
 python -m bottrading.art_demo --config path/to/private-demo.json --algo-client-id EXISTING_DEMO_ALGO_ID verify-demo
 ```
 
-`verify-demo` reads exchangeInfo, account, position mode, symbol configuration, positions, regular and Algo open orders. It creates/keeps alive/closes a user-stream listen key and pings the private Demo WebSocket. The optional Algo ID queries an **existing** Algo order. It never creates or cancels a trading order. Inspect the output and Demo UI. A failed read-only gate blocks order testing.
+`verify-demo` reads exchangeInfo, account, position mode, symbol configuration, positions, regular and Algo open orders. It creates/keeps alive/closes a user-stream listen key and pings the private Demo WebSocket. The optional Algo ID queries an **existing** Algo order. It never creates or cancels a trading order. Its private WebSocket result proves **connectivity only**; execution events (`ORDER_TRADE_UPDATE`, account updates, stop trigger) remain untested until the separately authorized supervised order test. Inspect the output and Demo UI. A failed read-only gate blocks order testing.
 
 ## Acceptance before the first virtual order
 
@@ -38,7 +38,7 @@ python -m bottrading.art_demo --config path/to/private-demo.json reconcile
 python -m bottrading.art_demo --config path/to/private-demo.json resume
 ```
 
-Controls are queued in SQLite; the CLI acknowledgement only means the command was queued. Verify the resulting `transition`/`control_rejected` event, `status`, Demo position and open orders. A disconnected bot can process queued controls during reconnect backoff if REST is reachable. If the process is dead or the exchange is unreachable, use the Demo UI: check signed position and both regular/Algo orders; cancel any unfilled entry/exit remainder, keep the protective stop while exposure exists, close the position in the UI using reduce-only/close-position, confirm flat, then cancel any leftover Algo stop. Do not cancel a stop while a position remains. Do not restart into active trading until the snapshot is consistent.
+Controls enter a durable SQLite queue with a command ID and status. Pending `emergency-stop` commands are claimed first; an already executing REST call cannot be interrupted. The CLI acknowledgement only means the command was queued. Inspect `status` for `DONE`, `REJECTED` or `UNCERTAIN` and verify Demo position and open orders. On restart, interrupted emergency commands are retried; other interrupted commands require operator review. A disconnected bot can process queued controls during reconnect backoff if REST is reachable. If the process is dead or the exchange is unreachable, use the Demo UI: check signed position and both regular/Algo orders; cancel any unfilled entry/exit remainder, keep the protective stop while exposure exists, close the position in the UI using reduce-only/close-position, confirm flat, then cancel any leftover Algo stop. Do not cancel a stop while a position remains. Do not restart into active trading until the snapshot is consistent.
 
 After a disconnect or restart the bot remains HALTED. A flat account requires a fresh market tick, successful reconciliation and explicit `resume`, then `start`. An open position remains HALTED with its protective stop; the local trailing high/low may have missed prices, so use supervised close rather than resuming the trailing engine. Pending orders, orphan orders, stale stops and mismatched signed positions block resume.
 
@@ -46,5 +46,5 @@ After a disconnect or restart the bot remains HALTED. A flat account requires a 
 
 - The bot uses REST queries for confirmed exchange state and user-stream events for fill/fee notification. Demo REST/WS behavior has not been verified with credentials in this phase.
 - A close-position Algo stop covers partial exposure, but cancellation/trigger races can still require operator intervention. A stop is never silently removed while exposure remains.
-- SQLite journal writes one event per market/quote update and can grow quickly. Disk-full behavior has not been stress-tested.
+- Strategy processes every market/quote event, while SQLite stores one-second telemetry summaries. An abrupt process/power failure can lose the last buffered interval. Durable order, fill, error and transition records remain separate. Disk-full behavior has not been stress-tested.
 - Shadow bid/ask PnL and Demo fills do not imply live-account execution quality or profitability.

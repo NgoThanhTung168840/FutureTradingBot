@@ -1,5 +1,7 @@
 # Project status
 
+**05/12/2026 — ART Phase 2.1 final readiness:** command queue và telemetry batching đã chạy test/stress offline. [Báo cáo final fixes](reports/art_phase2_1_final_demo_readiness.md) ghi kết quả và cổng Demo chỉ đọc. Private WebSocket ping chưa chứng minh user-stream execution events; chưa có lệnh Demo.
+
 **05/12/2026 — ART Phase 2.1:** đã harden Demo MVP và chạy 115 test pytest pass. Chưa chạy xác minh Demo có xác thực hoặc đặt lệnh tiền ảo vì chưa có credentials/quyền kích hoạt. [Báo cáo](reports/art_phase2_1_demo_hardening.md) và [runbook](guides/art_phase2_1_supervised_demo.md) là trạng thái hiện hành; các kết quả Phase trước giữ nguyên.
 
 **05/12/2026 — ART Phase 2 Demo MVP:** đã thêm prototype Demo-only và shadow, test cục bộ qua mock; chưa có authenticated Demo integration hoặc virtual-money forward test. [Báo cáo](reports/art_phase2_demo_mvp.md) ghi rõ safety blocker về partial fill và recovery. Trạng thái baseline cũ bên dưới không thay đổi.

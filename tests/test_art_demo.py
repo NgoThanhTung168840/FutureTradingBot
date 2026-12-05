@@ -371,7 +371,7 @@ class ArtDemoTest(unittest.TestCase):
 
     def test_emergency_control_without_market_event(self):
         e = self.entered()
-        e.journal.set("command", "emergency_stop")
+        e.journal.enqueue_command("emergency_stop")
         asyncio.run(process_control(e, "unused.json"))
         self.assertEqual(e.state, "HALTED")
         self.assertTrue(e.client.sent[-1][3])
@@ -385,7 +385,7 @@ class ArtDemoTest(unittest.TestCase):
             time.sleep(0.15)
             return original()
         e.client.positions = slow_positions
-        e.journal.set("command", "start")
+        e.journal.enqueue_command("start")
         async def scenario():
             ticks = 0
             async def ticker():
@@ -412,6 +412,45 @@ class ArtDemoTest(unittest.TestCase):
         asyncio.run(scenario())
         self.assertEqual(e.state, "HALTED")
         self.assertFalse(e.new_entries)
+
+    def test_command_queue_priority_and_restart_recovery(self):
+        j = self.journal()
+        first = j.enqueue_command("start")
+        second = j.enqueue_command("stop_new_entries")
+        emergency = j.enqueue_command("emergency_stop")
+        self.assertEqual(j.claim_command(), (emergency, "emergency_stop"))
+        fresh = self.journal()
+        fresh.recover_commands()
+        self.assertEqual(fresh.claim_command(), (emergency, "emergency_stop"))
+        fresh.finish_command(emergency)
+        self.assertEqual(fresh.claim_command(), (first, "start"))
+        fresh.recover_commands()
+        states = {row[0]: row[2] for row in fresh.command_status()}
+        self.assertEqual(states[first], "UNCERTAIN")
+        self.assertEqual(states[second], "PENDING")
+
+    def test_telemetry_batches_without_dropping_strategy_events(self):
+        e = self.engine("LIVE_SHADOW")
+        for i in range(2000):
+            e.on_market(D("10") if i % 2 else D("9.9"), 1000 + i % 1000, 1000 + i % 1000)
+        e.journal.flush_telemetry()
+        rows = e.journal.db.execute("SELECT sum(count),min_price,max_price FROM telemetry WHERE source='market'").fetchone()
+        self.assertEqual(rows, (2000, "9.9", "10"))
+        durable_market = e.journal.db.execute("SELECT count(*) FROM events WHERE kind='market'").fetchone()[0]
+        self.assertEqual(durable_market, 0)
+
+    def test_critical_journal_records_survive_reopen(self):
+        j = self.journal()
+        cid = j.intent("entry")
+        j.event("fill", client_id=cid, price="100")
+        j.event("exchange_snapshot", positions=[], open_orders=[], open_algos=[])
+        j.event("transition", old="FLAT", new="ENTRY_PENDING")
+        j.telemetry("market", 1000, price=D("100"))
+        j.db.close()  # simulate abrupt end before telemetry flush
+        reopened = self.journal()
+        kinds = {row[0] for row in reopened.db.execute("SELECT kind FROM events")}
+        self.assertTrue({"intent", "fill", "exchange_snapshot", "transition"} <= kinds)
+        self.assertEqual(reopened.unresolved(), [(cid, "entry")])
 
 
 if __name__ == "__main__": unittest.main()

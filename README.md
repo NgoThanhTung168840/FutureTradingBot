@@ -6,6 +6,8 @@ Repo gồm pipeline nghiên cứu lịch sử và **ART Phase 2 Demo MVP thử n
 
 [ART Phase 2.1](docs/reports/art_phase2_1_demo_hardening.md) đã siết reconciliation, partial fill, protective stop và runtime. [Runbook supervised Demo](docs/guides/art_phase2_1_supervised_demo.md) ghi cổng xác minh API chỉ đọc và xử lý khẩn cấp. Chưa cung cấp Demo key hoặc gửi lệnh.
 
+[Final Demo readiness fixes](docs/reports/art_phase2_1_final_demo_readiness.md) thay single-slot command bằng queue bền vững, giảm ghi market telemetry và phân biệt WebSocket ping với kiểm chứng execution events. Vẫn chưa gửi lệnh Demo.
+
 ## Cấu trúc
 
 | Thư mục | Nội dung |

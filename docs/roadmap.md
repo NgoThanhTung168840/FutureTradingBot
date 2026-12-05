@@ -1,5 +1,7 @@
 # Roadmap và cổng quyết định
 
+**ART Phase 2.1 final fixes:** [command queue, telemetry stress và verification labels](reports/art_phase2_1_final_demo_readiness.md) hoàn tất cục bộ. Cổng kế tiếp vẫn là `verify-demo` có xác thực nhưng không đặt lệnh, rồi mới xem xét supervised virtual-money test khi được cho phép riêng.
+
 **ART Phase 2.1:** hoàn tất hardening cục bộ và full pytest. Cổng kế tiếp: Demo credential chỉ đọc → kiểm tra account/position/Algo/user stream → chỉ sau quyền người dùng mới test lifecycle một lệnh ảo có giám sát. Không chạy unattended hoặc production. Xem [báo cáo](reports/art_phase2_1_demo_hardening.md).
 
 **ART Phase 2 (05/12/2026):** Demo-only MVP đã có source và test mock. Cổng tiếp theo là review độc lập, xử lý partial-fill protection/recovery, kiểm tra API có xác thực bằng Demo key và chỉ sau quyền kích hoạt rõ ràng mới forward test bằng tiền ảo. Xem [báo cáo ART Phase 2](reports/art_phase2_demo_mvp.md). Không triển khai production.

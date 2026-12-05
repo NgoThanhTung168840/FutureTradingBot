@@ -65,15 +65,119 @@ class Journal:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path, check_same_thread=False, timeout=10)
         self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA synchronous=FULL")
         self.db.execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, ts_ms INTEGER, kind TEXT, payload TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS intents (client_id TEXT PRIMARY KEY, kind TEXT, status TEXT, created_ms INTEGER)")
         self.db.execute("CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT)")
         self.db.execute("CREATE TABLE IF NOT EXISTS fills (symbol TEXT, order_id TEXT, trade_id TEXT, PRIMARY KEY(symbol,order_id,trade_id))")
+        self.db.execute("CREATE TABLE IF NOT EXISTS commands (id INTEGER PRIMARY KEY AUTOINCREMENT, command TEXT NOT NULL, priority INTEGER NOT NULL, status TEXT NOT NULL, created_ms INTEGER NOT NULL, started_ms INTEGER, finished_ms INTEGER, error TEXT)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS telemetry (bucket_ms INTEGER NOT NULL, source TEXT NOT NULL, count INTEGER NOT NULL, first_event_ms INTEGER NOT NULL, last_event_ms INTEGER NOT NULL, min_price TEXT, max_price TEXT, last_price TEXT, last_bid TEXT, last_ask TEXT, PRIMARY KEY(bucket_ms,source))")
         self.db.commit()
+        self._telemetry = {}
+        self._telemetry_count = 0
+        self._telemetry_last_flush = time.monotonic()
 
     def event(self, kind: str, **payload):
         self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)", (now_ms(), kind, json.dumps(payload, default=str, sort_keys=True)))
         self.db.commit()
+
+    def telemetry(self, source: str, event_ms: int, *, price=None, bid=None, ask=None):
+        """Best-effort one-second summaries; Strategy still receives every source event."""
+        bucket = (int(event_ms) // 1000) * 1000
+        key = (bucket, source)
+        row = self._telemetry.get(key)
+        value = Decimal(str(price)) if price is not None else None
+        if row is None:
+            row = {"count": 0, "first": event_ms, "last": event_ms, "min": value,
+                   "max": value, "price": value, "bid": bid, "ask": ask}
+            self._telemetry[key] = row
+        row["count"] += 1
+        row["last"] = event_ms
+        if value is not None:
+            row["min"] = min(row["min"], value)
+            row["max"] = max(row["max"], value)
+            row["price"] = value
+        if bid is not None: row["bid"] = bid
+        if ask is not None: row["ask"] = ask
+        self._telemetry_count += 1
+        if self._telemetry_count >= 1000 or time.monotonic() - self._telemetry_last_flush >= 1:
+            self.flush_telemetry()
+
+    def flush_telemetry(self):
+        if not self._telemetry:
+            return
+        rows = [(bucket, source, row["count"], row["first"], row["last"],
+                 str(row["min"]) if row["min"] is not None else None,
+                 str(row["max"]) if row["max"] is not None else None,
+                 str(row["price"]) if row["price"] is not None else None,
+                 str(row["bid"]) if row["bid"] is not None else None,
+                 str(row["ask"]) if row["ask"] is not None else None)
+                for (bucket, source), row in self._telemetry.items()]
+        self.db.executemany("""INSERT INTO telemetry VALUES(?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(bucket_ms,source) DO UPDATE SET
+            count=count+excluded.count, last_event_ms=excluded.last_event_ms,
+            min_price=CASE WHEN min_price IS NULL OR CAST(excluded.min_price AS REAL)<CAST(min_price AS REAL) THEN excluded.min_price ELSE min_price END,
+            max_price=CASE WHEN max_price IS NULL OR CAST(excluded.max_price AS REAL)>CAST(max_price AS REAL) THEN excluded.max_price ELSE max_price END,
+            last_price=excluded.last_price,last_bid=excluded.last_bid,last_ask=excluded.last_ask""", rows)
+        self.db.commit()
+        self._telemetry.clear()
+        self._telemetry_count = 0
+        self._telemetry_last_flush = time.monotonic()
+
+    def enqueue_command(self, command: str) -> int:
+        allowed = {"start", "resume", "reconcile", "stop_new_entries", "close_position", "emergency_stop", "update_config"}
+        if command not in allowed:
+            raise ValueError("Unknown control command")
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            cursor = self.db.execute("INSERT INTO commands(command,priority,status,created_ms) VALUES(?,?,?,?)",
+                                     (command, 100 if command == "emergency_stop" else 0, "PENDING", now_ms()))
+            cid = cursor.lastrowid
+            self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
+                            (now_ms(), "control_requested", json.dumps({"command_id": cid, "command": command})))
+            self.db.commit()
+            return cid
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def recover_commands(self):
+        """Emergency is safe to retry; other interrupted commands need review."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            self.db.execute("UPDATE commands SET status='PENDING',started_ms=NULL WHERE status='PROCESSING' AND command='emergency_stop'")
+            self.db.execute("UPDATE commands SET status='UNCERTAIN',finished_ms=?,error='runner stopped during command' WHERE status='PROCESSING' AND command!='emergency_stop'", (now_ms(),))
+            legacy = self.get("command")
+            if legacy:
+                self.db.execute("INSERT INTO commands(command,priority,status,created_ms) VALUES(?,?,?,?)",
+                                (legacy, 100 if legacy == "emergency_stop" else 0, "PENDING", now_ms()))
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("command", "null"))
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def claim_command(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.db.execute("SELECT id,command FROM commands WHERE status='PENDING' ORDER BY priority DESC,id ASC LIMIT 1").fetchone()
+            if row:
+                self.db.execute("UPDATE commands SET status='PROCESSING',started_ms=? WHERE id=?", (now_ms(), row[0]))
+            self.db.commit()
+            return row
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def finish_command(self, cid: int, *, error=None):
+        status = "REJECTED" if error else "DONE"
+        self.db.execute("UPDATE commands SET status=?,finished_ms=?,error=? WHERE id=? AND status='PROCESSING'",
+                        (status, now_ms(), str(error) if error else None, cid))
+        self.db.commit()
+        self.event("control_result", command_id=cid, status=status, error=str(error) if error else None)
+
+    def command_status(self, limit=20):
+        return self.db.execute("SELECT id,command,status,created_ms,started_ms,finished_ms,error FROM commands ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
 
     def set(self, key: str, value):
         self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", (key, json.dumps(value, default=str)))
@@ -436,14 +540,13 @@ class Engine:
             self.journal.event("stale_market", event_ms=event_ms, received_ms=received_ms)
             return
         self.last_market_ms, self.last_price = received_ms, price
-        self.journal.event("market", price=price, event_ms=event_ms, received_ms=received_ms)
+        self.journal.telemetry("market", event_ms, price=price)
         if self.state not in {"FLAT", "LONG", "SHORT"}:
             return
         if self.cfg.mode == "DEMO_TRADING" and not self.exchange_verified:
             self.halt("market signal before exchange verification")
             return
         signal = self.strategy.observe(price)
-        self.save_strategy()
         if not signal:
             return
         self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
@@ -481,7 +584,7 @@ class Engine:
 
     def on_quote(self, bid: Decimal, ask: Decimal, event_ms: int, received_ms: int | None = None):
         received_ms = received_ms or now_ms()
-        self.journal.event("quote", bid=bid, ask=ask, event_ms=event_ms, received_ms=received_ms)
+        self.journal.telemetry("quote", event_ms, bid=bid, ask=ask)
         if self.cfg.mode != "LIVE_SHADOW" or not self.shadow_pending:
             return
         if bid <= 0 or ask < bid or received_ms - event_ms > self.cfg.stale_ms:
@@ -730,6 +833,7 @@ class Engine:
 
 async def run_stream(engine: Engine, engine_config_path: str):
     import websockets
+    engine.journal.recover_commands()
     symbol = engine.cfg.symbol.lower()
     market_base = DEMO_WS if engine.cfg.mode == "DEMO_TRADING" else LIVE_PUBLIC_WS
     backoff = 1
@@ -808,9 +912,11 @@ async def run_stream(engine: Engine, engine_config_path: str):
                     quote_task.cancel()
         except asyncio.CancelledError:
             await asyncio.to_thread(engine.halt, "graceful shutdown; protective stop retained")
+            engine.journal.flush_telemetry()
             raise
         except Exception as exc:
             await asyncio.to_thread(engine.halt, "stream disconnected; protective stop retained")
+            engine.journal.flush_telemetry()
             engine.journal.event("error", error_kind="stream", error=str(exc))
             deadline = time.monotonic() + backoff
             while time.monotonic() < deadline:
@@ -821,21 +927,30 @@ async def run_stream(engine: Engine, engine_config_path: str):
 
 async def process_control(engine: Engine, config_path: str):
     """Poll independent of market events; REST work runs outside the event loop."""
-    control = engine.journal.get("command")
-    if not control:
+    claimed = engine.journal.claim_command()
+    if not claimed:
         return
-    engine.journal.set("command", None)
+    command_id, control = claimed
     try:
         if control == "start": await asyncio.to_thread(engine.start)
         elif control == "resume": await asyncio.to_thread(engine.resume)
-        elif control == "reconcile": await asyncio.to_thread(engine.reconcile)
+        elif control == "reconcile":
+            if not await asyncio.to_thread(engine.reconcile):
+                raise RuntimeError("Exchange reconciliation failed; bot remains HALTED")
         elif control == "stop_new_entries": await asyncio.to_thread(engine.stop_new_entries)
-        elif control == "close_position": await asyncio.to_thread(engine.close_position, manual=True)
-        elif control == "emergency_stop": await asyncio.to_thread(engine.emergency_stop)
+        elif control == "close_position":
+            await asyncio.to_thread(engine.close_position, manual=True)
+            if engine.position_qty:
+                raise RuntimeError("Position remains open; inspect exchange and pending order")
+        elif control == "emergency_stop":
+            await asyncio.to_thread(engine.emergency_stop)
+            if engine.position_qty or engine.pending_id:
+                raise RuntimeError("Emergency HALTED; exposure or pending order remains, use Demo UI")
         elif control == "update_config": await asyncio.to_thread(engine.update_config, Settings.load(config_path))
         else: raise ValueError("Unknown control command")
+        engine.journal.finish_command(command_id)
     except Exception as exc:
-        engine.journal.event("control_rejected", command=control, reason=str(exc))
+        engine.journal.finish_command(command_id, error=exc)
 
 
 def main():
@@ -847,16 +962,16 @@ def main():
     cfg = Settings.load(args.config)
     journal = Journal(cfg.db_path)
     if args.command in {"start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "update-config"}:
-        journal.set("command", args.command.replace("-", "_"))
-        journal.event("control_requested", command=args.command)
-        print("Command queued; inspect status and journal for confirmed outcome.")
+        cid = journal.enqueue_command(args.command.replace("-", "_"))
+        print(f"Command {cid} queued; inspect status and journal for confirmed outcome.")
         return
     if args.command == "status":
         print(json.dumps({"mode": cfg.mode, "symbol": cfg.symbol, "state": journal.get("state", "HALTED"),
                           "orders": journal.get("orders", 0), "fees": journal.get("fees", "0"),
                           "realized": journal.get("realized", "0"),
                           "position_qty": journal.get("position_qty", "0"),
-                          "unresolved_intents": journal.unresolved()}, indent=2))
+                          "unresolved_intents": journal.unresolved(),
+                          "commands": journal.command_status()}, indent=2))
         return
     if args.command == "performance":
         print(json.dumps({"mode": cfg.mode, "orders": journal.get("orders", 0),
@@ -900,7 +1015,8 @@ def main():
               "symbol_config": margin, "account_can_read": bool(account),
               "nonzero_positions": [p for p in positions if Decimal(str(p["positionAmt"])) != 0],
               "open_order_count": len(regular), "open_algo_order_count": len(algos),
-              "queried_algo": algo, "user_stream_lifecycle": "passed"}, default=str, indent=2))
+              "queried_algo": algo, "private_ws_connectivity": "ping_only",
+              "user_stream_execution_event_integration": "not_tested_no_order"}, default=str, indent=2))
         return
     client = None
     if cfg.mode == "DEMO_TRADING":
