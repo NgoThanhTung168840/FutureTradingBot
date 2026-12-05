@@ -1,5 +1,7 @@
 # Project status
 
+**05/12/2026 — ART Phase 2 Demo MVP:** đã thêm prototype Demo-only và shadow, test cục bộ qua mock; chưa có authenticated Demo integration hoặc virtual-money forward test. [Báo cáo](reports/art_phase2_demo_mvp.md) ghi rõ safety blocker về partial fill và recovery. Trạng thái baseline cũ bên dưới không thay đổi.
+
 **Cập nhật 04/12/2026 — Research closed for current baseline.** Dự án hiện là kho nghiên cứu và pipeline dữ liệu/backtest chỉ đọc. Baseline Trailing Stop and Reverse theo phiên 30–60 phút không có đủ bằng chứng về khả năng sinh lời để tiếp tục đầu tư phát triển. [Tài liệu kết luận](reports/stop_reverse_final_conclusion.md) là điểm vào chính; [roadmap](roadmap.md) ghi cổng quyết định.
 
 | Hạng mục | Trạng thái hiện tại |

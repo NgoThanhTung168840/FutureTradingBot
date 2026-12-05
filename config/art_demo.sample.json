@@ -1,0 +1,13 @@
+{
+  "mode": "LIVE_SHADOW",
+  "symbol": "AIAUSDT",
+  "entry_bps": 200,
+  "trail_bps": 100,
+  "max_notional": "50",
+  "max_session_loss": "10",
+  "max_orders": 20,
+  "max_fee_budget": "2",
+  "fee_bps": "13",
+  "stale_ms": 5000,
+  "db_path": "data/art_demo/journal.sqlite3"
+}

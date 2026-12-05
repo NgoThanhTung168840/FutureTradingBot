@@ -19,3 +19,4 @@ data/*.part
 results/refactor_smoke/
 results/art_phase1_targeted/replay.partial.jsonl
 data/art_phase1_2_microstructure/*.zip
+data/art_demo/

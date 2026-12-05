@@ -2,7 +2,7 @@
 
 **Trạng thái: đóng nghiên cứu baseline Trailing Stop and Reverse theo phiên 30–60 phút.** Kết quả hiện có không đủ bằng chứng về khả năng sinh lời để tiếp tục đầu tư phát triển baseline. Đây không phải kết luận về mọi chiến lược Trailing Stop hoặc mọi biến thể Stop and Reverse. Xem [kết luận cuối](docs/reports/stop_reverse_final_conclusion.md), [project status](docs/project_status.md) và [roadmap](docs/roadmap.md).
 
-Repo hiện là **pipeline nghiên cứu chỉ đọc**: thu thập archive công khai Binance USD-M, chuẩn hóa/audit và backtest trên trade tape. Source, dữ liệu, unit test và kết quả Phase 1–2.3 được giữ để tái lập. Untouched Holdout chưa được mở. Không có chương trình đặt lệnh hoặc kết nối tài khoản.
+Repo gồm pipeline nghiên cứu lịch sử và **ART Phase 2 Demo MVP thử nghiệm**. Module mới có đường đặt lệnh chỉ tới Binance Demo; chưa dùng credentials, chưa gửi lệnh và chưa chạy forward test. Source, dữ liệu, unit test và kết quả nghiên cứu cũ được giữ để tái lập. Untouched Holdout chưa được mở. Xem [hướng dẫn Demo](docs/guides/art_phase2_demo_mvp.md) và [trạng thái kiểm thử](docs/reports/art_phase2_demo_mvp.md).
 
 ## Cấu trúc
 
