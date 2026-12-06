@@ -14,7 +14,7 @@ from urllib.parse import parse_qs
 from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Settings,
                                  Strategy, UncertainOrder, floor_step, symbol_rules,
                                  stop_trigger, process_control, run_stream,
-                                 demo_account_safety_gate)
+                                 demo_account_safety_gate, stream_heartbeat_stale)
 from bottrading.art_demo_recovery import audit_stop
 
 
@@ -415,8 +415,84 @@ class ArtDemoTest(unittest.TestCase):
         e.on_market(D("100"), 1000, 1000); e.start()
         e.on_market(D("99"), 2000, 10000)
         self.assertFalse(e.new_entries)
-        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.state, "FLAT")
+        self.assertTrue(e.needs_fresh_anchor)
         with self.assertRaises(RuntimeError): e.update_config(config(self.path, "LIVE_SHADOW"))
+
+    def test_single_5544ms_tick_is_discarded_without_disconnected_inference(self):
+        e = self.engine("LIVE_SHADOW")
+        e.on_market(D("100"), 1000, 1000)
+        e.start()
+        e.on_market(D("110"), 2000, 2100, dequeued_ms=4000,
+                    queue_wait_ms=1900, queue_size=7, processed_ms=7544)
+        self.assertEqual(e.state, "FLAT")
+        self.assertFalse(e.new_entries)
+        self.assertTrue(e.needs_fresh_anchor)
+        self.assertIsNone(e.shadow_pending)
+        issue = e.journal.db.execute("SELECT payload FROM events WHERE kind='stale_market'").fetchone()[0]
+        details = json.loads(issue)
+        self.assertEqual((details["reason"], details["total_age_ms"]), ("event_too_old", 5544))
+        self.assertEqual(details["exchange_to_receive_ms"], 100)
+        self.assertEqual(details["queue_wait_ms"], 1900)
+        self.assertEqual(details["dequeue_to_process_ms"], 3544)
+
+    def test_stale_then_fresh_reanchors_but_requires_new_start(self):
+        e = self.engine("LIVE_SHADOW")
+        e.on_market(D("100"), 1000, 1000); e.start()
+        e.on_market(D("110"), 2000, 7544)
+        self.assertFalse(e.new_entries)
+        with self.assertRaisesRegex(RuntimeError, "fresh market anchor missing"):
+            e.start()
+        e.on_market(D("101"), 8000, 8000)
+        self.assertEqual(e.strategy.flat_anchor, D("101"))
+        self.assertFalse(e.new_entries)
+        self.assertEqual(e.state, "FLAT")
+        self.assertIsNone(e.shadow_pending)
+
+    def test_market_inactivity_blocks_entries_but_pong_keeps_stream_connected(self):
+        e = self.engine("LIVE_SHADOW")
+        e.on_market(D("100"), 1000, 1000); e.start()
+        e.market_inactive(6001)
+        self.assertEqual(e.state, "FLAT")
+        self.assertFalse(e.new_entries)
+        self.assertTrue(e.needs_fresh_anchor)
+        self.assertFalse(stream_heartbeat_stale(10.0, 20.0))
+        self.assertTrue(stream_heartbeat_stale(10.0, 25.1))
+
+    def test_queue_backlog_halts_and_cannot_open_from_delayed_price(self):
+        e = self.engine("LIVE_SHADOW")
+        e.on_market(D("100"), 1000, 1000); e.start()
+        e.on_market(D("110"), 2000, 2100, dequeued_ms=7200,
+                    queue_wait_ms=5100, queue_size=8000, processed_ms=8000)
+        self.assertEqual(e.state, "HALTED")
+        self.assertFalse(e.new_entries)
+        self.assertIsNone(e.shadow_pending)
+        self.assertEqual(e.journal.get("last_market_issue")["reason"], "queue_backlog")
+
+    def test_out_of_order_market_event_cannot_change_anchor_or_open(self):
+        e = self.engine("LIVE_SHADOW")
+        e.on_market(D("100"), 2000, 2000); e.start()
+        e.on_market(D("110"), 1500, 2100)
+        self.assertFalse(e.new_entries)
+        self.assertTrue(e.needs_fresh_anchor)
+        self.assertIsNone(e.shadow_pending)
+        self.assertEqual(e.journal.get("last_market_issue")["reason"], "out_of_order")
+
+    def test_start_rejection_reasons_are_specific(self):
+        e = self.engine()
+        with self.assertRaisesRegex(RuntimeError, "fresh market anchor missing"):
+            e.start()
+        e.on_market(D("100"), 1000, 1000)
+        with patch("bottrading.art_demo.time.monotonic", return_value=e.last_market_mono + 6):
+            with self.assertRaisesRegex(RuntimeError, "latest valid market price is not fresh"):
+                e.start()
+        e.client.orders["orphan"] = {"status": "NEW"}
+        with self.assertRaisesRegex(RuntimeError, "exchange reconciliation failed"):
+            e.start()
+        e.client.orders.clear()
+        e.halt("operator review")
+        with self.assertRaisesRegex(RuntimeError, "state=HALTED"):
+            e.start()
 
     def test_fill_event_deduplicates_fee_and_protective_update_halts(self):
         e = self.engine()
@@ -683,7 +759,7 @@ class ArtDemoTest(unittest.TestCase):
     def test_telemetry_batches_without_dropping_strategy_events(self):
         e = self.engine("LIVE_SHADOW")
         for i in range(2000):
-            e.on_market(D("10") if i % 2 else D("9.9"), 1000 + i % 1000, 1000 + i % 1000)
+            e.on_market(D("10") if i % 2 else D("9.9"), 1000 + i, 1000 + i)
         e.journal.flush_telemetry()
         rows = e.journal.db.execute("SELECT sum(count),min_price,max_price FROM telemetry WHERE source='market'").fetchone()
         self.assertEqual(rows, (2000, "9.9", "10"))

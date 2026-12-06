@@ -429,6 +429,11 @@ def floor_step(value: Decimal, step: Decimal) -> Decimal:
     return (value / step).to_integral_value(rounding=ROUND_DOWN) * step
 
 
+def stream_heartbeat_stale(last_heartbeat_mono: float, current_mono: float, timeout_s: float = 15) -> bool:
+    """No trades alone is not a disconnected WebSocket; missing pong/traffic is."""
+    return current_mono - last_heartbeat_mono > timeout_s
+
+
 def stop_trigger(entry: Decimal, tick: Decimal, side: int) -> Decimal:
     raw = entry * (Decimal("0.99") if side == 1 else Decimal("1.01"))
     rounding = ROUND_DOWN if side == 1 else ROUND_UP
@@ -491,7 +496,11 @@ class Engine:
         self.stop_id = journal.get("stop_id")
         self.exchange_verified = False
         self.last_market_ms = 0
+        self.last_market_mono = 0.0
+        self.last_market_event_ms = 0
         self.last_price = None
+        self.needs_fresh_anchor = True
+        self.consecutive_stale_market = 0
         self.orders = int(journal.get("orders", 0))
         self.fees = Decimal(str(journal.get("fees", "0")))
         self.realized = Decimal(str(journal.get("realized", "0")))
@@ -703,16 +712,22 @@ class Engine:
     def start(self):
         if self.journal.get("emergency_latched", False):
             raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
+        if self.state != "FLAT":
+            raise RuntimeError(f"Start blocked: state={self.state}; explicit recovery/resume required")
+        if self.needs_fresh_anchor or self.strategy.flat_anchor is None:
+            raise RuntimeError("Start blocked: fresh market anchor missing")
+        if not self.last_market_mono or (time.monotonic() - self.last_market_mono) * 1000 > self.cfg.stale_ms:
+            raise RuntimeError("Start blocked: latest valid market price is not fresh")
         if self.cfg.mode == "DEMO_TRADING" and not self.reconcile():
-            raise RuntimeError("Exchange verification failed")
-        if self.state != "FLAT" or self.strategy.flat_anchor is None:
-            raise RuntimeError("Start requires reconciled FLAT state and fresh market anchor")
+            raise RuntimeError("Start blocked: exchange reconciliation failed")
+        if self.state != "FLAT" or self.pending_id or not self.exchange_verified and self.cfg.mode == "DEMO_TRADING":
+            raise RuntimeError("Start blocked: FLAT state or exchange verification changed during reconciliation")
         self.new_entries = True
         self.journal.event("control", command="start")
 
     def update_config(self, new_settings: Settings):
-        if self.state != "FLAT" or self.position_qty or self.pending_id:
-            raise RuntimeError("Config update requires confirmed FLAT state")
+        if self.state != "FLAT" or self.position_qty or self.pending_id or self.needs_fresh_anchor:
+            raise RuntimeError("Config update requires confirmed FLAT state and fresh market anchor")
         if new_settings.mode != self.cfg.mode or new_settings.symbol != self.cfg.symbol:
             raise RuntimeError("Mode/symbol change requires a new process and journal")
         if new_settings.db_path != self.cfg.db_path:
@@ -735,13 +750,53 @@ class Engine:
                 return False
         return True
 
-    def on_market(self, price: Decimal, event_ms: int, received_ms: int | None = None):
-        received_ms = received_ms or now_ms()
-        if price <= 0 or event_ms > received_ms + 1000 or received_ms - event_ms > self.cfg.stale_ms:
-            self.halt("stale/invalid market event")
-            self.journal.event("stale_market", event_ms=event_ms, received_ms=received_ms)
+    def invalidate_market(self, reason: str, *, force_halt=False):
+        self.new_entries = False
+        self.needs_fresh_anchor = True
+        self.last_market_ms = 0
+        self.last_market_mono = 0.0
+        if force_halt or self.state in {"LONG", "SHORT", "ENTRY_PENDING", "EXIT_PENDING"}:
+            self.halt(reason)
+
+    def market_inactive(self, checked_ms: int):
+        if self.last_market_ms and checked_ms - self.last_market_ms > self.cfg.stale_ms and not self.needs_fresh_anchor:
+            self.invalidate_market("market has no fresh trade price")
+            self.journal.set("last_market_issue", {"reason": "market_inactive", "checked_ms": checked_ms,
+                                                   "last_event_ms": self.last_market_event_ms})
+            self.journal.event("market_inactive", last_event_ms=self.last_market_event_ms,
+                               last_processed_ms=self.last_market_ms, checked_ms=checked_ms)
+
+    def on_market(self, price: Decimal, event_ms: int, received_ms: int | None = None,
+                  *, dequeued_ms: int | None = None, queue_wait_ms: int = 0, queue_size: int = 0,
+                  processed_ms: int | None = None):
+        processed_ms = processed_ms if processed_ms is not None else received_ms if received_ms is not None else now_ms()
+        received_ms = received_ms if received_ms is not None else processed_ms
+        offset = getattr(self.client, "clock_offset_ms", 0) if self.client else 0
+        age_ms = processed_ms + offset - event_ms
+        invalid = price <= 0 or age_ms < -1000
+        out_of_order = bool(self.last_market_event_ms and event_ms < self.last_market_event_ms)
+        stale = age_ms > self.cfg.stale_ms
+        backlog = queue_wait_ms > self.cfg.stale_ms
+        if invalid or out_of_order or stale or backlog:
+            self.consecutive_stale_market += 1
+            reason = "invalid_clock_or_price" if invalid else "out_of_order" if out_of_order else "queue_backlog" if backlog else "event_too_old"
+            self.invalidate_market("market event invalid/stale", force_halt=invalid or backlog or self.consecutive_stale_market >= 3)
+            self.journal.set("last_market_issue", {"reason": reason, "event_ms": event_ms,
+                                                   "processed_ms": processed_ms, "total_age_ms": age_ms})
+            self.journal.event("stale_market", reason=reason, event_ms=event_ms,
+                               received_ms=received_ms, dequeued_ms=dequeued_ms,
+                               processed_ms=processed_ms, exchange_to_receive_ms=received_ms + offset - event_ms,
+                               queue_wait_ms=queue_wait_ms, dequeue_to_process_ms=(processed_ms - dequeued_ms if dequeued_ms is not None else None),
+                               total_age_ms=age_ms, clock_offset_ms=offset, queue_size=queue_size,
+                               consecutive=self.consecutive_stale_market)
             return
-        self.last_market_ms, self.last_price = received_ms, price
+        if self.needs_fresh_anchor and self.state == "FLAT":
+            self.strategy.flat(price)
+            self.save_strategy()
+        self.needs_fresh_anchor = False
+        self.consecutive_stale_market = 0
+        self.last_market_ms, self.last_market_event_ms, self.last_price = processed_ms, event_ms, price
+        self.last_market_mono = time.monotonic()
         self.journal.telemetry("market", event_ms, price=price)
         if self.state not in {"FLAT", "LONG", "SHORT"}:
             return
@@ -751,8 +806,8 @@ class Engine:
         signal = self.strategy.observe(price)
         if not signal:
             return
-        self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
         if signal == "EXIT":
+            self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
             if self.cfg.mode == "DEMO_TRADING":
                 self.close_position()
             else:
@@ -761,6 +816,7 @@ class Engine:
             return
         if not self.new_entries or not self._risk_ok(price):
             return
+        self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
         if self.cfg.mode == "LIVE_SHADOW":
             self.shadow_pending = (signal, received_ms + 1000)
             self.transition("ENTRY_PENDING", "shadow entry waits for quote")
@@ -983,6 +1039,7 @@ class Engine:
         if self.cfg.mode != "DEMO_TRADING":
             return True
         self.exchange_verified = False
+        started = time.monotonic()
         try:
             positions = [p for p in self.client.positions() if Decimal(str(p["positionAmt"])) != 0]
             regular = self.client.open_orders()
@@ -1023,6 +1080,9 @@ class Engine:
             self.halt(f"reconciliation failed: {exc}")
             self.journal.event("error", error_kind="reconcile", error=str(exc))
             return False
+        finally:
+            self.journal.event("reconcile_timing", duration_ms=round((time.monotonic() - started) * 1000),
+                               verified=self.exchange_verified)
 
     def resume(self):
         if self.journal.get("emergency_latched", False):
@@ -1031,7 +1091,8 @@ class Engine:
             raise RuntimeError("Cannot resume with unverified exchange or pending order")
         if self.position_qty:
             raise RuntimeError("Open position after gap: keep protective stop; supervised close required")
-        if self.last_price is None or now_ms() - self.last_market_ms > self.cfg.stale_ms:
+        if (self.last_price is None or self.needs_fresh_anchor or not self.last_market_mono or
+                (time.monotonic() - self.last_market_mono) * 1000 > self.cfg.stale_ms):
             raise RuntimeError("Fresh market price required before flat resume")
         self.strategy.flat(self.last_price)
         self.save_strategy()
@@ -1074,18 +1135,20 @@ async def run_stream(engine: Engine, engine_config_path: str):
             quote_url = f"{market_base}/public/ws/{symbol}@bookTicker"
             async with websockets.connect(market_url, ping_interval=20) as market, websockets.connect(quote_url, ping_interval=20) as quotes:
                 inbox = asyncio.Queue(maxsize=10000)
-                seen = {"market": time.monotonic(), "quote": time.monotonic(), "user": time.monotonic()}
+                heartbeat = {source: time.monotonic() for source in ("market", "quote", "user")}
+                last_message = dict(heartbeat)
                 async def read_loop(ws, source):
                     while True:
                         try:
                             raw = await asyncio.wait_for(ws.recv(), timeout=10)
-                            seen[source] = time.monotonic()
-                            inbox.put_nowait((source, raw))
+                            stamp_mono = time.monotonic()
+                            stamp_ms = now_ms()
+                            heartbeat[source] = last_message[source] = stamp_mono
+                            inbox.put_nowait((source, raw, stamp_ms, stamp_mono))
                         except asyncio.TimeoutError:
                             pong = await ws.ping()
                             await asyncio.wait_for(pong, timeout=5)
-                            if source == "user":
-                                seen[source] = time.monotonic()
+                            heartbeat[source] = time.monotonic()
                 async def user_loop():
                     if not user_url:
                         return
@@ -1096,17 +1159,45 @@ async def run_stream(engine: Engine, engine_config_path: str):
                 quote_task = asyncio.create_task(read_loop(quotes, "quote"))
                 last_keepalive = time.monotonic()
                 last_reconcile = time.monotonic()
+                last_health_report = time.monotonic()
+                backlog_reported = False
                 try:
                     while True:
                         item = None
+                        dequeued_ms = None
+                        dequeued_mono = None
                         try: item = await asyncio.wait_for(inbox.get(), timeout=0.25)
                         except asyncio.TimeoutError: pass
-                        if any(t.done() for t in (market_task, quote_task)) or (user_url and task.done()):
-                            raise RuntimeError("WebSocket reader disconnected or queue overflow")
-                        if (time.monotonic() - seen["market"] > engine.cfg.stale_ms / 1000 or
-                            time.monotonic() - seen["quote"] > engine.cfg.stale_ms / 1000 or
-                            (user_url and time.monotonic() - seen["user"] > 15)):
-                            raise RuntimeError("market, quote or user stream stale")
+                        if item:
+                            dequeued_ms, dequeued_mono = now_ms(), time.monotonic()
+                        for source, reader in (("market", market_task), ("quote", quote_task), ("user", task)):
+                            if source == "user" and not user_url:
+                                continue
+                            if reader.done():
+                                cause = reader.exception() if not reader.cancelled() else None
+                                raise RuntimeError(f"{source} WebSocket reader stopped: {type(cause).__name__ if cause else 'Cancelled'}")
+                        current_mono = time.monotonic()
+                        sources = ("market", "quote", "user") if user_url else ("market", "quote")
+                        failed = [source for source in sources if stream_heartbeat_stale(heartbeat[source], current_mono)]
+                        if failed:
+                            engine.journal.event("stream_health", failed=failed,
+                                                 heartbeat_age_ms={s: round((current_mono - heartbeat[s]) * 1000) for s in sources},
+                                                 message_age_ms={s: round((current_mono - last_message[s]) * 1000) for s in sources},
+                                                 queue_size=inbox.qsize())
+                            raise RuntimeError("market, quote or user WebSocket heartbeat failed")
+                        if current_mono - last_health_report >= 30:
+                            engine.journal.event("stream_health", failed=[],
+                                                 heartbeat_age_ms={s: round((current_mono - heartbeat[s]) * 1000) for s in sources},
+                                                 message_age_ms={s: round((current_mono - last_message[s]) * 1000) for s in sources},
+                                                 queue_size=inbox.qsize())
+                            last_health_report = current_mono
+                        await asyncio.to_thread(engine.market_inactive, now_ms())
+                        if inbox.qsize() > inbox.maxsize // 2 and not backlog_reported:
+                            await asyncio.to_thread(engine.halt, "WebSocket queue backlog uncontrolled")
+                            engine.journal.event("queue_backlog", queue_size=inbox.qsize(), max_size=inbox.maxsize)
+                            backlog_reported = True
+                        elif inbox.qsize() < inbox.maxsize // 4:
+                            backlog_reported = False
                         if engine.cfg.mode == "DEMO_TRADING" and time.monotonic() - last_keepalive > 1800:
                             await asyncio.to_thread(engine.client.keepalive); last_keepalive = time.monotonic()
                         if engine.cfg.mode == "DEMO_TRADING" and time.monotonic() - last_reconcile > 30:
@@ -1116,14 +1207,27 @@ async def run_stream(engine: Engine, engine_config_path: str):
                             await asyncio.to_thread(engine.reconcile_pending, force_cancel=True)
                         await process_control(engine, engine_config_path)
                         if item:
-                            source, raw = item
+                            source, raw, ws_received_ms, enqueued_mono = item
+                            queue_wait_ms = max(0, round((dequeued_mono - enqueued_mono) * 1000))
+                            if queue_wait_ms > engine.cfg.stale_ms and source != "market" and not backlog_reported:
+                                await asyncio.to_thread(engine.halt, "WebSocket queue item delayed")
+                                engine.journal.event("queue_backlog", source=source, queue_wait_ms=queue_wait_ms,
+                                                     queue_size=inbox.qsize())
+                                backlog_reported = True
                             msg = json.loads(raw)
+                            processing_started = time.monotonic()
                             if source == "market" and msg.get("e") == "aggTrade":
-                                await asyncio.to_thread(engine.on_market, Decimal(msg["p"]), int(msg["E"]))
+                                await asyncio.to_thread(engine.on_market, Decimal(msg["p"]), int(msg["E"]), ws_received_ms,
+                                                        dequeued_ms=dequeued_ms, queue_wait_ms=queue_wait_ms,
+                                                        queue_size=inbox.qsize())
                             elif source == "quote" and msg.get("e") == "bookTicker":
                                 await asyncio.to_thread(engine.on_quote, Decimal(msg["b"]), Decimal(msg["a"]), int(msg["E"]))
                             elif source == "user":
                                 await asyncio.to_thread(engine.on_user_event, msg)
+                            processing_ms = round((time.monotonic() - processing_started) * 1000)
+                            if processing_ms > 250:
+                                engine.journal.event("slow_event_processing", source=source,
+                                                     duration_ms=processing_ms, queue_size=inbox.qsize())
                 finally:
                     task.cancel()
                     market_task.cancel()
@@ -1190,6 +1294,7 @@ def main():
     if args.command == "status":
         print(json.dumps({"mode": cfg.mode, "symbol": cfg.symbol, "state": journal.get("state", "HALTED"),
                           "emergency_latched": journal.get("emergency_latched", False),
+                          "last_market_issue": journal.get("last_market_issue"),
                           "orders": journal.get("orders", 0), "fees": journal.get("fees", "0"),
                           "realized": journal.get("realized", "0"),
                           "position_qty": journal.get("position_qty", "0"),
