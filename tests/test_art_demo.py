@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import threading
 import asyncio
 import time
+from dataclasses import replace
 from unittest.mock import patch
 from urllib.parse import parse_qs
 
@@ -16,6 +17,7 @@ from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Setting
                                  stop_trigger, process_control, run_stream,
                                  demo_account_safety_gate, stream_heartbeat_stale)
 from bottrading.art_demo_recovery import audit_stop
+from bottrading.art_demo import runtime_status, publish_runtime, now_ms
 
 
 def config(path, mode="DEMO_TRADING"):
@@ -414,7 +416,8 @@ class ArtDemoTest(unittest.TestCase):
         e = self.engine("LIVE_SHADOW")
         e.on_market(D("100"), 1000, 1000); e.start()
         e.on_market(D("99"), 2000, 10000)
-        self.assertFalse(e.new_entries)
+        self.assertTrue(e.operator_armed)
+        self.assertFalse(e.status()["entry_eligible"])
         self.assertEqual(e.state, "FLAT")
         self.assertTrue(e.needs_fresh_anchor)
         with self.assertRaises(RuntimeError): e.update_config(config(self.path, "LIVE_SHADOW"))
@@ -426,7 +429,8 @@ class ArtDemoTest(unittest.TestCase):
         e.on_market(D("110"), 2000, 2100, dequeued_ms=4000,
                     queue_wait_ms=1900, queue_size=7, processed_ms=7544)
         self.assertEqual(e.state, "FLAT")
-        self.assertFalse(e.new_entries)
+        self.assertTrue(e.operator_armed)
+        self.assertFalse(e.status()["entry_eligible"])
         self.assertTrue(e.needs_fresh_anchor)
         self.assertIsNone(e.shadow_pending)
         issue = e.journal.db.execute("SELECT payload FROM events WHERE kind='stale_market'").fetchone()[0]
@@ -436,16 +440,18 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(details["queue_wait_ms"], 1900)
         self.assertEqual(details["dequeue_to_process_ms"], 3544)
 
-    def test_stale_then_fresh_reanchors_but_requires_new_start(self):
+    def test_stale_then_fresh_reanchors_without_losing_operator_arm(self):
         e = self.engine("LIVE_SHADOW")
         e.on_market(D("100"), 1000, 1000); e.start()
         e.on_market(D("110"), 2000, 7544)
-        self.assertFalse(e.new_entries)
+        self.assertTrue(e.operator_armed)
+        self.assertFalse(e.status()["entry_eligible"])
         with self.assertRaisesRegex(RuntimeError, "fresh market anchor missing"):
             e.start()
         e.on_market(D("101"), 8000, 8000)
         self.assertEqual(e.strategy.flat_anchor, D("101"))
-        self.assertFalse(e.new_entries)
+        self.assertTrue(e.operator_armed)
+        self.assertTrue(e.status()["entry_eligible"])
         self.assertEqual(e.state, "FLAT")
         self.assertIsNone(e.shadow_pending)
 
@@ -454,10 +460,18 @@ class ArtDemoTest(unittest.TestCase):
         e.on_market(D("100"), 1000, 1000); e.start()
         e.market_inactive(6001)
         self.assertEqual(e.state, "FLAT")
-        self.assertFalse(e.new_entries)
+        self.assertTrue(e.operator_armed)
+        self.assertFalse(e.status()["entry_eligible"])
         self.assertTrue(e.needs_fresh_anchor)
         self.assertFalse(stream_heartbeat_stale(10.0, 20.0))
         self.assertTrue(stream_heartbeat_stale(10.0, 25.1))
+        e.on_market(D("100"), 6002, 6002)
+        self.assertTrue(e.operator_armed)
+        self.assertTrue(e.status()["entry_eligible"])
+        e.stop_new_entries()
+        self.assertFalse(e.status()["entry_eligible"])
+        e.on_market(D("103"), 6003, 6003)
+        self.assertEqual(e.state, "FLAT")
 
     def test_queue_backlog_halts_and_cannot_open_from_delayed_price(self):
         e = self.engine("LIVE_SHADOW")
@@ -465,15 +479,83 @@ class ArtDemoTest(unittest.TestCase):
         e.on_market(D("110"), 2000, 2100, dequeued_ms=7200,
                     queue_wait_ms=5100, queue_size=8000, processed_ms=8000)
         self.assertEqual(e.state, "HALTED")
-        self.assertFalse(e.new_entries)
+        self.assertFalse(e.operator_armed)
+        self.assertFalse(e.status()["entry_eligible"])
         self.assertIsNone(e.shadow_pending)
         self.assertEqual(e.journal.get("last_market_issue")["reason"], "queue_backlog")
+        e.on_market(D("100"), 8001, 8001)
+        self.assertFalse(e.operator_armed)
+        self.assertFalse(e.status()["entry_eligible"])
+
+    def test_test_only_entry_uses_order_and_stop_path_once(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000)
+        e.start()
+        e.test_entry("LONG")
+        self.assertEqual(e.state, "LONG")
+        self.assertEqual(e.position_qty, D("0.1"))
+        self.assertIsNotNone(e.stop_id)
+        self.assertEqual(e.client.sent[0][0], "BUY")
+        self.assertEqual(e.client.sent[0][1] * D("50"), D("5"))
+        self.assertFalse(e.operator_armed)
+        self.assertTrue(e.journal.get("test_only_cycle"))
+        with self.assertRaisesRegex(RuntimeError, "second cycle"):
+            e.test_entry("SHORT")
+        e.close_position(manual=True)
+        self.assertEqual(e.state, "FLAT")
+        self.assertIsNone(e.stop_id)
+        self.assertEqual(len(e.client.sent), 2)
+        self.assertTrue(e.client.sent[-1][3])
+
+    def test_test_only_entry_rejects_over_cap_and_shadow(self):
+        e = self.engine()
+        e.on_market(D("50"), 1000, 1000); e.start()
+        with self.assertRaisesRegex(RuntimeError, "<=6 USDT"):
+            e.test_entry("LONG")
+        self.assertEqual(len(e.client.sent), 0)
+        shadow = self.engine("LIVE_SHADOW")
+        with self.assertRaisesRegex(RuntimeError, "Demo"):
+            shadow.test_entry("LONG")
+
+    def test_test_only_reservation_blocks_natural_entry_and_late_start(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000); e.start()
+        command = e.journal.enqueue_command("test_entry_long")
+        self.assertIn("test_only_entry_reserved", e.status()["entry_blocking_reasons"])
+        e.on_market(D("49"), 2000, 2000)
+        e.on_market(D("51"), 3000, 3000)
+        self.assertEqual(e.state, "FLAT")
+        self.assertEqual(e.client.sent, [])
+        with self.assertRaisesRegex(RuntimeError, "Test-only cycle"):
+            e.journal.enqueue_command("start")
+        self.assertEqual(e.journal.claim_command(), (command, "test_entry_long"))
+        e.test_entry("LONG")
+        self.assertEqual(len(e.client.sent), 1)
+        with self.assertRaisesRegex(RuntimeError, "test-only cycle reserved"):
+            e.start()
+
+    def test_runtime_status_requires_fresh_heartbeat_and_process_evidence(self):
+        e = self.engine()
+        current = now_ms()
+        e.on_market(D("50"), current, current); e.start()
+        publish_runtime(e, "test-runner")
+        snapshot = e.journal.get("runtime_snapshot")
+        status = runtime_status(e.journal, e.cfg, checked_ms=snapshot["runner_heartbeat_ms"], process_probe=lambda pid: True)
+        self.assertTrue(status["runner_alive"])
+        self.assertTrue(status["entry_eligible"])
+        self.assertFalse(runtime_status(e.journal, e.cfg, checked_ms=snapshot["runner_heartbeat_ms"], process_probe=lambda pid: False)["entry_eligible"])
+        late = runtime_status(e.journal, e.cfg, checked_ms=snapshot["runner_heartbeat_ms"] + 4000, process_probe=lambda pid: True)
+        self.assertFalse(late["runner_alive"])
+        self.assertIn("runner_not_confirmed", late["entry_blocking_reasons"])
 
     def test_out_of_order_market_event_cannot_change_anchor_or_open(self):
         e = self.engine("LIVE_SHADOW")
         e.on_market(D("100"), 2000, 2000); e.start()
         e.on_market(D("110"), 1500, 2100)
-        self.assertFalse(e.new_entries)
+        self.assertTrue(e.operator_armed)
+        self.assertFalse(e.status()["entry_eligible"])
         self.assertTrue(e.needs_fresh_anchor)
         self.assertIsNone(e.shadow_pending)
         self.assertEqual(e.journal.get("last_market_issue")["reason"], "out_of_order")

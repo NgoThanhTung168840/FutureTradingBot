@@ -2,11 +2,13 @@
 
 **Do not run `start` until the user has explicitly sent `START TEST` after the fresh preflight.** The Agent process has no Demo credentials or UI supervision. These commands are for the credentialed local PowerShell operator. Use only Binance USDⓈ-M **Demo**, virtual funds, AIAUSDT, ART V2 E=200/D=100 bps. Do not run the old `supervised_001` journal. Keep the Binance Demo UI open throughout.
 
-**Current `supervised_002` journal after the 06/12/2026 dry start:** no order or position, but state `HALTED` from one stale market event and `start` command #1 `REJECTED`. Do not treat the earlier empty-journal instructions below as the current state. The Agent did not change this journal, run `resume`, or retry `start`. For a future supervised attempt, first use a credentialed read-only `verify-demo`, restart the updated runner with entries disabled, wait for a fresh market tick, inspect journal/position and explicitly reconcile/resume under operator supervision. Require FLAT, fresh anchor and entries disabled before a new, separately confirmed `START TEST`. If the runner remains HALTED or the exchange differs, stop and review; do not force the state or increase `stale_ms`.
+**Current `supervised_002` journal:** the operator stopped the earlier runner; it contains no order or position but has prior start commands and market issues. Preserve it for audit. Do not treat it as an empty one-cycle test journal. Use a separately reviewed Demo config and new journal for any future test. Run credentialed read-only `verify-demo` only while the runner is stopped. A HALTED runner needs a fresh tick, explicit reconciliation/resume and separate `START TEST` authorization. Do not force state or increase `stale_ms`.
+
+`operator_armed` records operator authorization. `entry_eligible` also requires a fresh market anchor, confirmed exchange reconciliation and all local gates. A brief period without trades blocks entry while retaining ARMED if the stream heartbeat is healthy; the next valid trade can restore eligibility. Disconnect, backlog, bad clock/data, repeated stale ticks, HALTED and Emergency Stop disarm and require supervised recovery. The runtime `status` reports `runner_alive=true` only with a recent heartbeat and an OS process check; `runner_alive=false` means the snapshot cannot authorize entry.
 
 ## Terminal A and B setup
 
-Open two PowerShell windows in `C:\Users\LENOVO\Documents\Project\BotTradingFuture`. Use the already configured local `BINANCE_DEMO_API_KEY` and `BINANCE_DEMO_API_SECRET` environment variables; never paste them into chat, source or JSON. Both windows need access to those variables. The new private config is `data\art_demo\supervised_002.json` and points to the new empty journal `data\art_demo\supervised_002.sqlite3`. It has `max_notional=6` USDT and `max_orders=2` (entry plus protective stop; a manual reduce-only exit remains allowed). No credential is stored in that config. If either file is missing or has prior order activity, stop and request review; do not recreate it over existing evidence.
+Open two PowerShell windows in `C:\Users\LENOVO\Documents\Project\BotTradingFuture`. Use the already configured local `BINANCE_DEMO_API_KEY` and `BINANCE_DEMO_API_SECRET` environment variables; never paste them into chat, source or JSON. Both windows need access to those variables. Create a separate private Demo config pointing to a new, unused journal path. In both terminals set `$demoConfig` to its absolute path (for example `$demoConfig = "$env:USERPROFILE\.art-demo\supervised_next.json"`). Set `max_notional=6` USDT and `max_orders=2`; a manual reduce-only exit remains allowed. No credential is stored in that config. If the config is missing or the journal path has prior order activity, stop and request review; do not recreate it over existing evidence.
 
 ## Preflight: read-only, before `START TEST`
 
@@ -14,27 +16,32 @@ In Terminal B:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --basetemp=.tmp\pytest-phase232
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json verify-demo
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json status
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig verify-demo
 ```
 
-Require 131 passing tests; `demo_account_safety_gate.passed=true`; AIAUSDT TRADING PERPETUAL; One-way, ISOLATED 1x; `nonzero_positions=[]`, regular/Algo open order counts 0; private WS ping; and an empty new journal command/intent history. Check the Demo UI independently. At the current Demo price `P`, calculate `Q = floor((6/P)/step) × step`; require `Q >= min_qty`, `Q × P >= min_notional`, and `Q × P <= 6` USDT. Use **current** exchangeInfo filters from this run, not historical values. Verify sufficient virtual balance and risk limits. If the minimum notional cannot fit within 6 USDT, stop rather than increasing the cap without a new review.
+Require all tests passing; `demo_account_safety_gate.passed=true`; AIAUSDT TRADING PERPETUAL; One-way, ISOLATED 1x; `nonzero_positions=[]`, regular/Algo open order counts 0; private WS ping; and a new, unused journal path in the config. `status` requires the journal to exist and is checked after the runner starts. Check the Demo UI independently. At the current Demo price `P`, calculate `Q = floor((6/P)/step) × step`; require `Q >= min_qty`, `Q × P >= min_notional`, and `Q × P <= 6` USDT. Use **current** exchangeInfo filters from this run, not historical values. Verify sufficient virtual balance and risk limits. If the minimum notional cannot fit within 6 USDT, stop rather than increasing the cap without a new review.
 
 Start the process in Terminal A, with entries still disabled:
 
 ```powershell
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json run
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig run
 ```
 
-In Terminal B, inspect `status` again. Require `state=FLAT`, `new_entries=false`, `position_qty=0`, `emergency_latched=false`, no pending command/intents, and a fresh exchange reconciliation in the private journal. If the process errors or remains HALTED, stop. This run command by itself does not activate entry.
+In Terminal B, inspect status:
+
+```powershell
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig status
+```
+
+Require `runner_alive=true`, `state=FLAT`, `operator_armed=false`, `entry_eligible=false` with `operator_disarmed` as the only entry blocker, `position_qty=0`, `emergency_latched=false`, no pending command/intents, and a fresh exchange reconciliation in the private journal. If the process errors or remains HALTED, stop. This run command by itself does not activate entry. Do not call `verify-demo` concurrently with the runner; it opens a separate private stream and may interfere with the supervised session.
 
 ## Gated single cycle: only after `START TEST`
 
 After the user sends `START TEST` and the operator confirms preflight still passes, issue **one** start command in Terminal B:
 
 ```powershell
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json start
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json status
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig start
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig status
 ```
 
 The CLI response means queued, not executed. Wait for that command to become `DONE`; otherwise stop. Wait for a natural ART V2 signal without changing E/D. If no signal occurs within the agreed supervised time window, queue `stop-new-entries`, confirm `DONE`, stop the process, and report **NO TRADE**. Do not leave it running unattended.
@@ -42,8 +49,8 @@ The CLI response means queued, not executed. Wait for that command to become `DO
 When the **first** entry is `FILLED` and the protective STOP_MARKET is confirmed active in the journal **and Demo UI**, immediately queue and confirm `stop-new-entries`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json stop-new-entries
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json status
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig stop-new-entries
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig status
 ```
 
 Require one signed exchange position matching the filled quantity, one active opposite-side close-position Algo stop, no other open orders, no error/timeout and `stop-new-entries` command `DONE`. If the protective stop has already triggered, **do not send `close-position`**; record this attempt as PARTIAL and audit the stop lifecycle.
@@ -51,12 +58,23 @@ Require one signed exchange position matching the filled quantity, one active op
 While the position and protective stop are still active, issue **one** local exit through the bot:
 
 ```powershell
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json close-position
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json status
-.\.venv\Scripts\python.exe -m bottrading.art_demo --config data\art_demo\supervised_002.json verify-demo
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig close-position
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig status
 ```
 
 Require the close command `DONE`; `order_request` action `exit`, `reduce_only=true`, opposite side and exact remaining quantity; exchange exit order `FILLED`; final position zero; protective Algo cancellation confirmed; no regular or Algo open orders; SQLite `FLAT`, stop ID null, no unresolved intent. Check fill events, commission, realized PnL and command statuses. Once flat, stop Terminal A with Ctrl+C and perform the final read-only `verify-demo` again. The journal and Demo UI must agree. If any outcome is unknown, **do not retry** an order.
+
+## Optional test-only entry harness for a separately authorized future cycle
+
+Use this only with a fresh, reviewed Demo journal and a runner already reconciled FLAT. It does not change ART V2 parameters and its journal marks the cycle `test_only_cycle`, excluding it from strategy performance. Its default mode is a read-only dry run and prints eligibility. It never queues an order without the explicit confirmation phrase. The phrase alone does not replace separate operator authorization for virtual-money trading.
+
+```powershell
+.\.venv\Scripts\python.exe -m bottrading.art_demo_test_harness --config <private-demo-config> --side LONG
+# Only after separate authorization and a fresh eligible status:
+.\.venv\Scripts\python.exe -m bottrading.art_demo_test_harness --config <private-demo-config> --side LONG --confirm-demo-test-entry I_AUTHORIZE_ONE_VIRTUAL_DEMO_ENTRY
+```
+
+The confirmed command queues at most one test Entry. It uses the engine's normal order intent, risk, filter, fill, stop and reconciliation path; it disarms further entries immediately after the attempt. Inspect command `DONE`, exchange position and active protective stop before sending one `close-position`. If the protective stop triggers first or the outcome is uncertain, do not send another Exit. Stop and audit.
 
 ## Failure path
 

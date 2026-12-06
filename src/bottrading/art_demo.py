@@ -131,18 +131,25 @@ class Journal:
         self._telemetry_last_flush = time.monotonic()
 
     def enqueue_command(self, command: str) -> int:
-        allowed = {"start", "resume", "reconcile", "stop_new_entries", "close_position", "emergency_stop", "reset_emergency", "update_config"}
+        allowed = {"start", "resume", "reconcile", "stop_new_entries", "close_position", "emergency_stop", "reset_emergency", "update_config", "test_entry_long", "test_entry_short"}
         if command not in allowed:
             raise ValueError("Unknown control command")
         self.db.execute("BEGIN IMMEDIATE")
         try:
-            if command in {"start", "resume"} and self.get("emergency_latched", False):
+            if command in {"start", "resume", "test_entry_long", "test_entry_short"} and self.get("emergency_latched", False):
                 raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
+            if command in {"start", "resume"} and (self.get("test_entry_reserved", False) or self.get("test_only_cycle", False)):
+                raise RuntimeError("Test-only cycle reserved; no further start/resume in this journal")
+            if command.startswith("test_entry_") and self.db.execute("SELECT 1 FROM commands WHERE command IN ('test_entry_long','test_entry_short') LIMIT 1").fetchone():
+                raise RuntimeError("One test-only entry command per journal")
+            if command.startswith("test_entry_"):
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_reserved", "true"))
+                self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by test-only entry reservation' WHERE command IN ('start','resume') AND status='PENDING'", (now_ms(),))
             if command == "emergency_stop":
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("emergency_latched", "true"))
-                self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by emergency stop' WHERE command IN ('start','resume','reset_emergency') AND status='PENDING'", (now_ms(),))
+                self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by emergency stop' WHERE command IN ('start','resume','reset_emergency','test_entry_long','test_entry_short') AND status='PENDING'", (now_ms(),))
             cursor = self.db.execute("INSERT INTO commands(command,priority,status,created_ms) VALUES(?,?,?,?)",
-                                     (command, 100 if command == "emergency_stop" else 10 if command == "reset_emergency" else 0, "PENDING", now_ms()))
+                                     (command, 100 if command == "emergency_stop" else 50 if command == "stop_new_entries" else 10 if command == "reset_emergency" else 0, "PENDING", now_ms()))
             cid = cursor.lastrowid
             self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
                             (now_ms(), "control_requested", json.dumps({"command_id": cid, "command": command})))
@@ -164,7 +171,8 @@ class Journal:
                                 (legacy, 100 if legacy == "emergency_stop" else 0, "PENDING", now_ms()))
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("command", "null"))
             if self.get("emergency_latched", False):
-                self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by emergency stop' WHERE command IN ('start','resume') AND status='PENDING'", (now_ms(),))
+                self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by emergency stop' WHERE command IN ('start','resume','test_entry_long','test_entry_short') AND status='PENDING'", (now_ms(),))
+            self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='test-only command invalidated by restart' WHERE command IN ('test_entry_long','test_entry_short') AND status='PENDING'", (now_ms(),))
             self.db.commit()
         except Exception:
             self.db.rollback()
@@ -191,6 +199,10 @@ class Journal:
 
     def command_status(self, limit=20):
         return self.db.execute("SELECT id,command,status,created_ms,started_ms,finished_ms,error FROM commands ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+
+    def last_event(self, kind: str):
+        row = self.db.execute("SELECT ts_ms,payload FROM events WHERE kind=? ORDER BY id DESC LIMIT 1", (kind,)).fetchone()
+        return {"ts_ms": row[0], **json.loads(row[1])} if row else None
 
     def set(self, key: str, value):
         self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", (key, json.dumps(value, default=str)))
@@ -434,6 +446,63 @@ def stream_heartbeat_stale(last_heartbeat_mono: float, current_mono: float, time
     return current_mono - last_heartbeat_mono > timeout_s
 
 
+def runner_process_alive(pid: int) -> bool:
+    """OS process evidence, combined with a fresh runner heartbeat by status()."""
+    if not isinstance(pid, int) or pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259
+        finally:
+            kernel.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def runtime_status(journal: Journal, cfg: Settings, *, checked_ms=None, process_probe=runner_process_alive):
+    checked_ms = checked_ms if checked_ms is not None else now_ms()
+    snapshot = journal.get("runtime_snapshot", {})
+    heartbeat_ms = snapshot.get("runner_heartbeat_ms")
+    age = max(0, checked_ms - heartbeat_ms) if isinstance(heartbeat_ms, int) else None
+    alive = bool(age is not None and age <= 3000 and not snapshot.get("runner_stopped") and
+                 process_probe(snapshot.get("runner_pid")))
+    result = dict(snapshot)
+    result.update(mode=cfg.mode, symbol=cfg.symbol, runner_alive=alive,
+                  runner_heartbeat_age_ms=age, runner_heartbeat_ms=heartbeat_ms,
+                  runtime_snapshot_valid=alive, last_market_issue=journal.get("last_market_issue"),
+                  commands=journal.command_status(), unresolved_intents=journal.unresolved())
+    if not alive:
+        result["operator_armed"] = False
+        result["entry_eligible"] = False
+        result["exchange_verified"] = False
+        result["entry_blocking_reasons"] = ["runner_not_confirmed"]
+    else:
+        last_market = snapshot.get("last_valid_market_wall_ms")
+        result["last_valid_market_age_ms"] = max(0, checked_ms - last_market) if isinstance(last_market, int) else None
+        if result["last_valid_market_age_ms"] is None or result["last_valid_market_age_ms"] > cfg.stale_ms:
+            result["entry_eligible"] = False
+            reasons = list(result.get("entry_blocking_reasons", []))
+            if "market_price_not_fresh" not in reasons: reasons.append("market_price_not_fresh")
+            result["entry_blocking_reasons"] = reasons
+    return result
+
+
+def publish_runtime(engine, runner_id: str, *, stopped=False):
+    snapshot = engine.status()
+    snapshot.update(runner_id=runner_id, runner_pid=os.getpid(),
+                    runner_heartbeat_ms=now_ms(), runner_stopped=stopped)
+    engine.journal.set("runtime_snapshot", snapshot)
+
+
 def stop_trigger(entry: Decimal, tick: Decimal, side: int) -> Decimal:
     raw = entry * (Decimal("0.99") if side == 1 else Decimal("1.01"))
     rounding = ROUND_DOWN if side == 1 else ROUND_UP
@@ -495,6 +564,8 @@ class Engine:
         self.pending_created_ms = journal.get("pending_created_ms")
         self.stop_id = journal.get("stop_id")
         self.exchange_verified = False
+        self.protective_stop_status = None
+        self.pending_order_status = None
         self.last_market_ms = 0
         self.last_market_mono = 0.0
         self.last_market_event_ms = 0
@@ -506,6 +577,7 @@ class Engine:
         self.realized = Decimal(str(journal.get("realized", "0")))
         self.session_start_equity = None
         self.new_entries = False
+        self.operator_armed = False
         self.shadow_pending = None
         self.shadow_entry = None
         self.shadow_pnl = Decimal(str(journal.get("shadow_pnl", "0")))
@@ -539,6 +611,8 @@ class Engine:
 
     def halt(self, reason: str):
         self.new_entries = False
+        self.operator_armed = False
+        self.journal.set("operator_armed", False)
         self.exchange_verified = False
         self.transition("HALTED", reason)
 
@@ -546,6 +620,8 @@ class Engine:
         old = self.state
         if state == "HALTED":
             self.new_entries = False
+            self.operator_armed = False
+            self.journal.set("operator_armed", False)
             self.exchange_verified = False
         self.state = state
         self.journal.set("state", state)
@@ -710,6 +786,8 @@ class Engine:
             return False
 
     def start(self):
+        if self.journal.get("test_entry_reserved", False) or self.journal.get("test_only_cycle", False):
+            raise RuntimeError("Start blocked: test-only cycle reserved in this journal")
         if self.journal.get("emergency_latched", False):
             raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
         if self.state != "FLAT":
@@ -723,6 +801,8 @@ class Engine:
         if self.state != "FLAT" or self.pending_id or not self.exchange_verified and self.cfg.mode == "DEMO_TRADING":
             raise RuntimeError("Start blocked: FLAT state or exchange verification changed during reconciliation")
         self.new_entries = True
+        self.operator_armed = True
+        self.journal.set("operator_armed", True)
         self.journal.event("control", command="start")
 
     def update_config(self, new_settings: Settings):
@@ -737,6 +817,8 @@ class Engine:
 
     def stop_new_entries(self):
         self.new_entries = False
+        self.operator_armed = False
+        self.journal.set("operator_armed", False)
         self.journal.event("control", command="stop_new_entries")
 
     def _risk_ok(self, price: Decimal):
@@ -751,7 +833,6 @@ class Engine:
         return True
 
     def invalidate_market(self, reason: str, *, force_halt=False):
-        self.new_entries = False
         self.needs_fresh_anchor = True
         self.last_market_ms = 0
         self.last_market_mono = 0.0
@@ -814,17 +895,27 @@ class Engine:
                 self.shadow_pending = ("EXIT", received_ms + 1000)
                 self.transition("EXIT_PENDING", "shadow exit waits for quote")
             return
-        if not self.new_entries or not self._risk_ok(price):
+        if self.entry_blocking_reasons():
             return
-        self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
+        self.submit_entry(signal, price, event_ms, received_ms=processed_ms)
+
+    def submit_entry(self, signal: str, price: Decimal, event_ms: int, *, origin="strategy", received_ms=None) -> bool:
+        """Shared strategy/test execution path; every gate is checked at submission."""
+        if signal not in {"LONG", "SHORT"} or self.entry_blocking_reasons(for_test=origin == "test_only") or not self._risk_ok(price):
+            return False
+        if origin == "strategy":
+            self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
         if self.cfg.mode == "LIVE_SHADOW":
-            self.shadow_pending = (signal, received_ms + 1000)
+            self.shadow_pending = (signal, (received_ms if received_ms is not None else now_ms()) + 1000)
             self.transition("ENTRY_PENDING", "shadow entry waits for quote")
-            return
+            return True
         qty = floor_step(self.cfg.max_notional / price, self.rules["step"])
-        if qty < self.rules["min_qty"] or qty * price < self.rules["min_notional"]:
+        if qty < self.rules["min_qty"] or qty * price < self.rules["min_notional"] or qty * price > self.cfg.max_notional:
             self.transition("HALTED", "Demo symbol filters prevent minimum order")
-            return
+            return False
+        if origin == "test_only":
+            self.journal.set("test_only_cycle", True)
+            self.journal.event("test_only_entry", side=signal, quantity=qty, price_reference=price)
         cid = self.journal.intent("entry")
         self.set_pending(cid, "entry")
         self.transition("ENTRY_PENDING", "entry submitted")
@@ -832,13 +923,35 @@ class Engine:
         try:
             side = "BUY" if signal == "LONG" else "SELL"
             self.journal.event("order_request", client_id=cid, action="entry", side=side, quantity=qty,
-                               signal_event_ms=event_ms, request_ms=now_ms())
+                               signal_event_ms=event_ms, request_ms=now_ms(), origin=origin)
             response = self.client.market_order(self.cfg.symbol, side, qty, cid)
             self.journal.event("order_ack", client_id=cid, response=response)
             self.reconcile_pending()
         except Exception as exc:
             self.halt(f"entry outcome unresolved: {type(exc).__name__}")
             self.journal.event("error", error_kind="entry", client_id=cid, error=str(exc))
+        return True
+
+    def test_entry(self, side: str):
+        if self.cfg.mode != "DEMO_TRADING":
+            raise RuntimeError("Test entry is restricted to Binance Demo")
+        if side not in {"LONG", "SHORT"}:
+            raise ValueError("Test entry side must be LONG or SHORT")
+        if self.cfg.max_notional > Decimal("6") or self.cfg.max_orders > 2:
+            raise RuntimeError("Test entry requires <=6 USDT notional and <=2 order cap")
+        if self.orders or self.journal.intents() or self.journal.get("test_only_cycle", False):
+            raise RuntimeError("Test journal already contains an entry/order; no second cycle")
+        if self.entry_blocking_reasons(for_test=True):
+            raise RuntimeError("Test entry blocked: " + ",".join(self.entry_blocking_reasons(for_test=True)))
+        if not self.reconcile():
+            raise RuntimeError("Test entry requires verified flat exchange")
+        try:
+            if not self.submit_entry(side, self.last_price, self.last_market_event_ms, origin="test_only"):
+                raise RuntimeError("Test entry rejected by quantity or risk gate")
+        finally:
+            self.stop_new_entries()
+        if self.state not in {"LONG", "SHORT"} or not self.stop_id or not self.exchange_verified:
+            raise RuntimeError("Test entry outcome requires supervised reconciliation")
 
     def on_quote(self, bid: Decimal, ask: Decimal, event_ms: int, received_ms: int | None = None):
         received_ms = received_ms or now_ms()
@@ -884,6 +997,7 @@ class Engine:
             order = self.client.order(self.cfg.symbol, cid)
             self.journal.event("order_query", client_id=cid, order=order)
             status = order["status"]
+            self.pending_order_status = status
             cumulative = Decimal(str(order.get("executedQty", "0")))
             if status not in TERMINAL and (cumulative > 0 or force_cancel):
                 self.halt(f"partial {kind}: cancelling remainder")
@@ -961,6 +1075,7 @@ class Engine:
             response = self.client.stop_order(self.cfg.symbol, side, trigger, cid)
             self.journal.event("stop_ack", client_id=cid, response=response)
             confirmed = self.client.algo_order(cid)
+            self.protective_stop_status = confirmed.get("algoStatus")
             if (confirmed.get("algoStatus") not in {"NEW", "WORKING"} or
                     confirmed.get("side") != side or confirmed.get("closePosition") is not True or
                     Decimal(str(confirmed.get("triggerPrice", "0"))) != trigger):
@@ -983,6 +1098,7 @@ class Engine:
                 raise RuntimeError("protective stop still active after cancel")
             self.journal.intent_status(cid, "CANCELED")
             self.set_stop()
+            self.protective_stop_status = "CANCELED"
             return True
         except Exception as exc:
             self.halt("stop cancellation uncertain")
@@ -1030,10 +1146,35 @@ class Engine:
     def status(self):
         return {"mode": self.cfg.mode, "symbol": self.cfg.symbol, "state": self.state,
                 "emergency_latched": self.journal.get("emergency_latched", False),
-                "new_entries": self.new_entries, "position_qty": str(self.position_qty),
+                "new_entries": self.new_entries, "operator_armed": self.operator_armed,
+                "entry_eligible": not self.entry_blocking_reasons(),
+                "entry_blocking_reasons": self.entry_blocking_reasons(),
+                "needs_fresh_anchor": self.needs_fresh_anchor,
+                "last_valid_market_wall_ms": self.last_market_ms or None,
+                "last_valid_market_age_ms": (round((time.monotonic() - self.last_market_mono) * 1000)
+                                             if self.last_market_mono else None),
+                "position_qty": str(self.position_qty),
                 "position_side": self.position_side, "exchange_verified": self.exchange_verified,
-                "pending_id": self.pending_id, "protective_stop_id": self.stop_id,
+                "pending_id": self.pending_id, "pending_order_status": self.pending_order_status,
+                "protective_stop_id": self.stop_id, "protective_stop_status": self.protective_stop_status,
+                "last_transition": self.journal.last_event("transition"),
+                "last_reconciliation_failure": self.journal.last_event("reconcile_failure"),
                 "orders": self.orders, "fees": str(self.fees), "realized": str(self.realized)}
+
+    def entry_blocking_reasons(self, *, for_test=False):
+        reasons = []
+        if self.journal.get("test_entry_reserved", False) and not for_test: reasons.append("test_only_entry_reserved")
+        if not self.operator_armed: reasons.append("operator_disarmed")
+        if self.state != "FLAT": reasons.append("state_not_flat")
+        if self.needs_fresh_anchor or self.strategy.flat_anchor is None: reasons.append("fresh_anchor_missing")
+        if not self.last_market_mono or (time.monotonic() - self.last_market_mono) * 1000 > self.cfg.stale_ms:
+            reasons.append("market_price_not_fresh")
+        if self.cfg.mode == "DEMO_TRADING" and not self.exchange_verified: reasons.append("exchange_not_verified")
+        if self.journal.get("emergency_latched", False): reasons.append("emergency_latched")
+        if self.position_qty or self.pending_id or self.stop_id: reasons.append("exposure_or_pending_order")
+        if self.orders >= self.cfg.max_orders: reasons.append("order_limit_reached")
+        if self.fees >= self.cfg.max_fee_budget: reasons.append("fee_budget_reached")
+        return reasons
 
     def reconcile(self):
         if self.cfg.mode != "DEMO_TRADING":
@@ -1058,6 +1199,7 @@ class Engine:
                 raise RuntimeError("orphan algo order")
             if self.stop_id:
                 stop = next((o for o in algos if o["clientAlgoId"] == self.stop_id), None)
+                self.protective_stop_status = stop.get("algoStatus") if stop else "MISSING"
                 if not stop:
                     raise RuntimeError("stale or missing protective stop")
                 expected_side = "SELL" if signed > 0 else "BUY"
@@ -1067,6 +1209,7 @@ class Engine:
                 raise RuntimeError("position without protective stop")
             if self.pending_id and self.pending_id not in regular_ids:
                 order = self.client.order(self.cfg.symbol, self.pending_id)
+                self.pending_order_status = order.get("status")
                 if order["status"] not in TERMINAL:
                     raise RuntimeError("pending order absent from openOrders but not terminal")
             unresolved = {cid for cid, _ in self.journal.unresolved()}
@@ -1074,17 +1217,23 @@ class Engine:
                 raise RuntimeError("orphan SQLite intent")
             if signed and (self.strategy.side != self.position_side or self.strategy.entry is None):
                 raise RuntimeError("strategy state differs from exchange position")
+            if self.pending_id:
+                matching = next((o for o in regular if o.get("clientOrderId") == self.pending_id), None)
+                if matching: self.pending_order_status = matching.get("status")
             self.exchange_verified = True
             return True
         except Exception as exc:
             self.halt(f"reconciliation failed: {exc}")
             self.journal.event("error", error_kind="reconcile", error=str(exc))
+            self.journal.event("reconcile_failure", reason=str(exc))
             return False
         finally:
             self.journal.event("reconcile_timing", duration_ms=round((time.monotonic() - started) * 1000),
                                verified=self.exchange_verified)
 
     def resume(self):
+        if self.journal.get("test_entry_reserved", False) or self.journal.get("test_only_cycle", False):
+            raise RuntimeError("Test-only cycle reserved; no resume in this journal")
         if self.journal.get("emergency_latched", False):
             raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
         if not self.reconcile() or self.pending_id:
@@ -1098,6 +1247,8 @@ class Engine:
         self.save_strategy()
         self.transition("FLAT", "manual flat resume after reconciliation")
         self.new_entries = False
+        self.operator_armed = False
+        self.journal.set("operator_armed", False)
 
     def reset_emergency(self):
         if not self.journal.get("emergency_latched", False):
@@ -1113,6 +1264,9 @@ class Engine:
 async def run_stream(engine: Engine, engine_config_path: str):
     import websockets
     engine.journal.recover_commands()
+    runner_id = uuid4().hex
+    publish_runtime(engine, runner_id)
+    last_runtime_publish = time.monotonic()
     symbol = engine.cfg.symbol.lower()
     market_base = DEMO_WS if engine.cfg.mode == "DEMO_TRADING" else LIVE_PUBLIC_WS
     backoff = 1
@@ -1228,6 +1382,9 @@ async def run_stream(engine: Engine, engine_config_path: str):
                             if processing_ms > 250:
                                 engine.journal.event("slow_event_processing", source=source,
                                                      duration_ms=processing_ms, queue_size=inbox.qsize())
+                        if time.monotonic() - last_runtime_publish >= 1:
+                            publish_runtime(engine, runner_id)
+                            last_runtime_publish = time.monotonic()
                 finally:
                     task.cancel()
                     market_task.cancel()
@@ -1235,6 +1392,7 @@ async def run_stream(engine: Engine, engine_config_path: str):
         except asyncio.CancelledError:
             await asyncio.to_thread(engine.halt, "graceful shutdown; protective stop retained")
             engine.journal.flush_telemetry()
+            publish_runtime(engine, runner_id, stopped=True)
             raise
         except Exception as exc:
             await asyncio.to_thread(engine.halt, "stream disconnected; protective stop retained")
@@ -1243,6 +1401,9 @@ async def run_stream(engine: Engine, engine_config_path: str):
             deadline = time.monotonic() + backoff
             while time.monotonic() < deadline:
                 await process_control(engine, engine_config_path)
+                if time.monotonic() - last_runtime_publish >= 1:
+                    publish_runtime(engine, runner_id)
+                    last_runtime_publish = time.monotonic()
                 await asyncio.sleep(0.25)
             backoff = min(backoff * 2, 30)
 
@@ -1269,6 +1430,8 @@ async def process_control(engine: Engine, config_path: str):
             if engine.position_qty or engine.pending_id:
                 raise RuntimeError("Emergency HALTED; exposure or pending order remains, use Demo UI")
         elif control == "reset_emergency": await asyncio.to_thread(engine.reset_emergency)
+        elif control in {"test_entry_long", "test_entry_short"}:
+            await asyncio.to_thread(engine.test_entry, "LONG" if control.endswith("long") else "SHORT")
         elif control == "update_config": await asyncio.to_thread(engine.update_config, Settings.load(config_path))
         else: raise ValueError("Unknown control command")
         engine.journal.finish_command(command_id)
@@ -1284,7 +1447,14 @@ def main():
     parser.add_argument("command", choices=["run", "status", "positions", "performance", "verify-demo", "start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "reset-emergency", "update-config"])
     args = parser.parse_args()
     cfg = Settings.load(args.config)
-    journal = Journal(cfg.db_path)
+    if args.command in {"status", "performance", "positions"}:
+        if not Path(cfg.db_path).exists():
+            raise SystemExit("Journal does not exist; runner status is unverified")
+        journal = Journal.open_read_only(cfg.db_path)
+    elif args.command == "verify-demo":
+        journal = None
+    else:
+        journal = Journal(cfg.db_path)
     if args.command == "reset-emergency" and not args.confirm_emergency_reset:
         raise ValueError("reset-emergency requires --confirm-emergency-reset after checking Demo UI")
     if args.command in {"start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "reset-emergency", "update-config"}:
@@ -1292,24 +1462,21 @@ def main():
         print(f"Command {cid} queued; inspect status and journal for confirmed outcome.")
         return
     if args.command == "status":
-        print(json.dumps({"mode": cfg.mode, "symbol": cfg.symbol, "state": journal.get("state", "HALTED"),
-                          "emergency_latched": journal.get("emergency_latched", False),
-                          "last_market_issue": journal.get("last_market_issue"),
-                          "orders": journal.get("orders", 0), "fees": journal.get("fees", "0"),
-                          "realized": journal.get("realized", "0"),
-                          "position_qty": journal.get("position_qty", "0"),
-                          "unresolved_intents": journal.unresolved(),
-                          "commands": journal.command_status()}, indent=2))
+        print(json.dumps(runtime_status(journal, cfg), indent=2))
         return
     if args.command == "performance":
-        print(json.dumps({"mode": cfg.mode, "orders": journal.get("orders", 0),
-                          "fee_usdt": journal.get("fees", "0"),
-                          "realized_after_fee_usdt": journal.get("realized", "0"),
+        test_only = journal.get("test_only_cycle", False)
+        print(json.dumps({"mode": cfg.mode, "test_only_cycle": test_only,
+                          "strategy_orders": 0 if test_only else journal.get("orders", 0),
+                          "strategy_fee_usdt": "0" if test_only else journal.get("fees", "0"),
+                          "strategy_realized_after_fee_usdt": "0" if test_only else journal.get("realized", "0"),
+                          "test_cycle_orders": journal.get("orders", 0) if test_only else 0,
+                          "test_cycle_realized_after_fee_usdt": journal.get("realized", "0") if test_only else "0",
                           "shadow_price_unit_pnl": journal.get("shadow_pnl", "0")}, indent=2))
         return
     if args.command == "positions":
         if cfg.mode == "LIVE_SHADOW":
-            print(json.dumps({"state": journal.get("state", "HALTED"), "exchange_positions": "unavailable in shadow"}, indent=2))
+            print(json.dumps({"state": journal.get("state", "HALTED") if journal else "HALTED", "exchange_positions": "unavailable in shadow"}, indent=2))
         else:
             client = DemoClient(os.environ.get("BINANCE_DEMO_API_KEY", ""), os.environ.get("BINANCE_DEMO_API_SECRET", ""))
             client.sync_time()
