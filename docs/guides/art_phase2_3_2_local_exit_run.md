@@ -76,6 +76,15 @@ Use this only with a fresh, reviewed Demo journal and a runner already reconcile
 
 The confirmed command atomically reserves one test Entry and blocks natural ART entries and later `start/resume` in that journal. The runner rechecks fresh price, FLAT, reconciliation, Demo account mode, live exchangeInfo filters, risk and balance before the order. It uses the engine's normal order intent, fill, stop and reconciliation path. Quantity is floored against both LOT_SIZE and MARKET_LOT_SIZE, with a 1% reference-price sizing buffer and a 6 USDT reference-notional limit. **A MARKET fill can slip above 6 USDT; this is not an absolute exchange-enforced cap.** If current minimum quantity/notional cannot fit, no order is sent. Inspect command `DONE`, exchange position and active protective stop before sending one `close-position`. If the protective stop triggers first or the outcome is uncertain, do not send another Exit. Stop and audit. After a rejected/uncertain attempt or restart, do not rearm this journal or retry the test command; use supervised recovery and preserve the evidence.
 
+To withdraw authorization before MARKET dispatch, queue `stop-new-entries` and inspect both command statuses:
+
+```powershell
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig stop-new-entries
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig status
+```
+
+The SQLite transaction immediately marks any PENDING or pre-dispatch PROCESSING test Entry `REJECTED`, persists a cancellation latch and prevents another test Entry in that journal. Confirm `stop-new-entries=DONE`, test Entry `REJECTED`, no `test_entry_dispatch_gate`/`order_request` and no exchange exposure before calling it cancelled. The runner also checks the latch at its final dispatch gate. If the dispatch gate already committed, `stop-new-entries` is **not** proof of cancellation: the command reports an error, the runner reconciles and HALTs for supervised recovery. An unknown MARKET outcome requires exchange order/position review; do not retry Entry or cancel a protective stop while exposure may remain. Emergency Stop has higher priority and its latch persists across restart.
+
 ## Failure path
 
 On partial fill, timeout, stop/local-exit race, reconciliation mismatch, missing fill event or orphan order, stop new entries and keep operator supervision. If the bot cannot reconcile, inspect signed position and both regular/Algo order lists in Demo UI. Keep a protective stop while exposure exists. Close any remaining exposure with the Demo UI's reduce-only/close-position control only under operator direction, then verify flat and handle orphan orders. Do not cancel protection before confirming flat. Preserve the journal and report the exact command IDs/statuses with credentials and account identifiers redacted. Do not begin a second cycle.

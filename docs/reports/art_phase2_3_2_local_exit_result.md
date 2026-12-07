@@ -79,3 +79,11 @@ At execution, the runner independently checks the reservation, strategy DISARMED
 Offline regression tests use FakeClient and cover DISARMED Entry, reservation/start race, duplicate command, stale price, restart, rejected order, missing MARKET_LOT_SIZE, protective stop and reduce-only exit. No authenticated Demo order was sent, and the previous supervised journal remains untouched. The real Entry → Local Reduce-only Exit → Stop Cancellation → FLAT branch is still **NOT RUN**; Phase 2.4 remains **NO-GO** pending separately authorized supervised execution and exchange audit.
 
 Full offline `pytest -q --basetemp=.tmp\pytest-test-harness-full`: **146 passed in 29.35 s**. The test-only CLI dry-run and confirmed reservation were exercised against a temporary FakeClient journal; the confirmed CLI path queued a command but sent no order. No Demo/Live request, `start` or `resume` was run in the user journal.
+
+## 07/12/2026 — Test-only stop cancellation safety fix
+
+Review of `b3f37ad` found that `stop-new-entries` outranked but did not invalidate a pending test-only Entry. The queue now commits a durable test cancellation latch and marks pending or pre-dispatch processing test commands `REJECTED` in the same SQLite transaction as `stop-new-entries`. A second gate immediately before the MARKET call verifies the test command is still processing and neither Stop nor Emergency has cancelled it. If cancellation wins, no MARKET call occurs; the unsent intent is marked CANCELED and the runner HALTs. Emergency Stop retains highest priority and its persistent latch.
+
+If dispatch wins first, a later Stop records `test_stop_after_dispatch`. The runner does not claim the order was cancelled, reconciles available exchange evidence and HALTs for supervised recovery; a timeout leaves the pending intent unresolved for audit. Tests cover pending cancellation, the processing/dispatch race, known fill after dispatch, unknown order outcome, restart and Emergency priority. No Demo/Live order was sent and the prior journal was not modified. Phase 2.3.2 execution remains unverified and Phase 2.4 remains NO-GO.
+
+Full offline `pytest -q --basetemp=.tmp\pytest-stop-full`: **151 passed in 27.03 s**.

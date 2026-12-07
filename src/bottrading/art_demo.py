@@ -29,6 +29,10 @@ class UncertainOrder(RuntimeError):
     pass
 
 
+class TestEntryCancelled(RuntimeError):
+    pass
+
+
 @dataclass(frozen=True)
 class Settings:
     mode: str
@@ -141,15 +145,25 @@ class Journal:
                 raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
             if command in {"start", "resume"} and (self.get("test_entry_reserved", False) or self.get("test_only_cycle", False)):
                 raise RuntimeError("Test-only cycle reserved; no further start/resume in this journal")
-            if command.startswith("test_entry_") and self.db.execute("SELECT 1 FROM commands WHERE command IN ('test_entry_long','test_entry_short') LIMIT 1").fetchone():
-                raise RuntimeError("One test-only entry command per journal")
             if command.startswith("test_entry_"):
+                if self.get("test_entry_cancelled", False):
+                    raise RuntimeError("Test-only Entry was cancelled in this journal")
+                if self.db.execute("SELECT 1 FROM commands WHERE command IN ('test_entry_long','test_entry_short') LIMIT 1").fetchone():
+                    raise RuntimeError("One test-only entry command per journal")
                 if self.get("operator_armed", False) or self.get("test_only_cycle", False):
                     raise RuntimeError("Strategy must be DISARMED for test-only reservation")
                 if self.get("state") != "FLAT" or self.get("orders", 0) or self.get("pending_id") or self.get("stop_id") or self.db.execute("SELECT 1 FROM intents LIMIT 1").fetchone():
                     raise RuntimeError("Test-only reservation requires a clean FLAT journal")
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_reserved", "true"))
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_phase", '"RESERVED"'))
                 self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by test-only entry reservation' WHERE command IN ('start','resume') AND status='PENDING'", (now_ms(),))
+            if command in {"stop_new_entries", "emergency_stop"}:
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_cancelled", "true"))
+                if self.get("test_entry_phase") == "DISPATCHING":
+                    self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_stop_after_dispatch", "true"))
+                else:
+                    self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_phase", '"CANCELLED"'))
+                    self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='cancelled before MARKET dispatch by stop/emergency' WHERE command IN ('test_entry_long','test_entry_short') AND status IN ('PENDING','PROCESSING')", (now_ms(),))
             if command == "emergency_stop":
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("emergency_latched", "true"))
                 self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by emergency stop' WHERE command IN ('start','resume','reset_emergency','test_entry_long','test_entry_short') AND status='PENDING'", (now_ms(),))
@@ -171,6 +185,24 @@ class Journal:
             if self.get("test_entry_reserved", False) or self.get("test_only_cycle", False) or self.get("emergency_latched", False):
                 raise RuntimeError("Strategy arming blocked by test-only reservation or Emergency Stop")
             self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("operator_armed", "true"))
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def begin_test_order_submission(self, cid: str):
+        """Last atomic cancellation gate before the MARKET call; never retries after it."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            active = self.db.execute("SELECT 1 FROM commands WHERE command IN ('test_entry_long','test_entry_short') AND status='PROCESSING' LIMIT 1").fetchone()
+            if (not active or not self.get("test_entry_reserved", False) or
+                    self.get("test_entry_cancelled", False) or self.get("emergency_latched", False)):
+                raise TestEntryCancelled("Test-only Entry cancelled before MARKET dispatch")
+            if self.get("pending_id") != cid:
+                raise RuntimeError("Test-only pending intent changed before dispatch")
+            self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_phase", '"DISPATCHING"'))
+            self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
+                            (now_ms(), "test_entry_dispatch_gate", json.dumps({"client_id": cid})))
             self.db.commit()
         except Exception:
             self.db.rollback()
@@ -211,8 +243,10 @@ class Journal:
         status = "REJECTED" if error else "DONE"
         self.db.execute("UPDATE commands SET status=?,finished_ms=?,error=? WHERE id=? AND status='PROCESSING'",
                         (status, now_ms(), str(error) if error else None, cid))
+        changed = self.db.execute("SELECT changes()").fetchone()[0]
         self.db.commit()
-        self.event("control_result", command_id=cid, status=status, error=str(error) if error else None)
+        if changed:
+            self.event("control_result", command_id=cid, status=status, error=str(error) if error else None)
 
     def command_status(self, limit=20):
         return self.db.execute("SELECT id,command,status,created_ms,started_ms,finished_ms,error FROM commands ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
@@ -967,11 +1001,20 @@ class Engine:
         self.orders += 1; self.journal.set("orders", self.orders)
         try:
             side = "BUY" if signal == "LONG" else "SELL"
+            if origin == "test_only":
+                self.journal.begin_test_order_submission(cid)
             self.journal.event("order_request", client_id=cid, action="entry", side=side, quantity=qty,
                                signal_event_ms=event_ms, request_ms=now_ms(), origin=origin)
             response = self.client.market_order(self.cfg.symbol, side, qty, cid)
             self.journal.event("order_ack", client_id=cid, response=response)
             self.reconcile_pending()
+        except TestEntryCancelled as exc:
+            self.journal.intent_status(cid, "CANCELED")
+            self.set_pending()
+            self.orders -= 1; self.journal.set("orders", self.orders)
+            self.halt("Test-only Entry cancelled before MARKET dispatch")
+            self.journal.event("test_entry_cancelled", client_id=cid, reason=str(exc))
+            return False
         except Exception as exc:
             self.halt(f"entry outcome unresolved: {type(exc).__name__}")
             self.journal.event("error", error_kind="entry", client_id=cid, error=str(exc))
@@ -1004,6 +1047,10 @@ class Engine:
                 raise RuntimeError("Test entry rejected by quantity or risk gate")
         finally:
             self.stop_new_entries()
+        if self.journal.get("test_stop_after_dispatch", False):
+            self.reconcile()
+            self.halt("Test-only stop arrived after MARKET dispatch began; supervised recovery")
+            raise RuntimeError("Test-only MARKET outcome requires supervised recovery; stop was not a cancellation")
         if self.state not in {"LONG", "SHORT"} or not self.stop_id or not self.exchange_verified:
             raise RuntimeError("Test entry outcome requires supervised reconciliation")
 
@@ -1220,6 +1267,7 @@ class Engine:
         if self.journal.get("test_entry_reserved", False) and not for_test: reasons.append("test_only_entry_reserved")
         if for_test:
             if not self.journal.get("test_entry_reserved", False): reasons.append("test_only_reservation_missing")
+            if self.journal.get("test_entry_cancelled", False): reasons.append("test_only_cancelled")
             if self.operator_armed or self.new_entries: reasons.append("strategy_armed")
         elif not self.operator_armed: reasons.append("operator_disarmed")
         if self.state != "FLAT": reasons.append("state_not_flat")
@@ -1477,7 +1525,12 @@ async def process_control(engine: Engine, config_path: str):
         elif control == "reconcile":
             if not await asyncio.to_thread(engine.reconcile):
                 raise RuntimeError("Exchange reconciliation failed; bot remains HALTED")
-        elif control == "stop_new_entries": await asyncio.to_thread(engine.stop_new_entries)
+        elif control == "stop_new_entries":
+            await asyncio.to_thread(engine.stop_new_entries)
+            if engine.journal.get("test_stop_after_dispatch", False):
+                await asyncio.to_thread(engine.reconcile)
+                await asyncio.to_thread(engine.halt, "Test-only stop after MARKET dispatch; supervised recovery")
+                raise RuntimeError("Test-only MARKET may have been sent; stop did not cancel it")
         elif control == "close_position":
             await asyncio.to_thread(engine.close_position, manual=True)
             if engine.position_qty:

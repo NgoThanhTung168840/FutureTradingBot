@@ -501,6 +501,7 @@ class ArtDemoTest(unittest.TestCase):
         e.on_market(D("50"), 1000, 1000)
         self.assertFalse(e.operator_armed)
         e.journal.enqueue_command("test_entry_long")
+        e.journal.claim_command()
         e.test_entry("LONG")
         self.assertEqual(e.state, "LONG")
         self.assertEqual(e.position_qty, D("0.1"))
@@ -588,6 +589,7 @@ class ArtDemoTest(unittest.TestCase):
         e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
         e.on_market(D("50"), 1000, 1000)
         e.journal.enqueue_command("test_entry_long")
+        e.journal.claim_command()
         def rejected(*args, **kwargs):
             raise ValueError("exchange rejected market order")
         e.client.market_order = rejected
@@ -605,6 +607,7 @@ class ArtDemoTest(unittest.TestCase):
         e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
         e.on_market(D("50"), 1000, 1000)
         e.journal.enqueue_command("test_entry_long")
+        e.journal.claim_command()
         original = e.client.exchange_info
         def missing_market_filter():
             info = original()
@@ -640,6 +643,104 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(e.journal.command_status()[0][1:3], ("test_entry_long", "PENDING"))
         self.assertTrue(e.journal.get("test_entry_reserved"))
         self.assertEqual(e.client.sent, [])
+
+    def test_stop_cancels_pending_test_entry_before_confirmed_done(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000)
+        entry_id = e.journal.enqueue_command("test_entry_long")
+        stop_id = e.journal.enqueue_command("stop_new_entries")
+        rows = {row[0]: row for row in e.journal.command_status()}
+        self.assertEqual(rows[entry_id][2], "REJECTED")
+        self.assertTrue(e.journal.get("test_entry_cancelled"))
+        asyncio.run(process_control(e, "unused.json"))
+        self.assertEqual({row[0]: row[2] for row in e.journal.command_status()}[stop_id], "DONE")
+        self.assertEqual(e.client.sent, [])
+        self.assertIsNone(e.journal.claim_command())
+        with self.assertRaisesRegex(RuntimeError, "cancelled"):
+            e.journal.enqueue_command("test_entry_short")
+
+    def test_stop_race_before_dispatch_cancels_without_market_call(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000)
+        e.journal.enqueue_command("test_entry_long")
+        e.journal.claim_command()
+        begin = e.journal.begin_test_order_submission
+        def stop_then_begin(cid):
+            e.journal.enqueue_command("stop_new_entries")
+            return begin(cid)
+        e.journal.begin_test_order_submission = stop_then_begin
+        with self.assertRaisesRegex(RuntimeError, "quantity or risk gate"):
+            e.test_entry("LONG")
+        self.assertEqual(e.client.sent, [])
+        self.assertEqual(e.orders, 0)
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM events WHERE kind='order_request'").fetchone()[0], 0)
+        self.assertEqual(e.journal.intents()[0][2], "CANCELED")
+
+    def test_stop_after_dispatch_requires_supervised_recovery(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000)
+        e.journal.enqueue_command("test_entry_long")
+        e.journal.claim_command()
+        market = e.client.market_order
+        def stop_during_market(*args, **kwargs):
+            e.journal.enqueue_command("stop_new_entries")
+            return market(*args, **kwargs)
+        e.client.market_order = stop_during_market
+        with self.assertRaisesRegex(RuntimeError, "supervised recovery"):
+            e.test_entry("LONG")
+        self.assertEqual(len(e.client.sent), 1)
+        self.assertEqual(e.state, "HALTED")
+        self.assertIsNotNone(e.stop_id)
+        self.assertTrue(e.journal.get("test_stop_after_dispatch"))
+        asyncio.run(process_control(e, "unused.json"))
+        self.assertEqual(e.journal.command_status()[0][2], "REJECTED")
+        self.assertEqual(len(e.client.sent), 1)
+
+    def test_stop_during_unknown_market_outcome_keeps_intent_for_audit(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000)
+        e.journal.enqueue_command("test_entry_long")
+        e.journal.claim_command()
+        e.client.fail_entry = True
+        market = e.client.market_order
+        def stop_then_timeout(*args, **kwargs):
+            e.journal.enqueue_command("stop_new_entries")
+            return market(*args, **kwargs)
+        e.client.market_order = stop_then_timeout
+        with self.assertRaisesRegex(RuntimeError, "supervised recovery"):
+            e.test_entry("LONG")
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(len(e.client.sent), 1)
+        self.assertIsNotNone(e.pending_id)
+        self.assertEqual(e.journal.unresolved()[0][0], e.pending_id)
+        self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM events WHERE kind='order_request'").fetchone()[0], 1)
+        self.assertTrue(e.journal.get("test_stop_after_dispatch"))
+        asyncio.run(process_control(e, "unused.json"))
+        self.assertEqual(e.journal.command_status()[0][2], "REJECTED")
+        self.assertEqual(len(e.client.sent), 1)
+
+    def test_cancelled_test_entry_stays_cancelled_after_restart_and_emergency(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000)
+        e.journal.enqueue_command("test_entry_long")
+        e.journal.enqueue_command("stop_new_entries")
+        emergency_id = e.journal.enqueue_command("emergency_stop")
+        self.assertEqual(e.journal.claim_command(), (emergency_id, "emergency_stop"))
+        self.assertTrue(e.journal.get("emergency_latched"))
+        e.journal.recover_commands()
+        restarted = Engine(e.cfg, self.journal(), FakeClient())
+        restarted.initialize()
+        self.assertTrue(restarted.journal.get("test_entry_cancelled"))
+        self.assertTrue(restarted.journal.get("emergency_latched"))
+        statuses = {row[1]: row[2] for row in restarted.journal.command_status()}
+        self.assertEqual(statuses["test_entry_long"], "REJECTED")
+        self.assertEqual(restarted.client.sent, [])
 
     def test_runtime_status_requires_fresh_heartbeat_and_process_evidence(self):
         e = self.engine()
