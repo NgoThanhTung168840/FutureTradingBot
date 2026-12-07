@@ -9,6 +9,7 @@ from decimal import Decimal, ROUND_DOWN, ROUND_UP
 import hashlib
 import hmac
 import math
+import statistics
 import json
 import os
 from pathlib import Path
@@ -87,10 +88,13 @@ class Journal:
         self._telemetry = {}
         self._telemetry_count = 0
         self._telemetry_last_flush = time.monotonic()
+        self._write_durations = []
 
     def event(self, kind: str, **payload):
+        started = time.perf_counter()
         self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)", (now_ms(), kind, json.dumps(payload, default=str, sort_keys=True)))
         self.db.commit()
+        self._write_durations.append((kind, (time.perf_counter() - started) * 1000))
 
     def telemetry(self, source: str, event_ms: int, *, price=None, bid=None, ask=None):
         """Best-effort one-second summaries; Strategy still receives every source event."""
@@ -117,6 +121,7 @@ class Journal:
     def flush_telemetry(self):
         if not self._telemetry:
             return
+        started = time.perf_counter()
         rows = [(bucket, source, row["count"], row["first"], row["last"],
                  str(row["min"]) if row["min"] is not None else None,
                  str(row["max"]) if row["max"] is not None else None,
@@ -131,6 +136,7 @@ class Journal:
             max_price=CASE WHEN max_price IS NULL OR CAST(excluded.max_price AS REAL)>CAST(max_price AS REAL) THEN excluded.max_price ELSE max_price END,
             last_price=excluded.last_price,last_bid=excluded.last_bid,last_ask=excluded.last_ask""", rows)
         self.db.commit()
+        self._write_durations.append(("telemetry_flush", (time.perf_counter() - started) * 1000))
         self._telemetry.clear()
         self._telemetry_count = 0
         self._telemetry_last_flush = time.monotonic()
@@ -228,6 +234,9 @@ class Journal:
             raise
 
     def claim_command(self):
+        # Avoid a write transaction/commit on every idle event-loop poll.
+        if not self.db.execute("SELECT 1 FROM commands WHERE status='PENDING' LIMIT 1").fetchone():
+            return None
         self.db.execute("BEGIN IMMEDIATE")
         try:
             row = self.db.execute("SELECT id,command FROM commands WHERE status='PENDING' ORDER BY priority DESC,id ASC LIMIT 1").fetchone()
@@ -256,8 +265,14 @@ class Journal:
         return {"ts_ms": row[0], **json.loads(row[1])} if row else None
 
     def set(self, key: str, value):
+        started = time.perf_counter()
         self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", (key, json.dumps(value, default=str)))
         self.db.commit()
+        self._write_durations.append(("state_set", (time.perf_counter() - started) * 1000))
+
+    def drain_write_timings(self):
+        values, self._write_durations = self._write_durations, []
+        return values
 
     def get(self, key: str, default=None):
         row = self.db.execute("SELECT value FROM state WHERE key=?", (key,)).fetchone()
@@ -516,6 +531,82 @@ def floor_step(value: Decimal, step: Decimal) -> Decimal:
 def stream_heartbeat_stale(last_heartbeat_mono: float, current_mono: float, timeout_s: float = 15) -> bool:
     """No trades alone is not a disconnected WebSocket; missing pong/traffic is."""
     return current_mono - last_heartbeat_mono > timeout_s
+
+
+class DemoQuoteBuffer:
+    """Demo bookTicker is telemetry only; never coalesce aggTrade or user events."""
+    def __init__(self):
+        self.count = 0
+        self.first_ms = self.last_ms = None
+        self.bid = self.ask = None
+
+    def add(self, raw: str):
+        msg = json.loads(raw)
+        if msg.get("e") != "bookTicker":
+            raise ValueError("Unexpected Demo quote event")
+        stamp = int(msg["E"])
+        bid, ask = Decimal(msg["b"]), Decimal(msg["a"])
+        if bid <= 0 or ask < bid:
+            raise ValueError("Invalid Demo quote")
+        if not self.count:
+            self.first_ms = stamp
+        self.count += 1
+        self.last_ms, self.bid, self.ask = stamp, bid, ask
+
+    def drain(self):
+        if not self.count:
+            return None
+        value = {"count": self.count, "first_event_ms": self.first_ms,
+                 "last_event_ms": self.last_ms, "bid": self.bid, "ask": self.ask}
+        self.__init__()
+        return value
+
+
+def latency_summary(values):
+    if not values:
+        return {"count": 0}
+    ordered = sorted(values)
+    return {"count": len(values), "median_ms": round(statistics.median(ordered), 2),
+            "p95_ms": round(ordered[math.ceil(.95 * len(ordered)) - 1], 2),
+            "p99_ms": round(ordered[math.ceil(.99 * len(ordered)) - 1], 2),
+            "max_ms": round(ordered[-1], 2)}
+
+
+class PipelineStats:
+    def __init__(self):
+        self.samples = {s: {"queue_wait": [], "processing": [], "depth": []}
+                        for s in ("market", "quote", "user")}
+
+    def record(self, source, queue_wait_ms, processing_ms, depth):
+        row = self.samples[source]
+        row["queue_wait"].append(queue_wait_ms)
+        row["processing"].append(processing_ms)
+        row["depth"].append(depth)
+
+    def drain(self):
+        result = {source: {"queue_wait_ms": latency_summary(row["queue_wait"]),
+                           "processing_ms": latency_summary(row["processing"]),
+                           "max_queue_depth": max(row["depth"], default=0)}
+                  for source, row in self.samples.items()}
+        self.__init__()
+        return result
+
+
+async def next_stream_item(user_inbox: asyncio.Queue, market_inbox: asyncio.Queue):
+    """Prioritize execution events while retaining FIFO order within each source."""
+    if not user_inbox.empty():
+        return user_inbox.get_nowait()
+    try:
+        return await asyncio.wait_for(market_inbox.get(), timeout=0.05)
+    except asyncio.TimeoutError:
+        return user_inbox.get_nowait() if not user_inbox.empty() else None
+
+
+def process_market_message(engine, msg, received_ms, dequeued_ms, queue_wait_ms, queue_size):
+    """Timestamp actual strategy processing in the worker, never WebSocket receive."""
+    engine.on_market(Decimal(msg["p"]), int(msg["E"]), received_ms,
+                     dequeued_ms=dequeued_ms, queue_wait_ms=queue_wait_ms,
+                     queue_size=queue_size, processed_ms=now_ms())
 
 
 def runner_process_alive(pid: int) -> bool:
@@ -1394,6 +1485,9 @@ async def run_stream(engine: Engine, engine_config_path: str):
             quote_url = f"{market_base}/public/ws/{symbol}@bookTicker"
             async with websockets.connect(market_url, ping_interval=20) as market, websockets.connect(quote_url, ping_interval=20) as quotes:
                 inbox = asyncio.Queue(maxsize=10000)
+                user_inbox = asyncio.Queue(maxsize=1000)
+                quote_buffer = DemoQuoteBuffer()
+                pipeline_stats = PipelineStats()
                 heartbeat = {source: time.monotonic() for source in ("market", "quote", "user")}
                 last_message = dict(heartbeat)
                 async def read_loop(ws, source):
@@ -1403,7 +1497,14 @@ async def run_stream(engine: Engine, engine_config_path: str):
                             stamp_mono = time.monotonic()
                             stamp_ms = now_ms()
                             heartbeat[source] = last_message[source] = stamp_mono
-                            inbox.put_nowait((source, raw, stamp_ms, stamp_mono))
+                            if source == "quote" and engine.cfg.mode == "DEMO_TRADING":
+                                parse_started = time.perf_counter()
+                                quote_buffer.add(raw)
+                                pipeline_stats.record("quote", 0, (time.perf_counter() - parse_started) * 1000, 0)
+                            elif source == "user":
+                                user_inbox.put_nowait((source, raw, stamp_ms, stamp_mono))
+                            else:
+                                inbox.put_nowait((source, raw, stamp_ms, stamp_mono))
                         except asyncio.TimeoutError:
                             pong = await ws.ping()
                             await asyncio.wait_for(pong, timeout=5)
@@ -1419,14 +1520,14 @@ async def run_stream(engine: Engine, engine_config_path: str):
                 last_keepalive = time.monotonic()
                 last_reconcile = time.monotonic()
                 last_health_report = time.monotonic()
+                last_quote_flush = time.monotonic()
                 backlog_reported = False
                 try:
                     while True:
                         item = None
                         dequeued_ms = None
                         dequeued_mono = None
-                        try: item = await asyncio.wait_for(inbox.get(), timeout=0.25)
-                        except asyncio.TimeoutError: pass
+                        item = await next_stream_item(user_inbox, inbox)
                         if item:
                             dequeued_ms, dequeued_mono = now_ms(), time.monotonic()
                         for source, reader in (("market", market_task), ("quote", quote_task), ("user", task)):
@@ -1435,6 +1536,18 @@ async def run_stream(engine: Engine, engine_config_path: str):
                             if reader.done():
                                 cause = reader.exception() if not reader.cancelled() else None
                                 raise RuntimeError(f"{source} WebSocket reader stopped: {type(cause).__name__ if cause else 'Cancelled'}")
+                        if item and item[0] == "user":
+                            _, raw, _, enqueued_mono = item
+                            wait_ms = max(0, round((dequeued_mono - enqueued_mono) * 1000))
+                            if wait_ms > engine.cfg.stale_ms:
+                                await asyncio.to_thread(engine.halt, "User-stream queue item delayed")
+                                engine.journal.event("queue_backlog", source="user", queue_wait_ms=wait_ms,
+                                                     queue_size=user_inbox.qsize())
+                            user_started = time.monotonic()
+                            await asyncio.to_thread(engine.on_user_event, json.loads(raw))
+                            pipeline_stats.record("user", wait_ms, round((time.monotonic() - user_started) * 1000),
+                                                  inbox.qsize() + user_inbox.qsize())
+                            item = None
                         current_mono = time.monotonic()
                         sources = ("market", "quote", "user") if user_url else ("market", "quote")
                         failed = [source for source in sources if stream_heartbeat_stale(heartbeat[source], current_mono)]
@@ -1442,18 +1555,30 @@ async def run_stream(engine: Engine, engine_config_path: str):
                             engine.journal.event("stream_health", failed=failed,
                                                  heartbeat_age_ms={s: round((current_mono - heartbeat[s]) * 1000) for s in sources},
                                                  message_age_ms={s: round((current_mono - last_message[s]) * 1000) for s in sources},
-                                                 queue_size=inbox.qsize())
+                                                 queue_size=inbox.qsize() + user_inbox.qsize())
                             raise RuntimeError("market, quote or user WebSocket heartbeat failed")
                         if current_mono - last_health_report >= 30:
                             engine.journal.event("stream_health", failed=[],
                                                  heartbeat_age_ms={s: round((current_mono - heartbeat[s]) * 1000) for s in sources},
                                                  message_age_ms={s: round((current_mono - last_message[s]) * 1000) for s in sources},
-                                                 queue_size=inbox.qsize())
+                                                 queue_size=inbox.qsize() + user_inbox.qsize())
+                            writes = engine.journal.drain_write_timings()
+                            by_kind = {}
+                            for kind, duration in writes:
+                                by_kind.setdefault(kind, []).append(duration)
+                            engine.journal.event("pipeline_stats", sources=pipeline_stats.drain(),
+                                                 sqlite_write_ms={k: latency_summary(v) for k, v in by_kind.items()},
+                                                 market_queue_depth=inbox.qsize(), user_queue_depth=user_inbox.qsize())
                             last_health_report = current_mono
+                        if engine.cfg.mode == "DEMO_TRADING" and current_mono - last_quote_flush >= 5:
+                            batch = quote_buffer.drain()
+                            if batch:
+                                await asyncio.to_thread(engine.journal.event, "quote_batch", **batch)
+                            last_quote_flush = time.monotonic()
                         await asyncio.to_thread(engine.market_inactive, now_ms())
-                        if inbox.qsize() > inbox.maxsize // 2 and not backlog_reported:
+                        if (inbox.qsize() > inbox.maxsize // 2 or user_inbox.qsize() > user_inbox.maxsize // 2) and not backlog_reported:
                             await asyncio.to_thread(engine.halt, "WebSocket queue backlog uncontrolled")
-                            engine.journal.event("queue_backlog", queue_size=inbox.qsize(), max_size=inbox.maxsize)
+                            engine.journal.event("queue_backlog", queue_size=inbox.qsize(), user_queue_size=user_inbox.qsize(), max_size=inbox.maxsize)
                             backlog_reported = True
                         elif inbox.qsize() < inbox.maxsize // 4:
                             backlog_reported = False
@@ -1476,14 +1601,15 @@ async def run_stream(engine: Engine, engine_config_path: str):
                             msg = json.loads(raw)
                             processing_started = time.monotonic()
                             if source == "market" and msg.get("e") == "aggTrade":
-                                await asyncio.to_thread(engine.on_market, Decimal(msg["p"]), int(msg["E"]), ws_received_ms,
-                                                        dequeued_ms=dequeued_ms, queue_wait_ms=queue_wait_ms,
-                                                        queue_size=inbox.qsize())
+                                await asyncio.to_thread(process_market_message, engine, msg, ws_received_ms,
+                                                        dequeued_ms, queue_wait_ms, inbox.qsize())
                             elif source == "quote" and msg.get("e") == "bookTicker":
                                 await asyncio.to_thread(engine.on_quote, Decimal(msg["b"]), Decimal(msg["a"]), int(msg["E"]))
                             elif source == "user":
                                 await asyncio.to_thread(engine.on_user_event, msg)
                             processing_ms = round((time.monotonic() - processing_started) * 1000)
+                            pipeline_stats.record(source, queue_wait_ms, processing_ms,
+                                                  inbox.qsize() + user_inbox.qsize())
                             if processing_ms > 250:
                                 engine.journal.event("slow_event_processing", source=source,
                                                      duration_ms=processing_ms, queue_size=inbox.qsize())
