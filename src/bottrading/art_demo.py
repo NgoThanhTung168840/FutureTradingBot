@@ -8,6 +8,7 @@ from dataclasses import asdict
 from decimal import Decimal, ROUND_DOWN, ROUND_UP
 import hashlib
 import hmac
+import math
 import json
 import os
 from pathlib import Path
@@ -143,6 +144,10 @@ class Journal:
             if command.startswith("test_entry_") and self.db.execute("SELECT 1 FROM commands WHERE command IN ('test_entry_long','test_entry_short') LIMIT 1").fetchone():
                 raise RuntimeError("One test-only entry command per journal")
             if command.startswith("test_entry_"):
+                if self.get("operator_armed", False) or self.get("test_only_cycle", False):
+                    raise RuntimeError("Strategy must be DISARMED for test-only reservation")
+                if self.get("state") != "FLAT" or self.get("orders", 0) or self.get("pending_id") or self.get("stop_id") or self.db.execute("SELECT 1 FROM intents LIMIT 1").fetchone():
+                    raise RuntimeError("Test-only reservation requires a clean FLAT journal")
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_reserved", "true"))
                 self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by test-only entry reservation' WHERE command IN ('start','resume') AND status='PENDING'", (now_ms(),))
             if command == "emergency_stop":
@@ -155,6 +160,18 @@ class Journal:
                             (now_ms(), "control_requested", json.dumps({"command_id": cid, "command": command})))
             self.db.commit()
             return cid
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def arm_strategy_if_allowed(self):
+        """Serialize strategy arming against a test-only reservation."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            if self.get("test_entry_reserved", False) or self.get("test_only_cycle", False) or self.get("emergency_latched", False):
+                raise RuntimeError("Strategy arming blocked by test-only reservation or Emergency Stop")
+            self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("operator_armed", "true"))
+            self.db.commit()
         except Exception:
             self.db.rollback()
             raise
@@ -409,10 +426,31 @@ def symbol_rules(info: dict, symbol: str) -> dict:
     if not item or item.get("contractType") != "PERPETUAL" or item.get("status") != "TRADING":
         raise ValueError("Symbol unavailable as Demo USDT perpetual")
     filters = {f["filterType"]: f for f in item["filters"]}
+    market = filters.get("MARKET_LOT_SIZE", {})
     return {"step": Decimal(filters["LOT_SIZE"]["stepSize"]),
             "min_qty": Decimal(filters["LOT_SIZE"]["minQty"]),
+            "max_qty": Decimal(filters["LOT_SIZE"].get("maxQty", "Infinity")),
+            "market_step": Decimal(market["stepSize"]) if market else None,
+            "market_min_qty": Decimal(market["minQty"]) if market else None,
+            "market_max_qty": Decimal(market["maxQty"]) if market else None,
             "min_notional": Decimal(str(filters.get("MIN_NOTIONAL", {}).get("notional", "0"))),
             "tick": Decimal(filters["PRICE_FILTER"]["tickSize"])}
+
+
+def test_market_quantity(rules: dict, price: Decimal, budget: Decimal) -> Decimal:
+    """Conservative reference sizing; MARKET fill notional can exceed the budget."""
+    lot_step, market_step = rules["step"], rules["market_step"]
+    if not market_step or lot_step <= 0 or market_step <= 0 or rules["min_notional"] <= 0:
+        raise ValueError("Current MARKET_LOT_SIZE and MIN_NOTIONAL filters are required")
+    scale = 10 ** max(-lot_step.as_tuple().exponent, -market_step.as_tuple().exponent, 0)
+    common_step = Decimal(math.lcm(int(lot_step * scale), int(market_step * scale))) / scale
+    reference_with_buffer = price * Decimal("1.01")
+    upper = min(budget / reference_with_buffer, rules["max_qty"], rules["market_max_qty"])
+    qty = floor_step(upper, common_step)
+    minimum = max(rules["min_qty"], rules["market_min_qty"])
+    if qty < minimum or qty * price < rules["min_notional"] or qty * reference_with_buffer > budget:
+        raise ValueError("No quantity passes current MARKET_LOT_SIZE, MIN_NOTIONAL and 6 USDT sizing checks")
+    return qty
 
 
 def demo_account_safety_gate(position_mode, symbol_config, positions, regular_orders, algo_orders, symbol):
@@ -800,9 +838,9 @@ class Engine:
             raise RuntimeError("Start blocked: exchange reconciliation failed")
         if self.state != "FLAT" or self.pending_id or not self.exchange_verified and self.cfg.mode == "DEMO_TRADING":
             raise RuntimeError("Start blocked: FLAT state or exchange verification changed during reconciliation")
+        self.journal.arm_strategy_if_allowed()
         self.new_entries = True
         self.operator_armed = True
-        self.journal.set("operator_armed", True)
         self.journal.event("control", command="start")
 
     def update_config(self, new_settings: Settings):
@@ -909,13 +947,20 @@ class Engine:
             self.shadow_pending = (signal, (received_ms if received_ms is not None else now_ms()) + 1000)
             self.transition("ENTRY_PENDING", "shadow entry waits for quote")
             return True
-        qty = floor_step(self.cfg.max_notional / price, self.rules["step"])
+        try:
+            qty = (test_market_quantity(self.rules, price, self.cfg.max_notional) if origin == "test_only"
+                   else floor_step(self.cfg.max_notional / price, self.rules["step"]))
+        except (ValueError, KeyError, ArithmeticError) as exc:
+            self.halt(f"Demo test order sizing failed: {exc}")
+            return False
         if qty < self.rules["min_qty"] or qty * price < self.rules["min_notional"] or qty * price > self.cfg.max_notional:
             self.transition("HALTED", "Demo symbol filters prevent minimum order")
             return False
         if origin == "test_only":
             self.journal.set("test_only_cycle", True)
-            self.journal.event("test_only_entry", side=signal, quantity=qty, price_reference=price)
+            self.journal.event("test_only_entry", side=signal, quantity=qty, price_reference=price,
+                               notional_reference=qty * price, sizing_buffer_percent="1",
+                               note="MARKET fill may slip beyond 6 USDT; reference sizing is not an absolute cap")
         cid = self.journal.intent("entry")
         self.set_pending(cid, "entry")
         self.transition("ENTRY_PENDING", "entry submitted")
@@ -941,10 +986,19 @@ class Engine:
             raise RuntimeError("Test entry requires <=6 USDT notional and <=2 order cap")
         if self.orders or self.journal.intents() or self.journal.get("test_only_cycle", False):
             raise RuntimeError("Test journal already contains an entry/order; no second cycle")
+        if not self.journal.get("test_entry_reserved", False) or self.operator_armed or self.new_entries:
+            raise RuntimeError("Test entry requires a reservation and DISARMED strategy")
         if self.entry_blocking_reasons(for_test=True):
             raise RuntimeError("Test entry blocked: " + ",".join(self.entry_blocking_reasons(for_test=True)))
+        self.rules = symbol_rules(self.client.exchange_info(), self.cfg.symbol)
         if not self.reconcile():
             raise RuntimeError("Test entry requires verified flat exchange")
+        safety = demo_account_safety_gate(self.client.position_mode(), self.client.symbol_config(self.cfg.symbol),
+                                          self.client.positions(), self.client.open_orders(),
+                                          self.client.open_algo_orders(), self.cfg.symbol)
+        if not safety["passed"]:
+            self.halt("Demo account safety gate failed during test-only Entry")
+            raise RuntimeError("Demo account safety gate failed: " + ",".join(safety["blocking_reasons"]))
         try:
             if not self.submit_entry(side, self.last_price, self.last_market_event_ms, origin="test_only"):
                 raise RuntimeError("Test entry rejected by quantity or risk gate")
@@ -1164,7 +1218,10 @@ class Engine:
     def entry_blocking_reasons(self, *, for_test=False):
         reasons = []
         if self.journal.get("test_entry_reserved", False) and not for_test: reasons.append("test_only_entry_reserved")
-        if not self.operator_armed: reasons.append("operator_disarmed")
+        if for_test:
+            if not self.journal.get("test_entry_reserved", False): reasons.append("test_only_reservation_missing")
+            if self.operator_armed or self.new_entries: reasons.append("strategy_armed")
+        elif not self.operator_armed: reasons.append("operator_disarmed")
         if self.state != "FLAT": reasons.append("state_not_flat")
         if self.needs_fresh_anchor or self.strategy.flat_anchor is None: reasons.append("fresh_anchor_missing")
         if not self.last_market_mono or (time.monotonic() - self.last_market_mono) * 1000 > self.cfg.stale_ms:

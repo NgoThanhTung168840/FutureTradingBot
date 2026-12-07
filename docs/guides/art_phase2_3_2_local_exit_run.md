@@ -1,6 +1,6 @@
 # ART Phase 2.3.2 — one-cycle supervised local exit (operator runbook)
 
-**Do not run `start` until the user has explicitly sent `START TEST` after the fresh preflight.** The Agent process has no Demo credentials or UI supervision. These commands are for the credentialed local PowerShell operator. Use only Binance USDⓈ-M **Demo**, virtual funds, AIAUSDT, ART V2 E=200/D=100 bps. Do not run the old `supervised_001` journal. Keep the Binance Demo UI open throughout.
+**Do not run `start` until the user has explicitly sent `START TEST` after the fresh preflight. The test-only route below never uses `start`.** The Agent process has no Demo credentials or UI supervision. These commands are for the credentialed local PowerShell operator. Use only Binance USDⓈ-M **Demo**, virtual funds, AIAUSDT, ART V2 E=200/D=100 bps. Do not run the old `supervised_001` journal. Keep the Binance Demo UI open throughout.
 
 **Current `supervised_002` journal:** the operator stopped the earlier runner; it contains no order or position but has prior start commands and market issues. Preserve it for audit. Do not treat it as an empty one-cycle test journal. Use a separately reviewed Demo config and new journal for any future test. Run credentialed read-only `verify-demo` only while the runner is stopped. A HALTED runner needs a fresh tick, explicit reconciliation/resume and separate `START TEST` authorization. Do not force state or increase `stale_ms`.
 
@@ -19,7 +19,7 @@ In Terminal B:
 .\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig verify-demo
 ```
 
-Require all tests passing; `demo_account_safety_gate.passed=true`; AIAUSDT TRADING PERPETUAL; One-way, ISOLATED 1x; `nonzero_positions=[]`, regular/Algo open order counts 0; private WS ping; and a new, unused journal path in the config. `status` requires the journal to exist and is checked after the runner starts. Check the Demo UI independently. At the current Demo price `P`, calculate `Q = floor((6/P)/step) × step`; require `Q >= min_qty`, `Q × P >= min_notional`, and `Q × P <= 6` USDT. Use **current** exchangeInfo filters from this run, not historical values. Verify sufficient virtual balance and risk limits. If the minimum notional cannot fit within 6 USDT, stop rather than increasing the cap without a new review.
+Require all tests passing; `demo_account_safety_gate.passed=true`; AIAUSDT TRADING PERPETUAL; One-way, ISOLATED 1x; `nonzero_positions=[]`, regular/Algo open order counts 0; private WS ping; and a new, unused journal path in the config. `status` requires the journal to exist and is checked after the runner starts. Check the Demo UI independently. Confirm both LOT_SIZE and MARKET_LOT_SIZE step/min/max quantity and MIN_NOTIONAL using current exchangeInfo. The runner sizes `Q` down from `6/(P × 1.01)` to a step valid under both filters and rejects it unless `Q × P >= min_notional`. This leaves a reference-price slippage buffer, not a guaranteed 6 USDT fill cap. Verify sufficient virtual balance and risk limits. If the minimum notional cannot fit within 6 USDT at the reference price, stop rather than increasing the cap without a new review.
 
 Start the process in Terminal A, with entries still disabled:
 
@@ -64,17 +64,17 @@ While the position and protective stop are still active, issue **one** local exi
 
 Require the close command `DONE`; `order_request` action `exit`, `reduce_only=true`, opposite side and exact remaining quantity; exchange exit order `FILLED`; final position zero; protective Algo cancellation confirmed; no regular or Algo open orders; SQLite `FLAT`, stop ID null, no unresolved intent. Check fill events, commission, realized PnL and command statuses. Once flat, stop Terminal A with Ctrl+C and perform the final read-only `verify-demo` again. The journal and Demo UI must agree. If any outcome is unknown, **do not retry** an order.
 
-## Optional test-only entry harness for a separately authorized future cycle
+## Test-only Entry route for a separately authorized future cycle
 
-Use this only with a fresh, reviewed Demo journal and a runner already reconciled FLAT. It does not change ART V2 parameters and its journal marks the cycle `test_only_cycle`, excluding it from strategy performance. Its default mode is a read-only dry run and prints eligibility. It never queues an order without the explicit confirmation phrase. The phrase alone does not replace separate operator authorization for virtual-money trading.
+Use this only with a fresh, reviewed Demo journal and a runner already reconciled FLAT. **Keep the strategy DISARMED; do not call `start` or `resume` before the harness.** Wait for a fresh market anchor and require `runner_alive=true`, `state=FLAT`, `operator_armed=false`, `exchange_verified=true`, no Emergency Stop, no position/order/intent and a healthy stream. The harness has its own `test_entry_ready` check; normal strategy `entry_eligible=false` because `operator_disarmed` is expected. It does not change ART V2 parameters and marks the cycle `test_only_cycle`, excluding all test-only trades, fees and PnL from the strategy performance view. Its default mode is a read-only dry run. The confirmation phrase alone does not replace separate operator authorization for virtual-money trading.
 
 ```powershell
 .\.venv\Scripts\python.exe -m bottrading.art_demo_test_harness --config <private-demo-config> --side LONG
-# Only after separate authorization and a fresh eligible status:
+# Only after separate authorization and a fresh test_entry_ready=true dry run:
 .\.venv\Scripts\python.exe -m bottrading.art_demo_test_harness --config <private-demo-config> --side LONG --confirm-demo-test-entry I_AUTHORIZE_ONE_VIRTUAL_DEMO_ENTRY
 ```
 
-The confirmed command queues at most one test Entry. It uses the engine's normal order intent, risk, filter, fill, stop and reconciliation path; it disarms further entries immediately after the attempt. Inspect command `DONE`, exchange position and active protective stop before sending one `close-position`. If the protective stop triggers first or the outcome is uncertain, do not send another Exit. Stop and audit.
+The confirmed command atomically reserves one test Entry and blocks natural ART entries and later `start/resume` in that journal. The runner rechecks fresh price, FLAT, reconciliation, Demo account mode, live exchangeInfo filters, risk and balance before the order. It uses the engine's normal order intent, fill, stop and reconciliation path. Quantity is floored against both LOT_SIZE and MARKET_LOT_SIZE, with a 1% reference-price sizing buffer and a 6 USDT reference-notional limit. **A MARKET fill can slip above 6 USDT; this is not an absolute exchange-enforced cap.** If current minimum quantity/notional cannot fit, no order is sent. Inspect command `DONE`, exchange position and active protective stop before sending one `close-position`. If the protective stop triggers first or the outcome is uncertain, do not send another Exit. Stop and audit. After a rejected/uncertain attempt or restart, do not rearm this journal or retry the test command; use supervised recovery and preserve the evidence.
 
 ## Failure path
 

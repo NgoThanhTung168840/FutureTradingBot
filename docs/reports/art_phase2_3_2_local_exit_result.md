@@ -69,3 +69,13 @@ Regression tests cover inactive→fresh, ARMED/DISARMED behavior, stale/backlog/
 Full offline `pytest -q --basetemp=.tmp\pytest-hardening-final`: **141 passed in 24.91 s**. The Windows sandbox blocked creation of asyncio's local socket pair; the full suite was therefore rerun with loopback access. No Binance credentials or network request were involved in these tests.
 
 **Phase 2.3.2 local reduce-only exit: NOT RUN. Phase 2.4: NO-GO** until a separately authorized supervised Demo cycle is completed and audited against signed exchange history. ART V2 E=200/D=100 bps and the old journal are unchanged.
+
+## 07/12/2026 — Independent Review fix to test-only authorization
+
+Review of `501db9a` found that the test harness required `entry_eligible=true`, which required `start` and temporarily armed ART. The harness now accepts only a confirmed, fresh, reconciled, **DISARMED** FLAT runner. SQLite reserves exactly one test Entry and invalidates pending `start/resume` in one transaction; strategy arming uses a competing transaction. Natural ART entries are blocked after reservation. Restart invalidates an unprocessed test command while retaining the reservation, so it cannot silently retry or arm the journal.
+
+At execution, the runner independently checks the reservation, strategy DISARMED, fresh market anchor, FLAT and exchange reconciliation, account mode, filters, risk and balance. It reloads exchangeInfo and validates both LOT_SIZE and MARKET_LOT_SIZE, MIN_NOTIONAL and quantity. A 1% reference-price buffer sizes below 6 USDT at the observed price. Actual MARKET fill notional may exceed 6 USDT through slippage; no absolute cap is claimed. A rejected/unknown order remains journaled and HALTED without automatic retry. Test-only fills, fees and PnL remain outside the ART strategy performance view.
+
+Offline regression tests use FakeClient and cover DISARMED Entry, reservation/start race, duplicate command, stale price, restart, rejected order, missing MARKET_LOT_SIZE, protective stop and reduce-only exit. No authenticated Demo order was sent, and the previous supervised journal remains untouched. The real Entry → Local Reduce-only Exit → Stop Cancellation → FLAT branch is still **NOT RUN**; Phase 2.4 remains **NO-GO** pending separately authorized supervised execution and exchange audit.
+
+Full offline `pytest -q --basetemp=.tmp\pytest-test-harness-full`: **146 passed in 29.35 s**. The test-only CLI dry-run and confirmed reservation were exercised against a temporary FakeClient journal; the confirmed CLI path queued a command but sent no order. No Demo/Live request, `start` or `resume` was run in the user journal.

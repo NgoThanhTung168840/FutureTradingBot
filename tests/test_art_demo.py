@@ -1,4 +1,6 @@
 import json
+import io
+from contextlib import redirect_stdout
 from decimal import Decimal as D
 from pathlib import Path
 import tempfile
@@ -17,7 +19,8 @@ from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Setting
                                  stop_trigger, process_control, run_stream,
                                  demo_account_safety_gate, stream_heartbeat_stale)
 from bottrading.art_demo_recovery import audit_stop
-from bottrading.art_demo import runtime_status, publish_runtime, now_ms
+from bottrading import art_demo_test_harness
+from bottrading.art_demo import runtime_status, publish_runtime, now_ms, test_market_quantity as size_test_market_quantity
 
 
 def config(path, mode="DEMO_TRADING"):
@@ -37,6 +40,7 @@ class FakeClient:
     def exchange_info(self):
         return {"symbols": [{"symbol": "AIAUSDT", "contractType": "PERPETUAL", "status": "TRADING",
            "filters": [{"filterType": "LOT_SIZE", "stepSize": "0.1", "minQty": "0.1"},
+                       {"filterType": "MARKET_LOT_SIZE", "stepSize": "0.1", "minQty": "0.1", "maxQty": "1000"},
                        {"filterType": "MIN_NOTIONAL", "notional": "5"},
                        {"filterType": "PRICE_FILTER", "tickSize": "0.01"}]}]}
     def position_mode(self): return {"dualSidePosition": False}
@@ -109,6 +113,10 @@ class ArtDemoTest(unittest.TestCase):
     def test_filters_and_floor(self):
         f = symbol_rules(FakeClient().exchange_info(), "AIAUSDT")
         self.assertEqual(floor_step(D("1.259"), f["step"]), D("1.2"))
+        self.assertEqual(size_test_market_quantity(f, D("50"), D("6")), D("0.1"))
+        self.assertLessEqual(size_test_market_quantity(f, D("50"), D("6")) * D("50") * D("1.01"), D("6"))
+        with self.assertRaisesRegex(ValueError, "No quantity"):
+            size_test_market_quantity(f, D("100"), D("6"))
         with self.assertRaises(ValueError):
             symbol_rules(FakeClient().exchange_info(), "EVAAUSDT")
 
@@ -491,7 +499,8 @@ class ArtDemoTest(unittest.TestCase):
         e = self.engine()
         e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
         e.on_market(D("50"), 1000, 1000)
-        e.start()
+        self.assertFalse(e.operator_armed)
+        e.journal.enqueue_command("test_entry_long")
         e.test_entry("LONG")
         self.assertEqual(e.state, "LONG")
         self.assertEqual(e.position_qty, D("0.1"))
@@ -510,7 +519,7 @@ class ArtDemoTest(unittest.TestCase):
 
     def test_test_only_entry_rejects_over_cap_and_shadow(self):
         e = self.engine()
-        e.on_market(D("50"), 1000, 1000); e.start()
+        e.on_market(D("50"), 1000, 1000)
         with self.assertRaisesRegex(RuntimeError, "<=6 USDT"):
             e.test_entry("LONG")
         self.assertEqual(len(e.client.sent), 0)
@@ -521,8 +530,11 @@ class ArtDemoTest(unittest.TestCase):
     def test_test_only_reservation_blocks_natural_entry_and_late_start(self):
         e = self.engine()
         e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
-        e.on_market(D("50"), 1000, 1000); e.start()
+        e.on_market(D("50"), 1000, 1000)
+        old_start = e.journal.enqueue_command("start")
         command = e.journal.enqueue_command("test_entry_long")
+        self.assertEqual(e.journal.command_status()[1][2], "REJECTED")
+        self.assertEqual(e.journal.command_status()[1][0], old_start)
         self.assertIn("test_only_entry_reserved", e.status()["entry_blocking_reasons"])
         e.on_market(D("49"), 2000, 2000)
         e.on_market(D("51"), 3000, 3000)
@@ -535,6 +547,99 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(len(e.client.sent), 1)
         with self.assertRaisesRegex(RuntimeError, "test-only cycle reserved"):
             e.start()
+
+    def test_test_only_reservation_wins_start_reconciliation_race(self):
+        e = self.engine()
+        e.on_market(D("50"), 1000, 1000)
+        original = e.reconcile
+        def reconcile_then_reserve():
+            result = original()
+            e.journal.enqueue_command("test_entry_long")
+            return result
+        e.reconcile = reconcile_then_reserve
+        with self.assertRaisesRegex(RuntimeError, "arming blocked"):
+            e.start()
+        self.assertFalse(e.operator_armed)
+        self.assertFalse(e.new_entries)
+        self.assertTrue(e.journal.get("test_entry_reserved"))
+
+    def test_test_only_duplicate_stale_and_restart_fail_closed(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000)
+        command = e.journal.enqueue_command("test_entry_long")
+        with self.assertRaisesRegex(RuntimeError, "One test-only"):
+            e.journal.enqueue_command("test_entry_short")
+        with patch("bottrading.art_demo.time.monotonic", return_value=e.last_market_mono + 6):
+            with self.assertRaisesRegex(RuntimeError, "market_price_not_fresh"):
+                e.test_entry("LONG")
+        self.assertEqual(e.client.sent, [])
+        e.journal.recover_commands()
+        self.assertEqual(e.journal.command_status()[0][0], command)
+        self.assertEqual(e.journal.command_status()[0][2], "REJECTED")
+        self.assertTrue(e.journal.get("test_entry_reserved"))
+        restarted = Engine(e.cfg, self.journal(), FakeClient())
+        restarted.initialize()
+        with self.assertRaisesRegex(RuntimeError, "test-only cycle reserved"):
+            restarted.start()
+
+    def test_test_only_rejected_order_stays_halted_without_retry(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000)
+        e.journal.enqueue_command("test_entry_long")
+        def rejected(*args, **kwargs):
+            raise ValueError("exchange rejected market order")
+        e.client.market_order = rejected
+        with self.assertRaisesRegex(RuntimeError, "supervised reconciliation"):
+            e.test_entry("LONG")
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.orders, 1)
+        self.assertTrue(e.journal.get("test_only_cycle"))
+        self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM events WHERE kind='order_request'").fetchone()[0], 1)
+        with self.assertRaisesRegex(RuntimeError, "One test-only"):
+            e.journal.enqueue_command("test_entry_long")
+
+    def test_test_only_requires_current_market_lot_filter(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        e.on_market(D("50"), 1000, 1000)
+        e.journal.enqueue_command("test_entry_long")
+        original = e.client.exchange_info
+        def missing_market_filter():
+            info = original()
+            info["symbols"][0]["filters"] = [f for f in info["symbols"][0]["filters"] if f["filterType"] != "MARKET_LOT_SIZE"]
+            return info
+        e.client.exchange_info = missing_market_filter
+        with self.assertRaisesRegex(RuntimeError, "quantity or risk gate"):
+            e.test_entry("LONG")
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.client.sent, [])
+
+    def test_harness_dry_run_and_confirm_without_strategy_start(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        current = now_ms()
+        e.on_market(D("50"), current, current)
+        publish_runtime(e, "test-runner")
+        config_path = self.path.with_suffix(".json")
+        config_path.write_text(json.dumps({"mode": "DEMO_TRADING", "symbol": "AIAUSDT",
+                                           "max_notional": "6", "max_session_loss": "10",
+                                           "max_orders": 2, "max_fee_budget": "2",
+                                           "db_path": str(self.path)}), encoding="utf-8")
+        arguments = ["harness", "--config", str(config_path), "--side", "LONG"]
+        with patch("sys.argv", arguments), redirect_stdout(io.StringIO()) as output:
+            art_demo_test_harness.main()
+        plan = json.loads(output.getvalue())
+        self.assertTrue(plan["dry_run"])
+        self.assertTrue(plan["test_entry_ready"])
+        self.assertFalse(e.operator_armed)
+        self.assertEqual(e.journal.command_status(), [])
+        with patch("sys.argv", arguments + ["--confirm-demo-test-entry", art_demo_test_harness.CONFIRM_PHRASE]), redirect_stdout(io.StringIO()):
+            art_demo_test_harness.main()
+        self.assertEqual(e.journal.command_status()[0][1:3], ("test_entry_long", "PENDING"))
+        self.assertTrue(e.journal.get("test_entry_reserved"))
+        self.assertEqual(e.client.sent, [])
 
     def test_runtime_status_requires_fresh_heartbeat_and_process_evidence(self):
         e = self.engine()
