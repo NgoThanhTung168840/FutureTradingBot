@@ -1,5 +1,6 @@
 import json
 import io
+import os
 from contextlib import redirect_stdout
 from decimal import Decimal as D
 from pathlib import Path
@@ -21,6 +22,7 @@ from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Setting
 from bottrading.art_demo_recovery import audit_stop
 from bottrading import art_demo_test_harness
 from bottrading.art_demo import runtime_status, publish_runtime, now_ms, test_market_quantity as size_test_market_quantity
+from bottrading.art_demo import complete_test_preflights, collect_test_preflight, next_stream_item, process_market_message, latency_summary
 
 
 def config(path, mode="DEMO_TRADING"):
@@ -614,10 +616,118 @@ class ArtDemoTest(unittest.TestCase):
             info["symbols"][0]["filters"] = [f for f in info["symbols"][0]["filters"] if f["filterType"] != "MARKET_LOT_SIZE"]
             return info
         e.client.exchange_info = missing_market_filter
-        with self.assertRaisesRegex(RuntimeError, "quantity or risk gate"):
+        with self.assertRaisesRegex(RuntimeError, "sizing:ValueError"):
             e.test_entry("LONG")
         self.assertEqual(e.state, "HALTED")
         self.assertEqual(e.client.sent, [])
+
+    def test_slow_rest_preflight_does_not_block_market_consumer(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        stamp = now_ms(); e.on_market(D("50"), stamp, stamp)
+        e.journal.enqueue_command("test_entry_long")
+        original = e.client.exchange_info
+        def slow_info():
+            time.sleep(5.5)
+            return original()
+        e.client.exchange_info = slow_info
+        async def scenario():
+            jobs = []; market = asyncio.Queue(); user = asyncio.Queue()
+            started = time.monotonic()
+            await process_control(e, "unused.json", jobs)
+            schedule_ms = (time.monotonic() - started) * 1000
+            async def producer():
+                for _ in range(18):
+                    stamp = now_ms()
+                    market.put_nowait(({"p": "50", "E": stamp}, stamp, time.monotonic()))
+                    await asyncio.sleep(.3)
+            produce = asyncio.create_task(producer())
+            observed, waits = 0, []
+            while not jobs[0][2].done() or not produce.done() or not market.empty():
+                item = await next_stream_item(user, market)
+                if item:
+                    msg, received, enqueued = item
+                    wait_ms = (time.monotonic() - enqueued) * 1000
+                    waits.append(wait_ms)
+                    process_market_message(e, msg, received, now_ms(), round(wait_ms), market.qsize())
+                    observed += 1
+            await complete_test_preflights(e, jobs, market, user)
+            return schedule_ms, observed, latency_summary(waits)
+        schedule_ms, observed, waits = asyncio.run(scenario())
+        self.assertLess(schedule_ms, 500)
+        self.assertEqual(observed, 18)
+        self.assertLess(waits["max_ms"], 500)
+        self.assertEqual(e.journal.command_status()[0][2], "DONE")
+        self.assertEqual(len(e.client.sent), 1)
+        self.assertEqual(e.state, "LONG")
+        self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM events WHERE kind='stale_market'").fetchone()[0], 0)
+        steps = {json.loads(row[0])["step"] for row in e.journal.db.execute("SELECT payload FROM events WHERE kind='test_preflight_step'")}
+        if os.environ.get("ART_PREFLIGHT_BENCH_VERBOSE"):
+            print(json.dumps({"schedule_ms": round(schedule_ms, 2), "market_events": observed,
+                              "market_queue_wait_ms": waits, "stale_market_events": 0}))
+        self.assertIn("exchange_info", steps)
+        self.assertIn("reconciliation", steps)
+        self.assertIn("safety_gate", steps)
+
+    def test_preflight_rejects_stale_price_and_exchange_mismatch(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        stamp = now_ms(); e.on_market(D("50"), stamp, stamp)
+        e.journal.enqueue_command("test_entry_long"); e.journal.claim_command()
+        snapshot = collect_test_preflight(e.client, e.cfg.symbol)
+        with patch("bottrading.art_demo.time.monotonic", return_value=e.last_market_mono + 6):
+            with self.assertRaisesRegex(RuntimeError, "market_price_not_fresh"):
+                e.test_entry("LONG", snapshot)
+        self.assertEqual(e.client.sent, [])
+        reasons = [json.loads(row[0])["reason_codes"] for row in e.journal.db.execute("SELECT payload FROM events WHERE kind='test_preflight_gate'")]
+        self.assertTrue(any("market_price_not_fresh" in codes for codes in reasons))
+
+        self.path = self.path.with_name("mismatch.sqlite3")
+        other = self.engine()
+        other.cfg = replace(other.cfg, max_notional=D("6"), max_orders=2)
+        stamp = now_ms(); other.on_market(D("50"), stamp, stamp)
+        other.journal.enqueue_command("test_entry_long"); other.journal.claim_command()
+        other.client.actual_positions = [{"symbol": "AIAUSDT", "positionAmt": "1", "positionSide": "BOTH"}]
+        mismatch = collect_test_preflight(other.client, other.cfg.symbol)
+        with self.assertRaisesRegex(RuntimeError, "exchange_reconciliation_failed"):
+            other.test_entry("LONG", mismatch)
+        self.assertEqual(other.state, "HALTED")
+        self.assertEqual(other.client.sent, [])
+
+    def test_stop_during_background_preflight_prevents_dispatch(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        stamp = now_ms(); e.on_market(D("50"), stamp, stamp)
+        e.journal.enqueue_command("test_entry_long")
+        original = e.client.exchange_info
+        def delayed():
+            time.sleep(.2)
+            return original()
+        e.client.exchange_info = delayed
+        async def scenario():
+            jobs = []; market = asyncio.Queue(); user = asyncio.Queue()
+            await process_control(e, "unused.json", jobs)
+            e.journal.enqueue_command("stop_new_entries")
+            await process_control(e, "unused.json", jobs)
+            await jobs[0][2]
+            await complete_test_preflights(e, jobs, market, user)
+        asyncio.run(scenario())
+        self.assertEqual(e.client.sent, [])
+        statuses = {row[1]: row[2] for row in e.journal.command_status()}
+        self.assertEqual(statuses["stop_new_entries"], "DONE")
+        self.assertEqual(statuses["test_entry_long"], "REJECTED")
+
+    def test_preflight_reports_equity_risk_reason_without_order(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        stamp = now_ms(); e.on_market(D("50"), stamp, stamp)
+        e.journal.enqueue_command("test_entry_long"); e.journal.claim_command()
+        e.client.account = lambda: {"totalMarginBalance": "4"}
+        with self.assertRaisesRegex(RuntimeError, "insufficient_equity"):
+            e.test_entry("LONG")
+        self.assertEqual(e.client.sent, [])
+        failures = [json.loads(row[0]) for row in e.journal.db.execute("SELECT payload FROM events WHERE kind='test_preflight_gate'")]
+        self.assertTrue(any("insufficient_equity" in row.get("reason_codes", []) for row in failures))
 
     def test_harness_dry_run_and_confirm_without_strategy_start(self):
         e = self.engine()
@@ -671,7 +781,7 @@ class ArtDemoTest(unittest.TestCase):
             e.journal.enqueue_command("stop_new_entries")
             return begin(cid)
         e.journal.begin_test_order_submission = stop_then_begin
-        with self.assertRaisesRegex(RuntimeError, "quantity or risk gate"):
+        with self.assertRaisesRegex(RuntimeError, "test_only_cancelled"):
             e.test_entry("LONG")
         self.assertEqual(e.client.sent, [])
         self.assertEqual(e.orders, 0)

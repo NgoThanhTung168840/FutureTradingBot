@@ -87,3 +87,27 @@ Review of `b3f37ad` found that `stop-new-entries` outranked but did not invalida
 If dispatch wins first, a later Stop records `test_stop_after_dispatch`. The runner does not claim the order was cancelled, reconciles available exchange evidence and HALTs for supervised recovery; a timeout leaves the pending intent unresolved for audit. Tests cover pending cancellation, the processing/dispatch race, known fill after dispatch, unknown order outcome, restart and Emergency priority. No Demo/Live order was sent and the prior journal was not modified. Phase 2.3.2 execution remains unverified and Phase 2.4 remains NO-GO.
 
 Full offline `pytest -q --basetemp=.tmp\pytest-stop-full`: **151 passed in 27.03 s**.
+
+## 08/12/2026 — supervised_004 Test-only preflight rejection
+
+`supervised_004.sqlite3` was opened read-only (`PRAGMA quick_check=ok`); the Agent did not write to it. Its file size increased during the audit, consistent with an external runner continuing telemetry for part of the work. At the final read no Python runner was visible; SQLite remained HALTED with zero orders/intents. Test command #1 ran from `1796668965823` to `1796668971428` ms (**5,605 ms**) and was REJECTED with the old generic text `Test entry rejected by quantity or risk gate`. During the command, reconciliation recorded **898 ms**. There is no `test_only_entry`, dispatch gate, order request or order acknowledgement, so sizing and order submission were never reached. The SQLite snapshot has zero position/orders and no unresolved intent.
+
+The first valid market event preceding the command was at exchange time `1796668964320` ms. The single consumer awaited the preflight REST work and could not process the incoming aggTrades. At rejection, more than five seconds had passed since that market anchor; immediately afterward `market_inactive` fired, followed by queue waits of **5,003** and **5,783 ms** and a `FLAT → HALTED` transition. Given the source's short-circuit order, the earliest `submit_entry()` rejection was `entry_blocking_reasons()` for `market_price_not_fresh`; `_risk_ok()` would not be evaluated after that result. **The old journal did not log the gate's actual reason list or monotonic timestamp at the decision**, so this is a code-and-timing diagnosis, not a direct recorded reason code. It does not establish whether the account/equity gate would also have failed. Sizing cannot explain this attempt because its marker is absent.
+
+The nearby `pipeline_stats` recorded 36 market events with queue wait p95 **5,003 ms** and p99 **5,783 ms**, market processing p99 **14 ms**, and quote parse p99 **0.07 ms**. SQLite state writes had p99 **11.84 ms** and telemetry flush p99 **11.55 ms**. These observations identify the awaited multi-call preflight as the dominant consumer pause in this attempt; they do not attribute the whole 5,605 ms to the 898 ms reconciliation alone.
+
+### Fix and offline comparison
+
+Test-only signed REST preflight now runs in a read-only background worker while the market consumer continues to process every aggTrade and priority user-stream event. The worker returns exchangeInfo, mode/config, account equity, signed positions and open regular/Algo orders with per-stage timings. It does not mutate Engine or SQLite. Once the market/user queues are drained, the consumer serially validates a recent snapshot (account/position/orders at most 2,000 ms old), reconciles signed FLAT and no competing orders/intents from that snapshot, evaluates the safety and risk gates, and uses the **latest** valid market price. The shared order path rechecks freshness, local exposure, cancellation/Emergency latches and intent identity immediately before its durable dispatch gate. This does not increase `stale_ms` or weaken the one-Entry rule. Snapshot freshness is a bounded proxy; external exchange changes after the last signed read cannot be ruled out without another read at order time.
+
+New `test_preflight_step` and `test_preflight_gate` records include stage durations and explicit reason codes for exchangeInfo, reconciliation, safety, account/risk, sizing, final eligibility and dispatch. A rejected command retains the reason; no generic quantity/risk message remains for this path. A stopped/cancelled or unknown order remains fail-closed under the existing recovery rules.
+
+| Evidence | Before | After offline stress test |
+|---|---:|---:|
+| REST preflight duration | 5,605 ms command; 898 ms reconciliation | 5.5 s injected exchangeInfo delay, background worker |
+| Market events processed during preflight | Consumer blocked | **18/18** at 0.3 s intervals, in FIFO order |
+| Market queue wait | Observed p95 5,003 ms; p99 5,783 ms near rejection | p95/p99 **0.33 ms**, max 0.33 ms |
+| Stale market events | Two immediately after rejection | **0** |
+| Entry outcome | REJECTED, zero orders | FakeClient one Entry plus protective stop only when every final gate passed |
+
+The before column is authenticated Demo journal evidence; the after column is an offline FakeClient stress test and **does not prove Demo readiness**. Other regressions simulate stale price, signed position mismatch, insufficient equity, stop during background preflight, stop before dispatch and unknown MARKET outcome. Full offline `pytest -q --basetemp=.tmp\pytest-preflight-final2`: **162 passed in 34.05 s**. No Demo/Live order, `start` or `resume` was run by the Agent, and the Agent did not modify any supervised journal. Phase 2.3.2 local exit is still NOT RUN, and Phase 2.4 remains NO-GO.

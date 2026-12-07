@@ -203,7 +203,7 @@ class Journal:
             active = self.db.execute("SELECT 1 FROM commands WHERE command IN ('test_entry_long','test_entry_short') AND status='PROCESSING' LIMIT 1").fetchone()
             if (not active or not self.get("test_entry_reserved", False) or
                     self.get("test_entry_cancelled", False) or self.get("emergency_latched", False)):
-                raise TestEntryCancelled("Test-only Entry cancelled before MARKET dispatch")
+                raise TestEntryCancelled("test_only_cancelled")
             if self.get("pending_id") != cid:
                 raise RuntimeError("Test-only pending intent changed before dispatch")
             self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_phase", '"DISPATCHING"'))
@@ -500,6 +500,34 @@ def test_market_quantity(rules: dict, price: Decimal, budget: Decimal) -> Decima
     if qty < minimum or qty * price < rules["min_notional"] or qty * reference_with_buffer > budget:
         raise ValueError("No quantity passes current MARKET_LOT_SIZE, MIN_NOTIONAL and 6 USDT sizing checks")
     return qty
+
+
+def collect_test_preflight(client, symbol: str) -> dict:
+    """Read-only REST work; safe to run while the market consumer keeps draining."""
+    result = {"timings": {}, "values": {}, "completed_ms": None, "error_code": None}
+    stages = (
+        ("exchange_info", lambda: symbol_rules(client.exchange_info(), symbol)),
+        ("position_mode", client.position_mode),
+        ("symbol_config", lambda: client.symbol_config(symbol)),
+        ("account", lambda: Decimal(str(client.account()["totalMarginBalance"]))),
+        ("positions", client.positions),
+        ("open_orders", client.open_orders),
+        ("open_algo_orders", client.open_algo_orders),
+    )
+    for name, call in stages:
+        started = time.monotonic()
+        try:
+            result["values"][name] = call()
+        except Exception as exc:
+            result["error_code"] = f"{name}_failed"
+            result["error_type"] = type(exc).__name__
+            result["timings"][name] = round((time.monotonic() - started) * 1000)
+            break
+        result["timings"][name] = round((time.monotonic() - started) * 1000)
+        if name in {"account", "positions", "open_orders", "open_algo_orders"}:
+            result["values"][name + "_checked_ms"] = now_ms()
+    result["completed_ms"] = now_ms()
+    return result
 
 
 def demo_account_safety_gate(position_mode, symbol_config, positions, regular_orders, algo_orders, symbol):
@@ -984,16 +1012,32 @@ class Engine:
         self.journal.set("operator_armed", False)
         self.journal.event("control", command="stop_new_entries")
 
-    def _risk_ok(self, price: Decimal):
-        if self.orders >= self.cfg.max_orders or self.fees >= self.cfg.max_fee_budget:
-            return False
+    def risk_blocking_reasons(self, equity: Decimal | None = None):
+        reasons = []
+        if self.orders >= self.cfg.max_orders: reasons.append("order_limit_reached")
+        if self.fees >= self.cfg.max_fee_budget: reasons.append("fee_budget_reached")
         if self.cfg.mode == "DEMO_TRADING":
-            equity = Decimal(str(self.client.account()["totalMarginBalance"]))
-            if self.session_start_equity - equity >= self.cfg.max_session_loss:
-                return False
-            if equity < self.cfg.max_notional:
-                return False
-        return True
+            equity = equity if equity is not None else Decimal(str(self.client.account()["totalMarginBalance"]))
+            if self.session_start_equity - equity >= self.cfg.max_session_loss: reasons.append("session_loss_limit")
+            if equity < self.cfg.max_notional: reasons.append("insufficient_equity")
+        return reasons
+
+    def _risk_ok(self, price: Decimal):
+        return not self.risk_blocking_reasons()
+
+    def test_dispatch_reasons(self, cid: str):
+        reasons = []
+        if self.state != "ENTRY_PENDING" or self.pending_id != cid: reasons.append("entry_intent_changed")
+        if self.position_qty or self.stop_id: reasons.append("exchange_exposure_changed")
+        if not self.exchange_verified: reasons.append("exchange_not_verified")
+        if self.journal.get("test_entry_cancelled", False) or self.journal.get("emergency_latched", False):
+            reasons.append("test_only_cancelled")
+        if self.operator_armed or self.new_entries: reasons.append("strategy_armed")
+        if self.needs_fresh_anchor or self.last_price is None or not self.last_market_mono or (time.monotonic() - self.last_market_mono) * 1000 > self.cfg.stale_ms:
+            reasons.append("market_price_not_fresh")
+        if {pending for pending, _ in self.journal.unresolved()} - {cid}:
+            reasons.append("competing_intent")
+        return reasons
 
     def invalidate_market(self, reason: str, *, force_halt=False):
         self.needs_fresh_anchor = True
@@ -1062,26 +1106,62 @@ class Engine:
             return
         self.submit_entry(signal, price, event_ms, received_ms=processed_ms)
 
-    def submit_entry(self, signal: str, price: Decimal, event_ms: int, *, origin="strategy", received_ms=None) -> bool:
+    def submit_entry(self, signal: str, price: Decimal, event_ms: int, *, origin="strategy", received_ms=None,
+                     risk_equity: Decimal | None = None) -> bool:
         """Shared strategy/test execution path; every gate is checked at submission."""
-        if signal not in {"LONG", "SHORT"} or self.entry_blocking_reasons(for_test=origin == "test_only") or not self._risk_ok(price):
+        gate_started = time.monotonic()
+        reasons = (["invalid_side"] if signal not in {"LONG", "SHORT"} else
+                   self.entry_blocking_reasons(for_test=origin == "test_only"))
+        if reasons:
+            if origin == "test_only":
+                self.last_test_reject_reason = "entry_ineligible:" + ",".join(reasons)
+                self.journal.event("test_preflight_gate", step="final_eligibility", passed=False, reason_codes=reasons,
+                                   duration_ms=round((time.monotonic() - gate_started) * 1000))
             return False
+        if origin == "test_only":
+            self.journal.event("test_preflight_gate", step="final_eligibility", passed=True, reason_codes=[],
+                               duration_ms=round((time.monotonic() - gate_started) * 1000))
+        risk_started = time.monotonic()
+        risk_reasons = self.risk_blocking_reasons(risk_equity)
+        if risk_reasons:
+            if origin == "test_only":
+                self.last_test_reject_reason = "risk:" + ",".join(risk_reasons)
+                self.journal.event("test_preflight_gate", step="account_risk", passed=False, reason_codes=risk_reasons,
+                                   duration_ms=round((time.monotonic() - risk_started) * 1000))
+            return False
+        if origin == "test_only":
+            self.journal.event("test_preflight_gate", step="account_risk", passed=True, reason_codes=[],
+                               duration_ms=round((time.monotonic() - risk_started) * 1000))
         if origin == "strategy":
             self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
         if self.cfg.mode == "LIVE_SHADOW":
             self.shadow_pending = (signal, (received_ms if received_ms is not None else now_ms()) + 1000)
             self.transition("ENTRY_PENDING", "shadow entry waits for quote")
             return True
+        sizing_started = time.monotonic()
         try:
             qty = (test_market_quantity(self.rules, price, self.cfg.max_notional) if origin == "test_only"
                    else floor_step(self.cfg.max_notional / price, self.rules["step"]))
         except (ValueError, KeyError, ArithmeticError) as exc:
+            if origin == "test_only":
+                self.last_test_reject_reason = "sizing:" + type(exc).__name__
+                self.journal.event("test_preflight_gate", step="sizing", passed=False,
+                                   reason_codes=[self.last_test_reject_reason],
+                                   duration_ms=round((time.monotonic() - sizing_started) * 1000))
             self.halt(f"Demo test order sizing failed: {exc}")
             return False
         if qty < self.rules["min_qty"] or qty * price < self.rules["min_notional"] or qty * price > self.cfg.max_notional:
+            if origin == "test_only":
+                self.last_test_reject_reason = "sizing:filters_or_notional"
+                self.journal.event("test_preflight_gate", step="sizing", passed=False,
+                                   reason_codes=[self.last_test_reject_reason],
+                                   duration_ms=round((time.monotonic() - sizing_started) * 1000))
             self.transition("HALTED", "Demo symbol filters prevent minimum order")
             return False
         if origin == "test_only":
+            self.journal.event("test_preflight_gate", step="sizing", passed=True, reason_codes=[],
+                               quantity=qty, reference_notional=qty * price,
+                               duration_ms=round((time.monotonic() - sizing_started) * 1000))
             self.journal.set("test_only_cycle", True)
             self.journal.event("test_only_entry", side=signal, quantity=qty, price_reference=price,
                                notional_reference=qty * price, sizing_buffer_percent="1",
@@ -1090,16 +1170,27 @@ class Engine:
         self.set_pending(cid, "entry")
         self.transition("ENTRY_PENDING", "entry submitted")
         self.orders += 1; self.journal.set("orders", self.orders)
+        dispatch_started = time.monotonic()
         try:
             side = "BUY" if signal == "LONG" else "SELL"
             if origin == "test_only":
+                final_reasons = self.test_dispatch_reasons(cid)
+                if final_reasons:
+                    raise TestEntryCancelled(",".join(final_reasons))
+                gate_started = time.monotonic()
                 self.journal.begin_test_order_submission(cid)
+                self.journal.event("test_preflight_gate", step="final_dispatch_gate", passed=True,
+                                   duration_ms=round((time.monotonic() - gate_started) * 1000), reason_codes=[])
             self.journal.event("order_request", client_id=cid, action="entry", side=side, quantity=qty,
                                signal_event_ms=event_ms, request_ms=now_ms(), origin=origin)
             response = self.client.market_order(self.cfg.symbol, side, qty, cid)
             self.journal.event("order_ack", client_id=cid, response=response)
             self.reconcile_pending()
         except TestEntryCancelled as exc:
+            self.last_test_reject_reason = "final_dispatch:" + str(exc)
+            self.journal.event("test_preflight_gate", step="final_dispatch_gate", passed=False,
+                               reason_codes=str(exc).split(","),
+                               duration_ms=round((time.monotonic() - dispatch_started) * 1000))
             self.journal.intent_status(cid, "CANCELED")
             self.set_pending()
             self.orders -= 1; self.journal.set("orders", self.orders)
@@ -1111,7 +1202,8 @@ class Engine:
             self.journal.event("error", error_kind="entry", client_id=cid, error=str(exc))
         return True
 
-    def test_entry(self, side: str):
+    def test_entry(self, side: str, preflight: dict | None = None):
+        self.last_test_reject_reason = None
         if self.cfg.mode != "DEMO_TRADING":
             raise RuntimeError("Test entry is restricted to Binance Demo")
         if side not in {"LONG", "SHORT"}:
@@ -1122,20 +1214,61 @@ class Engine:
             raise RuntimeError("Test journal already contains an entry/order; no second cycle")
         if not self.journal.get("test_entry_reserved", False) or self.operator_armed or self.new_entries:
             raise RuntimeError("Test entry requires a reservation and DISARMED strategy")
-        if self.entry_blocking_reasons(for_test=True):
-            raise RuntimeError("Test entry blocked: " + ",".join(self.entry_blocking_reasons(for_test=True)))
-        self.rules = symbol_rules(self.client.exchange_info(), self.cfg.symbol)
-        if not self.reconcile():
-            raise RuntimeError("Test entry requires verified flat exchange")
-        safety = demo_account_safety_gate(self.client.position_mode(), self.client.symbol_config(self.cfg.symbol),
-                                          self.client.positions(), self.client.open_orders(),
-                                          self.client.open_algo_orders(), self.cfg.symbol)
+        initial_reasons = []
+        if self.state != "FLAT": initial_reasons.append("state_not_flat")
+        if self.journal.get("emergency_latched", False): initial_reasons.append("emergency_latched")
+        if self.journal.get("test_entry_cancelled", False): initial_reasons.append("test_only_cancelled")
+        self.journal.event("test_preflight_gate", step="initial", passed=not initial_reasons,
+                           reason_codes=initial_reasons, duration_ms=0)
+        if initial_reasons:
+            raise RuntimeError("Test entry preflight blocked: " + ",".join(initial_reasons))
+        preflight = preflight if preflight is not None else collect_test_preflight(self.client, self.cfg.symbol)
+        for stage, duration in preflight["timings"].items():
+            self.journal.event("test_preflight_step", step=stage, duration_ms=duration,
+                               passed=preflight.get("error_code") != f"{stage}_failed")
+        if preflight.get("error_code"):
+            self.last_test_reject_reason = preflight["error_code"]
+            raise RuntimeError("Test entry preflight failed: " + preflight["error_code"])
+        values = preflight["values"]
+        snapshot_ages = {name: now_ms() - values[name + "_checked_ms"]
+                         for name in ("account", "positions", "open_orders", "open_algo_orders")}
+        result_age = now_ms() - preflight["completed_ms"]
+        if result_age > 2000:
+            self.last_test_reject_reason = "preflight_result_too_old"
+            self.journal.event("test_preflight_gate", step="snapshot_freshness", passed=False,
+                               reason_codes=[self.last_test_reject_reason], result_age_ms=result_age,
+                               source_ages_ms=snapshot_ages)
+            raise RuntimeError("Test entry preflight failed: preflight_result_too_old")
+        if any(age > 2000 for age in snapshot_ages.values()):
+            self.last_test_reject_reason = "exchange_snapshot_too_old"
+            self.journal.event("test_preflight_gate", step="snapshot_freshness", passed=False,
+                               reason_codes=[self.last_test_reject_reason], result_age_ms=result_age,
+                               source_ages_ms=snapshot_ages)
+            raise RuntimeError("Test entry preflight failed: exchange_snapshot_too_old")
+        self.journal.event("test_preflight_gate", step="snapshot_freshness", passed=True,
+                           reason_codes=[], result_age_ms=result_age, source_ages_ms=snapshot_ages)
+        self.rules = values["exchange_info"]
+        recon_started = time.monotonic()
+        reconciled = self.reconcile(values)
+        self.journal.event("test_preflight_step", step="reconciliation", passed=reconciled,
+                           duration_ms=round((time.monotonic() - recon_started) * 1000))
+        if not reconciled:
+            self.last_test_reject_reason = "exchange_reconciliation_failed"
+            raise RuntimeError("Test entry preflight failed: exchange_reconciliation_failed")
+        safety_started = time.monotonic()
+        safety = demo_account_safety_gate(values["position_mode"], values["symbol_config"],
+                                          values["positions"], values["open_orders"],
+                                          values["open_algo_orders"], self.cfg.symbol)
+        self.journal.event("test_preflight_step", step="safety_gate", passed=safety["passed"],
+                           reason_codes=safety["blocking_reasons"],
+                           duration_ms=round((time.monotonic() - safety_started) * 1000))
         if not safety["passed"]:
             self.halt("Demo account safety gate failed during test-only Entry")
             raise RuntimeError("Demo account safety gate failed: " + ",".join(safety["blocking_reasons"]))
         try:
-            if not self.submit_entry(side, self.last_price, self.last_market_event_ms, origin="test_only"):
-                raise RuntimeError("Test entry rejected by quantity or risk gate")
+            if not self.submit_entry(side, self.last_price, self.last_market_event_ms,
+                                     origin="test_only", risk_equity=values["account"]):
+                raise RuntimeError("Test entry rejected: " + str(self.last_test_reject_reason))
         finally:
             self.stop_new_entries()
         if self.journal.get("test_stop_after_dispatch", False):
@@ -1372,15 +1505,16 @@ class Engine:
         if self.fees >= self.cfg.max_fee_budget: reasons.append("fee_budget_reached")
         return reasons
 
-    def reconcile(self):
+    def reconcile(self, snapshot=None):
         if self.cfg.mode != "DEMO_TRADING":
             return True
         self.exchange_verified = False
         started = time.monotonic()
         try:
-            positions = [p for p in self.client.positions() if Decimal(str(p["positionAmt"])) != 0]
-            regular = self.client.open_orders()
-            algos = self.client.open_algo_orders()
+            positions = [p for p in (snapshot["positions"] if snapshot is not None else self.client.positions())
+                         if Decimal(str(p["positionAmt"])) != 0]
+            regular = snapshot["open_orders"] if snapshot is not None else self.client.open_orders()
+            algos = snapshot["open_algo_orders"] if snapshot is not None else self.client.open_algo_orders()
             self.journal.event("exchange_snapshot", positions=positions, open_orders=regular, open_algos=algos)
             if len(positions) > 1 or any(p["symbol"] != self.cfg.symbol or p.get("positionSide", "BOTH") != "BOTH" for p in positions):
                 raise RuntimeError("unexpected exchange position or hedge mode")
@@ -1488,6 +1622,7 @@ async def run_stream(engine: Engine, engine_config_path: str):
                 user_inbox = asyncio.Queue(maxsize=1000)
                 quote_buffer = DemoQuoteBuffer()
                 pipeline_stats = PipelineStats()
+                preflight_jobs = []
                 heartbeat = {source: time.monotonic() for source in ("market", "quote", "user")}
                 last_message = dict(heartbeat)
                 async def read_loop(ws, source):
@@ -1584,12 +1719,12 @@ async def run_stream(engine: Engine, engine_config_path: str):
                             backlog_reported = False
                         if engine.cfg.mode == "DEMO_TRADING" and time.monotonic() - last_keepalive > 1800:
                             await asyncio.to_thread(engine.client.keepalive); last_keepalive = time.monotonic()
-                        if engine.cfg.mode == "DEMO_TRADING" and time.monotonic() - last_reconcile > 30:
+                        if engine.cfg.mode == "DEMO_TRADING" and not preflight_jobs and time.monotonic() - last_reconcile > 30:
                             await asyncio.to_thread(engine.reconcile); last_reconcile = time.monotonic()
                         if (engine.cfg.mode == "DEMO_TRADING" and engine.pending_id and engine.pending_created_ms and
                                 now_ms() - engine.pending_created_ms > 10_000):
                             await asyncio.to_thread(engine.reconcile_pending, force_cancel=True)
-                        await process_control(engine, engine_config_path)
+                        await process_control(engine, engine_config_path, preflight_jobs)
                         if item:
                             source, raw, ws_received_ms, enqueued_mono = item
                             queue_wait_ms = max(0, round((dequeued_mono - enqueued_mono) * 1000))
@@ -1613,10 +1748,14 @@ async def run_stream(engine: Engine, engine_config_path: str):
                             if processing_ms > 250:
                                 engine.journal.event("slow_event_processing", source=source,
                                                      duration_ms=processing_ms, queue_size=inbox.qsize())
+                        await complete_test_preflights(engine, preflight_jobs, inbox, user_inbox)
                         if time.monotonic() - last_runtime_publish >= 1:
                             publish_runtime(engine, runner_id)
                             last_runtime_publish = time.monotonic()
                 finally:
+                    for command_id, _, preflight_task in preflight_jobs:
+                        preflight_task.cancel()
+                        engine.journal.finish_command(command_id, error="stream ended during test preflight; supervised review")
                     task.cancel()
                     market_task.cancel()
                     quote_task.cancel()
@@ -1639,7 +1778,28 @@ async def run_stream(engine: Engine, engine_config_path: str):
             backoff = min(backoff * 2, 30)
 
 
-async def process_control(engine: Engine, config_path: str):
+async def complete_test_preflights(engine: Engine, jobs: list, market_inbox: asyncio.Queue, user_inbox: asyncio.Queue):
+    if not jobs or not jobs[0][2].done():
+        return
+    if not market_inbox.empty() or not user_inbox.empty():
+        try:
+            completed_ms = jobs[0][2].result()["completed_ms"]
+        except Exception:
+            completed_ms = now_ms()
+        if now_ms() - completed_ms > 2000:
+            command_id, _, _ = jobs.pop(0)
+            engine.journal.finish_command(command_id, error="preflight_result_too_old: market/user queue not drained")
+        return
+    command_id, side, task = jobs.pop(0)
+    try:
+        preflight = task.result()
+        await asyncio.to_thread(engine.test_entry, side, preflight)
+        engine.journal.finish_command(command_id)
+    except Exception as exc:
+        engine.journal.finish_command(command_id, error=exc)
+
+
+async def process_control(engine: Engine, config_path: str, preflight_jobs: list | None = None):
     """Poll independent of market events; REST work runs outside the event loop."""
     claimed = engine.journal.claim_command()
     if not claimed:
@@ -1667,7 +1827,13 @@ async def process_control(engine: Engine, config_path: str):
                 raise RuntimeError("Emergency HALTED; exposure or pending order remains, use Demo UI")
         elif control == "reset_emergency": await asyncio.to_thread(engine.reset_emergency)
         elif control in {"test_entry_long", "test_entry_short"}:
-            await asyncio.to_thread(engine.test_entry, "LONG" if control.endswith("long") else "SHORT")
+            side = "LONG" if control.endswith("long") else "SHORT"
+            if preflight_jobs is not None:
+                preflight_jobs.append((command_id, side,
+                                       asyncio.create_task(asyncio.to_thread(collect_test_preflight,
+                                                                             engine.client, engine.cfg.symbol))))
+                return
+            await asyncio.to_thread(engine.test_entry, side)
         elif control == "update_config": await asyncio.to_thread(engine.update_config, Settings.load(config_path))
         else: raise ValueError("Unknown control command")
         engine.journal.finish_command(command_id)
