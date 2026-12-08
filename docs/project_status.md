@@ -1,5 +1,7 @@
 # Project status
 
+**08/12/2026 — ART Phase 2.3.2:** supervised Demo `supervised_006` đã có Entry và Local Reduce-only Exit FILLED, stop `EXPIRED_AFTER_FLAT_VERIFIED`, exchange FLAT/không có open orders và SQLite recovery nhất quán. Explicit DELETE → `CANCELED` chưa được chứng minh; [protocol](guides/art_phase2_3_2_stop_cancellation_protocol.md) đánh giá bài test riêng là NO-GO với một stop hiện tại. [Phase 2.4 forward plan](research/art_phase2_4_supervised_demo_forward_test_plan.md) chưa được kích hoạt; deadline tự disarm Entry còn thiếu. Phase 2.3.2 PARTIAL, Phase 2.4 NO-GO. Các cập nhật cũ bên dưới phản ánh thời điểm của chúng.
+
 **05/12/2026 — ART Phase 2.1 final readiness:** command queue và telemetry batching đã chạy test/stress offline. [Báo cáo final fixes](reports/art_phase2_1_final_demo_readiness.md) ghi kết quả và cổng Demo chỉ đọc. Private WebSocket ping chưa chứng minh user-stream execution events; chưa có lệnh Demo.
 
 **05/12/2026 — ART Phase 2.1:** đã harden Demo MVP và chạy 115 test pytest pass. Chưa chạy xác minh Demo có xác thực hoặc đặt lệnh tiền ảo vì chưa có credentials/quyền kích hoạt. [Báo cáo](reports/art_phase2_1_demo_hardening.md) và [runbook](guides/art_phase2_1_supervised_demo.md) là trạng thái hiện hành; các kết quả Phase trước giữ nguyên.

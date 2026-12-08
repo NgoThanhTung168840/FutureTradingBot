@@ -1,5 +1,7 @@
 # Roadmap và cổng quyết định
 
+**08/12/2026 — ART Phase 2.3.2 → 2.4 gate:** `supervised_006` đã xác minh Entry/Local Exit FILLED và protective stop `EXPIRED_AFTER_FLAT_VERIFIED`; SQLite recovery và exchange FLAT nhất quán. Nhánh explicit DELETE → `CANCELED` chưa được xác minh. [Protocol hủy stop](guides/art_phase2_3_2_stop_cancellation_protocol.md) kết luận NO-GO cho bài test riêng với thiết kế chỉ có một stop hiện tại; không hủy bảo vệ khi còn exposure. [Kế hoạch forward Demo](research/art_phase2_4_supervised_demo_forward_test_plan.md) chỉ là thiết kế, còn blocker về nhánh cancellation và session deadline tự ngừng Entry. Phase 2.3.2 PARTIAL; Phase 2.4 NO-GO. Các mốc cũ bên dưới là trạng thái tại thời điểm viết.
+
 **ART Phase 2.1 final fixes:** [command queue, telemetry stress và verification labels](reports/art_phase2_1_final_demo_readiness.md) hoàn tất cục bộ. Cổng kế tiếp vẫn là `verify-demo` có xác thực nhưng không đặt lệnh, rồi mới xem xét supervised virtual-money test khi được cho phép riêng.
 
 **ART Phase 2.1:** hoàn tất hardening cục bộ và full pytest. Cổng kế tiếp: Demo credential chỉ đọc → kiểm tra account/position/Algo/user stream → chỉ sau quyền người dùng mới test lifecycle một lệnh ảo có giám sát. Không chạy unattended hoặc production. Xem [báo cáo](reports/art_phase2_1_demo_hardening.md).

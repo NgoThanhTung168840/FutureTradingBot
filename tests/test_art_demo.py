@@ -232,6 +232,39 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(e.state, "HALTED")
         self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
 
+    def test_cancel_success_requires_flat_before_delete_and_signed_canceled(self):
+        e = self.entered()
+        stop_id = e.stop_id
+        cancel = e.client.cancel_algo
+        observations = []
+        def checked_cancel(cid):
+            observations.append((cid, list(e.client.actual_positions)))
+            return cancel(cid)
+        e.client.cancel_algo = checked_cancel
+        self.assertTrue(e.close_position(manual=True))
+        self.assertEqual(observations, [(stop_id, [])])
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "CANCELED"))
+        self.assertEqual(e.journal.last_event("stop_cancel_query")["algo"]["algoStatus"], "CANCELED")
+        self.assertIsNone(e.stop_id)
+        self.assertEqual(e.state, "FLAT")
+
+    def test_exchange_expiry_race_never_claims_explicit_cancel(self):
+        e = self.entered()
+        stop_id = e.stop_id
+        calls = []
+        def expires_before_delete(cid):
+            calls.append(cid)
+            e.client.stops[cid]["algoStatus"] = "EXPIRED"
+            return {"algoId": 42, "clientAlgoId": cid, "code": 200}
+        e.client.cancel_algo = expires_before_delete
+        command_id = e.journal.enqueue_command("close_position")
+        asyncio.run(process_control(e, "unused.json"))
+        self.assertEqual(calls, [stop_id])
+        self.assertEqual(e.journal.last_event("stop_cancel_query")["algo"]["algoStatus"], "EXPIRED")
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
+        self.assertEqual(e.journal.command_status(1)[0][2], "REJECTED")
+        self.assertEqual(e.state, "HALTED")
+
     def expiry_case(self):
         e = self.entered()
         entry_id, entry_qty = e.client.sent[0][2], e.client.sent[0][1]
