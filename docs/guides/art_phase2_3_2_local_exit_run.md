@@ -104,6 +104,14 @@ Only after a **new, separate operator decision**, with the strategy DISARMED and
 
 Confirm the extension command is `DONE` and inspect the new deadline. It never starts or resumes trading. This documented command is not authorization to run a Demo session now; Phase 2.4 remains NO-GO while Explicit Stop Cancellation is unverified.
 
+For a future natural-signal session, use a **new journal** and `max_orders=2`. Entry MARKET and protective Algo consume the two order-count slots; a reduce-only Exit remains permitted and increments the count afterward. A prior Entry attempt blocks another Entry in that journal regardless of the count. `stop-new-entries` immediately clears persisted operator authorization; inspect its command result and status before assuming it was processed. A stale market anchor, invalid exchange reconciliation, missing `STOP_MARKET` capability, Emergency Stop or unknown outcome prevents another Entry. After the observation window, generate a read-only summary (including a zero-trade session):
+
+```powershell
+.\.venv\Scripts\python.exe -m bottrading.art_demo_session_report --config $demoConfig
+```
+
+The summary is journal evidence, not a signed exchange audit. `UNAVAILABLE` metrics need separate data collection; do not infer drawdown, funding or a trading edge from them. Explicit Stop Cancellation remains **NOT VERIFIED**. An operator decision on the acceptance gate is required before any supervised Phase 2.4 session.
+
 On partial fill, timeout, stop/local-exit race, reconciliation mismatch, missing fill event or orphan order, stop new entries and keep operator supervision. If the bot cannot reconcile, inspect signed position and both regular/Algo order lists in Demo UI. Keep a protective stop while exposure exists. Close any remaining exposure with the Demo UI's reduce-only/close-position control only under operator direction, then verify flat and handle orphan orders. Do not cancel protection before confirming flat. Preserve the journal and report the exact command IDs/statuses with credentials and account identifiers redacted. Do not begin a second cycle.
 
 After the attempt, the Agent can inspect the local journal and compare a sanitized `verify-demo` result supplied by the operator. An authenticated historical-order/trade API audit must be performed in the credentialed local environment before calling the branch PASS. See [Phase 2.3.2 result](../reports/art_phase2_3_2_local_exit_result.md).

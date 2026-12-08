@@ -22,6 +22,7 @@ from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Setting
 from bottrading.art_demo_recovery import audit_stop
 from bottrading.art_demo_expiry_recovery import audit_expired_stop
 from bottrading import art_demo_test_harness
+from bottrading.art_demo_session_report import summarize_session
 from bottrading.art_demo import runtime_status, publish_runtime, now_ms, test_market_quantity as size_test_market_quantity
 from bottrading.art_demo import complete_test_preflights, collect_test_preflight, next_stream_item, process_market_message, latency_summary
 
@@ -42,6 +43,7 @@ class FakeClient:
     def sync_time(self): pass
     def exchange_info(self):
         return {"symbols": [{"symbol": "AIAUSDT", "contractType": "PERPETUAL", "status": "TRADING",
+           "orderTypes": ["MARKET", "STOP_MARKET"],
            "filters": [{"filterType": "LOT_SIZE", "stepSize": "0.1", "minQty": "0.1"},
                        {"filterType": "MARKET_LOT_SIZE", "stepSize": "0.1", "minQty": "0.1", "maxQty": "1000"},
                        {"filterType": "MIN_NOTIONAL", "notional": "5"},
@@ -122,6 +124,105 @@ class ArtDemoTest(unittest.TestCase):
             size_test_market_quantity(f, D("100"), D("6"))
         with self.assertRaises(ValueError):
             symbol_rules(FakeClient().exchange_info(), "EVAAUSDT")
+        without_stop = FakeClient().exchange_info()
+        without_stop["symbols"][0]["orderTypes"] = ["MARKET"]
+        with self.assertRaisesRegex(ValueError, "STOP_MARKET capability"):
+            symbol_rules(without_stop, "AIAUSDT")
+
+    def test_first_demo_session_allows_one_entry_and_reduce_only_exit_with_two_order_cap(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_orders=2)
+        e.on_market(D("100"), 1000, 1000)
+        e.start()
+        e.on_market(D("99"), 2000, 2000)
+        e.on_market(D("101"), 3000, 3000)
+        self.assertEqual(e.orders, 2)  # Entry MARKET + protective Algo.
+        self.assertEqual(e.journal.entry_attempts(), 1)
+        self.assertTrue(e.close_position(manual=True))
+        self.assertEqual(e.orders, 3)  # Reduce-only Exit is permitted beyond the Entry cap.
+        self.assertEqual(e.state, "FLAT")
+        self.assertEqual(len(e.client.sent), 2)
+        summary = summarize_session(e.journal)
+        self.assertEqual((summary["entry_requests"], summary["exit_requests"], summary["protective_stop_requests"]), (1, 1, 1))
+        self.assertEqual(summary["drawdown_usdt"], "UNAVAILABLE")
+        self.assertEqual(summary["queue_wait_session_p95_p99_ms"], "UNAVAILABLE")
+        with self.assertRaisesRegex(RuntimeError, "one Entry already attempted"):
+            e.start()
+        e.on_market(D("103"), 4000, 4000)
+        self.assertEqual(len(e.client.sent), 2)
+
+    def test_entry_requires_capacity_for_protective_stop_order(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_orders=1)
+        e.on_market(D("100"), 1000, 1000)
+        e.start()
+        self.assertIn("protective_stop_order_slot_missing", e.entry_blocking_reasons())
+        e.on_market(D("99"), 2000, 2000)
+        e.on_market(D("101"), 3000, 3000)
+        self.assertEqual(e.client.sent, [])
+        self.assertEqual(e.journal.entry_attempts(), 0)
+
+    def test_session_report_zero_trade_uses_read_only_journal(self):
+        e = self.engine()
+        e.on_market(D("100"), 1000, 1000)
+        e.start()
+        read_only = Journal.open_read_only(str(self.path))
+        self.addCleanup(read_only.db.close)
+        report = summarize_session(read_only)
+        self.assertEqual(report["classification"], "ZERO_TRADE")
+        self.assertEqual(report["entry_requests"], 0)
+        self.assertEqual(report["orders"], [])
+        self.assertEqual(report["journal_net_realized_usdt"], "0")
+
+    def test_slow_account_read_cannot_dispatch_from_stale_market_anchor(self):
+        e = self.engine()
+        e.on_market(D("100"), 1000, 1000)
+        e.start()
+        def slow_account():
+            e.last_market_mono = time.monotonic() - 6
+            return {"totalMarginBalance": "100"}
+        e.client.account = slow_account
+        e.on_market(D("99"), 2000, 2000)
+        e.on_market(D("101"), 3000, 3000)
+        self.assertEqual(e.client.sent, [])
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.journal.entry_attempts(), 1)
+        self.assertEqual(e.journal.unresolved(), [])
+
+    def test_stop_requested_during_natural_entry_preflight_blocks_market(self):
+        e = self.engine()
+        e.on_market(D("100"), 1000, 1000)
+        e.start()
+        e.on_market(D("99"), 2000, 2000)
+        def account_with_stop():
+            e.journal.enqueue_command("stop_new_entries")
+            return {"totalMarginBalance": "100"}
+        e.client.account = account_with_stop
+        e.on_market(D("101"), 3000, 3000)
+        self.assertEqual(e.client.sent, [])
+        self.assertEqual(e.state, "HALTED")
+        self.assertFalse(e.journal.get("operator_armed"))
+
+    def test_queued_stop_blocks_natural_signal_before_creating_intent(self):
+        e = self.engine()
+        e.on_market(D("100"), 1000, 1000)
+        e.start()
+        e.on_market(D("99"), 2000, 2000)
+        e.journal.enqueue_command("stop_new_entries")
+        e.on_market(D("101"), 3000, 3000)
+        self.assertEqual(e.state, "FLAT")
+        self.assertEqual(e.journal.entry_attempts(), 0)
+        self.assertEqual(e.client.sent, [])
+
+    def test_later_stop_invalidates_queued_start_and_processing_start(self):
+        e = self.engine()
+        e.on_market(D("100"), 1000, 1000)
+        start_id = e.journal.enqueue_command("start")
+        e.journal.enqueue_command("stop_new_entries")
+        self.assertEqual(e.journal.command_status(2)[1][2], "REJECTED")
+        with self.assertRaisesRegex(RuntimeError, "later stop"):
+            e.start(start_id)
+        self.assertFalse(e.operator_armed)
 
     def test_demo_read_only_safety_gate_flags_crossed_20x(self):
         result = demo_account_safety_gate(
@@ -264,6 +365,18 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
         self.assertEqual(e.journal.command_status(1)[0][2], "REJECTED")
         self.assertEqual(e.state, "HALTED")
+
+    def test_expired_stop_with_exchange_exposure_stays_halted_for_recovery(self):
+        e = self.entered()
+        stop_id = e.stop_id
+        e.client.stops[stop_id]["algoStatus"] = "EXPIRED"
+        e.on_user_event({"e": "ALGO_UPDATE", "o": {"caid": stop_id, "aid": 42,
+                         "s": "AIAUSDT", "S": "SELL", "o": "STOP_MARKET", "cp": True,
+                         "X": "EXPIRED"}})
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.position_qty, e.client.sent[0][1])
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
+        self.assertEqual(len(e.client.sent), 1)
 
     def expiry_case(self):
         e = self.entered()
@@ -561,7 +674,7 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(e.client.sent[-1][3], True)
         self.assertEqual(e.state, "HALTED")
 
-    def test_trailing_exit_returns_flat_and_preserves_automatic_entries(self):
+    def test_trailing_exit_returns_flat_but_first_session_blocks_second_entry(self):
         e = self.engine()
         e.on_market(D("100"), 1000, 1000); e.start()
         e.on_market(D("99"), 2000, 2000)
@@ -571,6 +684,10 @@ class ArtDemoTest(unittest.TestCase):
         e.on_market(D("101.9"), 5000, 5000)
         self.assertEqual(e.state, "FLAT")
         self.assertTrue(e.new_entries)
+        self.assertIn("session_entry_limit_reached", e.entry_blocking_reasons())
+        e.on_market(D("100"), 6000, 6000)
+        e.on_market(D("104"), 7000, 7000)
+        self.assertEqual(len(e.client.sent), 2)
         self.assertEqual(e.client.sent[-1][3], True)
 
     def test_rejected_order_and_position_mismatch_halt(self):

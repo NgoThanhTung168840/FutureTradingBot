@@ -169,6 +169,8 @@ class Journal:
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_phase", '"RESERVED"'))
                 self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by test-only entry reservation' WHERE command IN ('start','resume') AND status='PENDING'", (now_ms(),))
             if command in {"stop_new_entries", "emergency_stop"}:
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("operator_armed", "false"))
+                self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by stop/emergency' WHERE command IN ('start','resume') AND status='PENDING'", (now_ms(),))
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_cancelled", "true"))
                 if self.get("test_entry_phase") == "DISPATCHING":
                     self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_stop_after_dispatch", "true"))
@@ -189,12 +191,17 @@ class Journal:
             self.db.rollback()
             raise
 
-    def arm_strategy_if_allowed(self):
+    def arm_strategy_if_allowed(self, command_id=None):
         """Serialize strategy arming against a test-only reservation."""
         self.db.execute("BEGIN IMMEDIATE")
         try:
             if self.get("test_entry_reserved", False) or self.get("test_only_cycle", False) or self.get("emergency_latched", False):
                 raise RuntimeError("Strategy arming blocked by test-only reservation or Emergency Stop")
+            if self.db.execute("SELECT 1 FROM commands WHERE command IN ('stop_new_entries','emergency_stop') AND id>? LIMIT 1",
+                               (command_id if command_id is not None else self.db.execute("SELECT COALESCE(MAX(id),0) FROM commands WHERE command='start'").fetchone()[0],)).fetchone():
+                raise RuntimeError("Strategy arming blocked by later stop/emergency command")
+            if self.entry_attempts():
+                raise RuntimeError("Strategy arming blocked: one Entry already attempted in this journal")
             self._create_session_in_transaction()
             self._require_session_in_transaction()
             self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("operator_armed", "true"))
@@ -382,6 +389,9 @@ class Journal:
 
     def intents(self):
         return self.db.execute("SELECT client_id,kind,status FROM intents").fetchall()
+
+    def entry_attempts(self):
+        return self.db.execute("SELECT COUNT(*) FROM intents WHERE kind='entry'").fetchone()[0]
 
     def intent_record(self, cid):
         return self.db.execute("SELECT kind,status FROM intents WHERE client_id=?", (cid,)).fetchone()
@@ -594,6 +604,8 @@ def symbol_rules(info: dict, symbol: str) -> dict:
     item = next((s for s in info["symbols"] if s["symbol"] == symbol), None)
     if not item or item.get("contractType") != "PERPETUAL" or item.get("status") != "TRADING":
         raise ValueError("Symbol unavailable as Demo USDT perpetual")
+    if "STOP_MARKET" not in item.get("orderTypes", []):
+        raise ValueError("Demo exchangeInfo does not confirm STOP_MARKET capability")
     filters = {f["filterType"]: f for f in item["filters"]}
     market = filters.get("MARKET_LOT_SIZE", {})
     return {"step": Decimal(filters["LOT_SIZE"]["stepSize"]),
@@ -813,6 +825,13 @@ def runtime_status(journal: Journal, cfg: Settings, *, checked_ms=None, process_
     else:
         last_market = snapshot.get("last_valid_market_wall_ms")
         result["last_valid_market_age_ms"] = max(0, checked_ms - last_market) if isinstance(last_market, int) else None
+        if not journal.get("operator_armed", False):
+            result["operator_armed"] = False
+            result["new_entries"] = False
+            result["entry_eligible"] = False
+            reasons = list(result.get("entry_blocking_reasons", []))
+            if "operator_disarmed" not in reasons: reasons.append("operator_disarmed")
+            result["entry_blocking_reasons"] = reasons
         if result["last_valid_market_age_ms"] is None or result["last_valid_market_age_ms"] > cfg.stale_ms:
             result["entry_eligible"] = False
             reasons = list(result.get("entry_blocking_reasons", []))
@@ -1138,13 +1157,15 @@ class Engine:
             self.journal.event("error", error_kind="stop_settlement", error=str(exc))
             return False
 
-    def start(self):
+    def start(self, command_id=None):
         if self.journal.get("test_entry_reserved", False) or self.journal.get("test_only_cycle", False):
             raise RuntimeError("Start blocked: test-only cycle reserved in this journal")
         if self.journal.get("emergency_latched", False):
             raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
         if self.state != "FLAT":
             raise RuntimeError(f"Start blocked: state={self.state}; explicit recovery/resume required")
+        if self.cfg.mode == "DEMO_TRADING" and self.journal.entry_attempts():
+            raise RuntimeError("Start blocked: one Entry already attempted in this journal")
         if self.journal.get("session_expired", False) or (self.journal.get("session_deadline_ms") is not None and now_ms() >= self.journal.get("session_deadline_ms")):
             raise RuntimeError("Start blocked: session_expired")
         if self.needs_fresh_anchor or self.strategy.flat_anchor is None:
@@ -1155,7 +1176,7 @@ class Engine:
             raise RuntimeError("Start blocked: exchange reconciliation failed")
         if self.state != "FLAT" or self.pending_id or not self.exchange_verified and self.cfg.mode == "DEMO_TRADING":
             raise RuntimeError("Start blocked: FLAT state or exchange verification changed during reconciliation")
-        self.journal.arm_strategy_if_allowed()
+        self.journal.arm_strategy_if_allowed(command_id)
         self.new_entries = True
         self.operator_armed = True
         self.journal.event("control", command="start")
@@ -1218,6 +1239,20 @@ class Engine:
             reasons.append("market_price_not_fresh")
         if {pending for pending, _ in self.journal.unresolved()} - {cid}:
             reasons.append("competing_intent")
+        return reasons
+
+    def strategy_dispatch_reasons(self, cid: str):
+        reasons = []
+        if self.state != "ENTRY_PENDING" or self.pending_id != cid: reasons.append("entry_intent_changed")
+        if not self.operator_armed or not self.new_entries or not self.journal.get("operator_armed", False):
+            reasons.append("operator_disarmed")
+        if self.journal.get("emergency_latched", False): reasons.append("emergency_latched")
+        if not self.exchange_verified or self.position_qty or self.stop_id: reasons.append("exchange_not_flat_verified")
+        if self.needs_fresh_anchor or not self.last_market_mono or (time.monotonic() - self.last_market_mono) * 1000 > self.cfg.stale_ms:
+            reasons.append("market_price_not_fresh")
+        if self.journal.entry_attempts() != 1 or {pending for pending, _ in self.journal.unresolved()} - {cid}:
+            reasons.append("competing_or_repeat_entry")
+        if self.orders + 1 > self.cfg.max_orders: reasons.append("protective_stop_order_slot_missing")
         return reasons
 
     def invalidate_market(self, reason: str, *, force_halt=False):
@@ -1362,12 +1397,20 @@ class Engine:
                 self.journal.begin_test_order_submission(cid)
                 self.journal.event("test_preflight_gate", step="final_dispatch_gate", passed=True,
                                    duration_ms=round((time.monotonic() - gate_started) * 1000), reason_codes=[])
+            else:
+                final_reasons = self.strategy_dispatch_reasons(cid)
+                if final_reasons:
+                    raise TestEntryCancelled(",".join(final_reasons))
             self.journal.event("order_request", client_id=cid, action="entry", side=side, quantity=qty,
                                signal_event_ms=event_ms, request_ms=now_ms(), origin=origin)
             try:
                 self.journal.require_session_for_dispatch()
             except RuntimeError as exc:
                 raise TestEntryCancelled(str(exc)) from exc
+            if origin == "strategy":
+                final_reasons = self.strategy_dispatch_reasons(cid)
+                if final_reasons:
+                    raise TestEntryCancelled(",".join(final_reasons))
             response = self.client.market_order(self.cfg.symbol, side, qty, cid)
             self.journal.event("order_ack", client_id=cid, response=response)
             self.reconcile_pending()
@@ -1394,8 +1437,8 @@ class Engine:
             raise RuntimeError("Test entry is restricted to Binance Demo")
         if side not in {"LONG", "SHORT"}:
             raise ValueError("Test entry side must be LONG or SHORT")
-        if self.cfg.max_notional > Decimal("6") or self.cfg.max_orders > 2:
-            raise RuntimeError("Test entry requires <=6 USDT notional and <=2 order cap")
+        if self.cfg.max_notional > Decimal("6") or self.cfg.max_orders != 2:
+            raise RuntimeError("Test entry requires <=6 USDT notional and exactly 2 order slots")
         if self.orders or self.journal.intents() or self.journal.get("test_only_cycle", False):
             raise RuntimeError("Test journal already contains an entry/order; no second cycle")
         if not self.journal.get("test_entry_reserved", False) or self.operator_armed or self.new_entries:
@@ -1687,12 +1730,14 @@ class Engine:
     def entry_blocking_reasons(self, *, for_test=False):
         reasons = []
         if self.cfg.mode == "DEMO_TRADING" and session_status(self.journal)["session_expired"]: reasons.append("session_expired")
+        if self.cfg.mode == "DEMO_TRADING" and self.journal.entry_attempts(): reasons.append("session_entry_limit_reached")
         if self.journal.get("test_entry_reserved", False) and not for_test: reasons.append("test_only_entry_reserved")
         if for_test:
             if not self.journal.get("test_entry_reserved", False): reasons.append("test_only_reservation_missing")
             if self.journal.get("test_entry_cancelled", False): reasons.append("test_only_cancelled")
             if self.operator_armed or self.new_entries: reasons.append("strategy_armed")
-        elif not self.operator_armed: reasons.append("operator_disarmed")
+        elif not self.operator_armed or (self.cfg.mode == "DEMO_TRADING" and not self.journal.get("operator_armed", False)):
+            reasons.append("operator_disarmed")
         if self.state != "FLAT": reasons.append("state_not_flat")
         if self.needs_fresh_anchor or self.strategy.flat_anchor is None: reasons.append("fresh_anchor_missing")
         if not self.last_market_mono or (time.monotonic() - self.last_market_mono) * 1000 > self.cfg.stale_ms:
@@ -1701,6 +1746,8 @@ class Engine:
         if self.journal.get("emergency_latched", False): reasons.append("emergency_latched")
         if self.position_qty or self.pending_id or self.stop_id: reasons.append("exposure_or_pending_order")
         if self.orders >= self.cfg.max_orders: reasons.append("order_limit_reached")
+        if self.cfg.mode == "DEMO_TRADING" and self.orders + 2 > self.cfg.max_orders:
+            reasons.append("protective_stop_order_slot_missing")
         if self.fees >= self.cfg.max_fee_budget: reasons.append("fee_budget_reached")
         return reasons
 
@@ -2007,7 +2054,7 @@ async def process_control(engine: Engine, config_path: str, preflight_jobs: list
         return
     command_id, control = claimed
     try:
-        if control == "start": await asyncio.to_thread(engine.start)
+        if control == "start": await asyncio.to_thread(engine.start, command_id)
         elif control == "resume": await asyncio.to_thread(engine.resume)
         elif control == "reconcile":
             if not await asyncio.to_thread(engine.reconcile):
