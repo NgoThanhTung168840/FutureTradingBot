@@ -91,6 +91,19 @@ The SQLite transaction immediately marks any PENDING or pre-dispatch PROCESSING 
 
 ## Failure path
 
+### Future supervised session deadline
+
+The 30-minute Demo Entry deadline is persisted once at the first authorized `start` or confirmed test-only reservation in a new journal. Inspect `session_started_ms`, `session_deadline_ms`, `session_remaining_ms` and `session_expired` in `status`. At expiry, `operator_armed=false` and `entry_blocking_reasons` includes `session_expired`; no fresh tick or reconnect can rearm Entry. An open position keeps its protective stop, and reduce-only Exit and reconciliation remain available. A stopped runner's `status` reads persisted deadline state; it never claims live exchange verification.
+
+Only after a **new, separate operator decision**, with the strategy DISARMED and journal and signed exchange both FLAT, a future supervised operator may request one extension to the original start plus 60 minutes:
+
+```powershell
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig --confirm-session-extension extend-session
+.\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig status
+```
+
+Confirm the extension command is `DONE` and inspect the new deadline. It never starts or resumes trading. This documented command is not authorization to run a Demo session now; Phase 2.4 remains NO-GO while Explicit Stop Cancellation is unverified.
+
 On partial fill, timeout, stop/local-exit race, reconciliation mismatch, missing fill event or orphan order, stop new entries and keep operator supervision. If the bot cannot reconcile, inspect signed position and both regular/Algo order lists in Demo UI. Keep a protective stop while exposure exists. Close any remaining exposure with the Demo UI's reduce-only/close-position control only under operator direction, then verify flat and handle orphan orders. Do not cancel protection before confirming flat. Preserve the journal and report the exact command IDs/statuses with credentials and account identifiers redacted. Do not begin a second cycle.
 
 After the attempt, the Agent can inspect the local journal and compare a sanitized `verify-demo` result supplied by the operator. An authenticated historical-order/trade API audit must be performed in the credentialed local environment before calling the branch PASS. See [Phase 2.3.2 result](../reports/art_phase2_3_2_local_exit_result.md).

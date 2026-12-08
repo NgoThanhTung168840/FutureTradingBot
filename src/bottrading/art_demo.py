@@ -24,6 +24,8 @@ DEMO_REST = "https://demo-fapi.binance.com"
 DEMO_WS = "wss://demo-fstream.binance.com"
 LIVE_PUBLIC_WS = "wss://fstream.binance.com"
 TERMINAL = {"FILLED", "CANCELED", "EXPIRED", "REJECTED", "EXPIRED_IN_MATCH"}
+SESSION_MS = 30 * 60 * 1000
+MAX_SESSION_MS = 60 * 60 * 1000
 
 
 class UncertainOrder(RuntimeError):
@@ -142,7 +144,7 @@ class Journal:
         self._telemetry_last_flush = time.monotonic()
 
     def enqueue_command(self, command: str) -> int:
-        allowed = {"start", "resume", "reconcile", "stop_new_entries", "close_position", "emergency_stop", "reset_emergency", "update_config", "test_entry_long", "test_entry_short"}
+        allowed = {"start", "resume", "reconcile", "stop_new_entries", "close_position", "emergency_stop", "reset_emergency", "update_config", "test_entry_long", "test_entry_short", "extend_session"}
         if command not in allowed:
             raise ValueError("Unknown control command")
         self.db.execute("BEGIN IMMEDIATE")
@@ -152,6 +154,8 @@ class Journal:
             if command in {"start", "resume"} and (self.get("test_entry_reserved", False) or self.get("test_only_cycle", False)):
                 raise RuntimeError("Test-only cycle reserved; no further start/resume in this journal")
             if command.startswith("test_entry_"):
+                if self.get("session_expired", False) or (self.get("session_deadline_ms") is not None and now_ms() >= self.get("session_deadline_ms")):
+                    raise RuntimeError("Session expired; a new verified operator decision is required")
                 if self.get("test_entry_cancelled", False):
                     raise RuntimeError("Test-only Entry was cancelled in this journal")
                 if self.db.execute("SELECT 1 FROM commands WHERE command IN ('test_entry_long','test_entry_short') LIMIT 1").fetchone():
@@ -161,6 +165,7 @@ class Journal:
                 if self.get("state") != "FLAT" or self.get("orders", 0) or self.get("pending_id") or self.get("stop_id") or self.db.execute("SELECT 1 FROM intents LIMIT 1").fetchone():
                     raise RuntimeError("Test-only reservation requires a clean FLAT journal")
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_reserved", "true"))
+                self._create_session_in_transaction()
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_phase", '"RESERVED"'))
                 self.db.execute("UPDATE commands SET status='REJECTED',finished_ms=?,error='invalidated by test-only entry reservation' WHERE command IN ('start','resume') AND status='PENDING'", (now_ms(),))
             if command in {"stop_new_entries", "emergency_stop"}:
@@ -190,6 +195,8 @@ class Journal:
         try:
             if self.get("test_entry_reserved", False) or self.get("test_only_cycle", False) or self.get("emergency_latched", False):
                 raise RuntimeError("Strategy arming blocked by test-only reservation or Emergency Stop")
+            self._create_session_in_transaction()
+            self._require_session_in_transaction()
             self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("operator_armed", "true"))
             self.db.commit()
         except Exception:
@@ -206,9 +213,89 @@ class Journal:
                 raise TestEntryCancelled("test_only_cancelled")
             if self.get("pending_id") != cid:
                 raise RuntimeError("Test-only pending intent changed before dispatch")
+            self._require_session_in_transaction()
             self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", ("test_entry_phase", '"DISPATCHING"'))
             self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
                             (now_ms(), "test_entry_dispatch_gate", json.dumps({"client_id": cid})))
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def _create_session_in_transaction(self):
+        if self.get("session_started_ms") is None:
+            current = now_ms()
+            for key, value in (("session_started_ms", current), ("session_deadline_ms", current + SESSION_MS),
+                               ("session_last_observed_ms", current), ("session_expired", False),
+                               ("session_extended", False)):
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", (key, json.dumps(value)))
+            self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
+                            (current, "session_started", json.dumps({"deadline_ms": current + SESSION_MS})))
+
+    def _require_session_in_transaction(self):
+        current = now_ms()
+        deadline = self.get("session_deadline_ms")
+        last = self.get("session_last_observed_ms")
+        if (deadline is None or self.get("session_expired", False) or current >= deadline or
+                (last is not None and current < last - 1000)):
+            raise RuntimeError("session_expired_or_clock_rollback")
+
+    def session_tick(self):
+        """Durably disarm on expiry or clock rollback; never alter exposure."""
+        current = now_ms()
+        deadline = self.get("session_deadline_ms")
+        if deadline is None or self.get("session_expired", False):
+            return False
+        last = self.get("session_last_observed_ms", current)
+        if current >= deadline or current < last - 1000:
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                if not self.get("session_expired", False):
+                    reason = "deadline" if current >= deadline else "clock_rollback"
+                    for key, value in (("session_expired", True), ("operator_armed", False)):
+                        self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", (key, json.dumps(value)))
+                    self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
+                                    (current, "session_expired", json.dumps({"reason": reason, "deadline_ms": deadline})))
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                raise
+            return True
+        # One durable high-water mark per second bounds clock rollback across restart.
+        if current - last >= 1000:
+            self.set("session_last_observed_ms", current)
+        return False
+
+    def require_session_for_dispatch(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            self._require_session_in_transaction()
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def extend_session_after_verification(self):
+        """Caller must first verify journal and signed exchange FLAT."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            started = self.get("session_started_ms")
+            if (started is None or self.get("session_extended", False) or
+                    self.get("emergency_latched", False) or self.get("operator_armed", False) or
+                    self.get("test_entry_reserved", False) or self.get("test_only_cycle", False) or
+                    self.get("state") != "FLAT" or Decimal(str(self.get("position_qty", "0"))) != 0 or
+                    self.get("pending_id") or self.get("stop_id") or self.unresolved() or
+                    now_ms() >= started + MAX_SESSION_MS):
+                raise RuntimeError("Session extension requires DISARMED, verified FLAT journal within 60 minutes")
+            current = now_ms()
+            if current < self.get("session_last_observed_ms", current) - 1000:
+                raise RuntimeError("Clock rollback blocks session extension")
+            for key, value in (("session_deadline_ms", started + MAX_SESSION_MS),
+                               ("session_extended", True), ("session_expired", False),
+                               ("session_last_observed_ms", current)):
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", (key, json.dumps(value)))
+            self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
+                            (current, "session_extended", json.dumps({"deadline_ms": started + MAX_SESSION_MS})))
             self.db.commit()
         except Exception:
             self.db.rollback()
@@ -704,6 +791,7 @@ def runtime_status(journal: Journal, cfg: Settings, *, checked_ms=None, process_
                   runner_heartbeat_age_ms=age, runner_heartbeat_ms=heartbeat_ms,
                   runtime_snapshot_valid=alive, last_market_issue=journal.get("last_market_issue"),
                   commands=journal.command_status(), unresolved_intents=journal.unresolved())
+    result.update(session_status(journal, checked_ms))
     if not alive:
         stop_id = journal.get("stop_id")
         terminal_reason = journal.get("protective_stop_terminal_reason")
@@ -730,7 +818,27 @@ def runtime_status(journal: Journal, cfg: Settings, *, checked_ms=None, process_
             reasons = list(result.get("entry_blocking_reasons", []))
             if "market_price_not_fresh" not in reasons: reasons.append("market_price_not_fresh")
             result["entry_blocking_reasons"] = reasons
+        if result["session_expired"]:
+            result["entry_eligible"] = False
+            result["operator_armed"] = False
+            result["new_entries"] = False
+            reasons = list(result.get("entry_blocking_reasons", []))
+            if "session_expired" not in reasons: reasons.append("session_expired")
+            result["entry_blocking_reasons"] = reasons
     return result
+
+
+def session_status(journal: Journal, checked_ms: int | None = None):
+    current = checked_ms if checked_ms is not None else now_ms()
+    started = journal.get("session_started_ms")
+    deadline = journal.get("session_deadline_ms")
+    expired = bool(journal.get("session_expired", False) or
+                   (deadline is not None and current >= deadline) or
+                   (journal.get("session_last_observed_ms") is not None and
+                    current < journal.get("session_last_observed_ms") - 1000))
+    return {"session_started_ms": started, "session_deadline_ms": deadline,
+            "session_remaining_ms": max(0, deadline - current) if deadline is not None and not expired else 0 if deadline is not None else None,
+            "session_expired": expired, "session_extended": journal.get("session_extended", False)}
 
 
 def publish_runtime(engine, runner_id: str, *, stopped=False):
@@ -1037,6 +1145,8 @@ class Engine:
             raise RuntimeError("Emergency Stop latched; confirmed reset and reconciliation required")
         if self.state != "FLAT":
             raise RuntimeError(f"Start blocked: state={self.state}; explicit recovery/resume required")
+        if self.journal.get("session_expired", False) or (self.journal.get("session_deadline_ms") is not None and now_ms() >= self.journal.get("session_deadline_ms")):
+            raise RuntimeError("Start blocked: session_expired")
         if self.needs_fresh_anchor or self.strategy.flat_anchor is None:
             raise RuntimeError("Start blocked: fresh market anchor missing")
         if not self.last_market_mono or (time.monotonic() - self.last_market_mono) * 1000 > self.cfg.stale_ms:
@@ -1066,6 +1176,22 @@ class Engine:
         self.journal.set("operator_armed", False)
         self.journal.event("control", command="stop_new_entries")
 
+    def session_tick(self):
+        if self.cfg.mode != "DEMO_TRADING":
+            return
+        if self.journal.session_tick():
+            self.new_entries = False
+            self.operator_armed = False
+
+    def extend_session(self):
+        if self.cfg.mode != "DEMO_TRADING" or self.state != "FLAT" or self.new_entries or self.operator_armed:
+            raise RuntimeError("Extension requires DISARMED Demo FLAT state")
+        if self.position_qty or self.pending_id or self.stop_id or self.journal.unresolved():
+            raise RuntimeError("Extension requires clean FLAT journal")
+        if not self.reconcile() or not self.exchange_verified or self.state != "FLAT":
+            raise RuntimeError("Extension requires signed exchange FLAT reconciliation")
+        self.journal.extend_session_after_verification()
+
     def risk_blocking_reasons(self, equity: Decimal | None = None):
         reasons = []
         if self.orders >= self.cfg.max_orders: reasons.append("order_limit_reached")
@@ -1087,6 +1213,7 @@ class Engine:
         if self.journal.get("test_entry_cancelled", False) or self.journal.get("emergency_latched", False):
             reasons.append("test_only_cancelled")
         if self.operator_armed or self.new_entries: reasons.append("strategy_armed")
+        if session_status(self.journal)["session_expired"]: reasons.append("session_expired")
         if self.needs_fresh_anchor or self.last_price is None or not self.last_market_mono or (time.monotonic() - self.last_market_mono) * 1000 > self.cfg.stale_ms:
             reasons.append("market_price_not_fresh")
         if {pending for pending, _ in self.journal.unresolved()} - {cid}:
@@ -1237,6 +1364,10 @@ class Engine:
                                    duration_ms=round((time.monotonic() - gate_started) * 1000), reason_codes=[])
             self.journal.event("order_request", client_id=cid, action="entry", side=side, quantity=qty,
                                signal_event_ms=event_ms, request_ms=now_ms(), origin=origin)
+            try:
+                self.journal.require_session_for_dispatch()
+            except RuntimeError as exc:
+                raise TestEntryCancelled(str(exc)) from exc
             response = self.client.market_order(self.cfg.symbol, side, qty, cid)
             self.journal.event("order_ack", client_id=cid, response=response)
             self.reconcile_pending()
@@ -1248,8 +1379,9 @@ class Engine:
             self.journal.intent_status(cid, "CANCELED")
             self.set_pending()
             self.orders -= 1; self.journal.set("orders", self.orders)
-            self.halt("Test-only Entry cancelled before MARKET dispatch")
-            self.journal.event("test_entry_cancelled", client_id=cid, reason=str(exc))
+            self.halt("Entry cancelled before MARKET dispatch")
+            self.journal.event("test_entry_cancelled" if origin == "test_only" else "entry_dispatch_blocked",
+                               client_id=cid, reason=str(exc))
             return False
         except Exception as exc:
             self.halt(f"entry outcome unresolved: {type(exc).__name__}")
@@ -1535,6 +1667,7 @@ class Engine:
 
     def status(self):
         return {"mode": self.cfg.mode, "symbol": self.cfg.symbol, "state": self.state,
+                **session_status(self.journal),
                 "emergency_latched": self.journal.get("emergency_latched", False),
                 "new_entries": self.new_entries, "operator_armed": self.operator_armed,
                 "entry_eligible": not self.entry_blocking_reasons(),
@@ -1553,6 +1686,7 @@ class Engine:
 
     def entry_blocking_reasons(self, *, for_test=False):
         reasons = []
+        if self.cfg.mode == "DEMO_TRADING" and session_status(self.journal)["session_expired"]: reasons.append("session_expired")
         if self.journal.get("test_entry_reserved", False) and not for_test: reasons.append("test_only_entry_reserved")
         if for_test:
             if not self.journal.get("test_entry_reserved", False): reasons.append("test_only_reservation_missing")
@@ -1776,6 +1910,7 @@ async def run_stream(engine: Engine, engine_config_path: str):
                                 await asyncio.to_thread(engine.journal.event, "quote_batch", **batch)
                             last_quote_flush = time.monotonic()
                         await asyncio.to_thread(engine.market_inactive, now_ms())
+                        await asyncio.to_thread(engine.session_tick)
                         if (inbox.qsize() > inbox.maxsize // 2 or user_inbox.qsize() > user_inbox.maxsize // 2) and not backlog_reported:
                             await asyncio.to_thread(engine.halt, "WebSocket queue backlog uncontrolled")
                             engine.journal.event("queue_backlog", queue_size=inbox.qsize(), user_queue_size=user_inbox.qsize(), max_size=inbox.maxsize)
@@ -1835,6 +1970,7 @@ async def run_stream(engine: Engine, engine_config_path: str):
             engine.journal.event("error", error_kind="stream", error=str(exc))
             deadline = time.monotonic() + backoff
             while time.monotonic() < deadline:
+                await asyncio.to_thread(engine.session_tick)
                 await process_control(engine, engine_config_path)
                 if time.monotonic() - last_runtime_publish >= 1:
                     publish_runtime(engine, runner_id)
@@ -1891,6 +2027,7 @@ async def process_control(engine: Engine, config_path: str, preflight_jobs: list
             if engine.position_qty or engine.pending_id:
                 raise RuntimeError("Emergency HALTED; exposure or pending order remains, use Demo UI")
         elif control == "reset_emergency": await asyncio.to_thread(engine.reset_emergency)
+        elif control == "extend_session": await asyncio.to_thread(engine.extend_session)
         elif control in {"test_entry_long", "test_entry_short"}:
             side = "LONG" if control.endswith("long") else "SHORT"
             if preflight_jobs is not None:
@@ -1911,7 +2048,8 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--algo-client-id")
     parser.add_argument("--confirm-emergency-reset", action="store_true")
-    parser.add_argument("command", choices=["run", "status", "positions", "performance", "verify-demo", "start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "reset-emergency", "update-config"])
+    parser.add_argument("--confirm-session-extension", action="store_true")
+    parser.add_argument("command", choices=["run", "status", "positions", "performance", "verify-demo", "start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "reset-emergency", "extend-session", "update-config"])
     args = parser.parse_args()
     cfg = Settings.load(args.config)
     if args.command in {"status", "performance", "positions"}:
@@ -1924,7 +2062,9 @@ def main():
         journal = Journal(cfg.db_path)
     if args.command == "reset-emergency" and not args.confirm_emergency_reset:
         raise ValueError("reset-emergency requires --confirm-emergency-reset after checking Demo UI")
-    if args.command in {"start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "reset-emergency", "update-config"}:
+    if args.command == "extend-session" and not args.confirm_session_extension:
+        raise ValueError("extend-session requires --confirm-session-extension after reviewing FLAT Demo account")
+    if args.command in {"start", "resume", "reconcile", "stop-new-entries", "close-position", "emergency-stop", "reset-emergency", "extend-session", "update-config"}:
         cid = journal.enqueue_command(args.command.replace("-", "_"))
         print(f"Command {cid} queued; inspect status and journal for confirmed outcome.")
         return

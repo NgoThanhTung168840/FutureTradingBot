@@ -1049,6 +1049,121 @@ class ArtDemoTest(unittest.TestCase):
         self.assertFalse(late["runner_alive"])
         self.assertIn("runner_not_confirmed", late["entry_blocking_reasons"])
 
+    def test_demo_session_deadline_disarms_flat_and_survives_restart(self):
+        e = self.engine()
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.start()
+        started = e.journal.get("session_started_ms")
+        deadline = e.journal.get("session_deadline_ms")
+        self.assertEqual(deadline - started, 30 * 60 * 1000)
+        publish_runtime(e, "session-runner")
+        snapshot = e.journal.get("runtime_snapshot")
+        snapshot["runner_heartbeat_ms"] = deadline
+        e.journal.set("runtime_snapshot", snapshot)
+        reported = runtime_status(e.journal, e.cfg, checked_ms=deadline,
+                                  process_probe=lambda pid: True)
+        self.assertTrue(reported["runner_alive"])
+        self.assertFalse(reported["entry_eligible"])
+        self.assertFalse(reported["operator_armed"])
+        self.assertTrue(reported["session_expired"])
+        with patch("bottrading.art_demo.now_ms", return_value=deadline):
+            e.session_tick()
+            self.assertFalse(e.status()["entry_eligible"])
+            self.assertIn("session_expired", e.status()["entry_blocking_reasons"])
+        self.assertFalse(e.operator_armed)
+        self.assertFalse(e.journal.get("operator_armed"))
+        self.assertEqual(e.state, "FLAT")
+        restarted = Engine(e.cfg, self.journal(), FakeClient())
+        restarted.initialize()
+        self.assertEqual(restarted.journal.get("session_deadline_ms"), deadline)
+        self.assertTrue(restarted.journal.get("session_expired"))
+        self.assertIn("session_expired", restarted.entry_blocking_reasons())
+
+    def test_deadline_blocks_market_dispatch_after_slow_preflight(self):
+        e = self.engine()
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.start()
+        deadline = e.journal.get("session_deadline_ms")
+        original_request = e.journal.event
+        def expire_after_request(kind, **payload):
+            original_request(kind, **payload)
+            if kind == "order_request":
+                e.journal.set("session_deadline_ms", now_ms() - 1)
+        with patch.object(e.journal, "event", side_effect=expire_after_request):
+            e.submit_entry("LONG", D("100"), current)
+        self.assertEqual(e.client.sent, [])
+        self.assertFalse(e.journal.unresolved())
+
+    def test_deadline_does_not_block_exit_or_protective_stop(self):
+        e = self.entered()
+        stop_id = e.stop_id
+        e.journal.set("session_deadline_ms", now_ms() - 1)
+        e.session_tick()
+        self.assertEqual(e.state, "LONG")
+        self.assertEqual(e.stop_id, stop_id)
+        self.assertFalse(e.operator_armed)
+        self.assertTrue(e.close_position(manual=True))
+        self.assertEqual(e.state, "FLAT")
+
+    def test_extension_requires_disarmed_signed_flat_and_caps_at_sixty_minutes(self):
+        e = self.engine()
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.start()
+        with self.assertRaisesRegex(RuntimeError, "DISARMED"):
+            e.extend_session()
+        e.stop_new_entries()
+        e.extend_session()
+        self.assertEqual(e.journal.get("session_deadline_ms") - e.journal.get("session_started_ms"), 60 * 60 * 1000)
+        self.assertFalse(e.operator_armed)
+        with self.assertRaisesRegex(RuntimeError, "extension requires"):
+            e.extend_session()
+
+    def test_clock_rollback_and_emergency_remain_fail_closed(self):
+        e = self.engine()
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.start()
+        observed = e.journal.get("session_last_observed_ms")
+        with patch("bottrading.art_demo.now_ms", return_value=observed - 2000):
+            e.session_tick()
+        self.assertTrue(e.journal.get("session_expired"))
+        self.assertFalse(e.operator_armed)
+        e.emergency_stop()
+        with self.assertRaises(RuntimeError):
+            e.extend_session()
+
+    def test_test_only_reservation_has_same_deadline_and_fresh_tick_cannot_rearm(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_notional=D("6"), max_orders=2)
+        current = now_ms()
+        e.on_market(D("50"), current, current)
+        e.journal.enqueue_command("test_entry_long")
+        deadline = e.journal.get("session_deadline_ms")
+        self.assertEqual(deadline - e.journal.get("session_started_ms"), 30 * 60 * 1000)
+        with patch("bottrading.art_demo.now_ms", return_value=deadline):
+            e.session_tick()
+        e.on_market(D("51"), current + 1, current + 1)
+        self.assertIn("session_expired", e.entry_blocking_reasons(for_test=True))
+        self.assertEqual(e.client.sent, [])
+        restarted = Engine(e.cfg, self.journal(), FakeClient())
+        restarted.initialize()
+        self.assertEqual(restarted.journal.get("session_deadline_ms"), deadline)
+        self.assertFalse(restarted.operator_armed)
+
+    def test_extension_refuses_exchange_exposure(self):
+        e = self.engine()
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.start()
+        e.stop_new_entries()
+        e.client.actual_positions = [{"symbol": "AIAUSDT", "positionAmt": "1", "positionSide": "BOTH"}]
+        with self.assertRaisesRegex(RuntimeError, "signed exchange FLAT"):
+            e.extend_session()
+        self.assertFalse(e.journal.get("session_extended"))
+
     def test_stopped_status_uses_persisted_expiry_recovery_not_stale_snapshot(self):
         e, stop_id = self.expiry_case()
         publish_runtime(e, "old-runner")
