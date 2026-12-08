@@ -60,3 +60,16 @@ At `fdcf2bf`, `reconcile_pending()` sets local position to zero before `cancel_s
 Only after separate `--apply-local-recovery --confirm-runner-stopped --confirm-expired-recovery` flags, a second signed audit, and a runner-alive check can SQLite atomically record `EXPIRED_AFTER_FLAT_VERIFIED`, evidence digest, clear the stop intent/ID, set the strategy FLAT and retain HALTED/DISARMED. The historical DELETE unknown outcome, `EXPIRED` event and old command result are preserved. No `CANCELED` status is fabricated. Late duplicate EXPIRED events for the completed stop are idempotent. See the [operator runbook](../guides/art_phase2_3_2_expired_stop_recovery.md).
 
 The Agent did **not** run the CLI against `supervised_006`, use Demo credentials, or modify that journal. Tests use temporary fake journals and fake exchange responses; they establish code behavior only. Final full offline `pytest -q --basetemp=.tmp\pytest-expiry-final`: **169 passed in 50.84 s**. Therefore the Phase 2.3.2 historical journal remains unresolved until a separately supervised local apply is performed after a fresh dry run. Exchange-side safety remains supported by the operator's signed audit; full SQLite/exchange consistency is pending that apply. Explicit Stop Cancellation remains FAIL and Phase 2.4 remains NO-GO.
+
+## 08/12/2026 — operator-applied recovery and final acceptance
+
+The operator subsequently ran a fresh signed Demo audit and explicitly applied the verified expiry recovery. A read-only Agent inspection of `supervised_006.sqlite3` now confirms `HALTED`, `position_qty=0`, `position_side=0`, `stop_id=null`, `operator_armed=false`, stop intent `EXPIRED_AFTER_FLAT_VERIFIED`, and `unresolved_intents=[]`. The recovery event at **06:28:32.783 UTC** has a matching recomputed evidence digest, records **212 AIA**, two trades, fees **0.00591586 USDT**, exchange Algo `EXPIRED` and DELETE outcome `UNKNOWN`. The original exit fill and journal net realized PnL **−0.01651586 USDT** remain unchanged. The operator's signed audit confirms the Binance position is FLAT, both Entry and reduce-only Exit are FILLED, and there are no regular or Algo open orders. No Agent exchange request or SQLite write was made for this verification.
+
+Two independent acceptance branches now have explicit outcomes:
+
+| Branch | Valid terminal evidence | `supervised_006` |
+|---|---|---|
+| **Verified Exchange-Terminal Completion** | Matching signed Algo `CANCELED` **or** signed Algo `EXPIRED` plus Exit FILLED, exchange FLAT, no open orders and a journal recovered as `EXPIRED_AFTER_FLAT_VERIFIED`. Keep the two terminal reasons distinct. | **PASS via EXPIRED_AFTER_FLAT_VERIFIED.** SQLite and signed exchange audit are consistent. |
+| **Explicit Stop Cancellation** | Evidence of the requested DELETE/cancellation and matching Algo `CANCELED`. | **NOT PASS.** DELETE outcome `UNKNOWN`; signed Algo `EXPIRED`. |
+
+The earlier PARTIAL/not PASS finding in this report describes the **pre-recovery** journal and is superseded for exchange-terminal completion by the operator-applied recovery above. It does not become evidence of explicit cancellation. With that branch still an acceptance criterion, Phase 2.3.2 remains **PARTIAL rather than FULL PASS**, and Phase 2.4 remains **NO-GO**. No additional supervised Demo round is required merely to restate the verified `EXPIRED` outcome.

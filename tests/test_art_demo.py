@@ -1016,6 +1016,43 @@ class ArtDemoTest(unittest.TestCase):
         self.assertFalse(late["runner_alive"])
         self.assertIn("runner_not_confirmed", late["entry_blocking_reasons"])
 
+    def test_stopped_status_uses_persisted_expiry_recovery_not_stale_snapshot(self):
+        e, stop_id = self.expiry_case()
+        publish_runtime(e, "old-runner")
+        old_snapshot = e.journal.get("runtime_snapshot")
+        self.assertEqual(old_snapshot["protective_stop_id"], stop_id)
+        evidence = audit_expired_stop(e.journal, e.client, e.cfg)["evidence"]
+        e.journal.finish_verified_stop_expiry(stop_id, evidence)
+        stopped = runtime_status(e.journal, e.cfg,
+                                 checked_ms=old_snapshot["runner_heartbeat_ms"],
+                                 process_probe=lambda pid: False)
+        self.assertFalse(stopped["runner_alive"])
+        self.assertEqual(stopped["state"], "HALTED")
+        self.assertEqual((stopped["position_qty"], stopped["position_side"]), ("0", 0))
+        self.assertIsNone(stopped["protective_stop_id"])
+        self.assertEqual(stopped["protective_stop_status"], "EXPIRED")
+        self.assertEqual(stopped["protective_stop_terminal_reason"], "EXPIRED_AFTER_FLAT_VERIFIED")
+        self.assertFalse(stopped["exchange_verified"])
+        self.assertFalse(stopped["operator_armed"])
+        self.assertFalse(stopped["entry_eligible"])
+        self.assertEqual(stopped["entry_blocking_reasons"], ["runner_not_confirmed"])
+        self.assertEqual(e.journal.get("runtime_snapshot"), old_snapshot)
+
+    def test_active_status_retains_runtime_snapshot_fields(self):
+        e = self.engine()
+        current = now_ms()
+        e.on_market(D("50"), current, current)
+        e.start()
+        publish_runtime(e, "active-runner")
+        snap = e.journal.get("runtime_snapshot")
+        active = runtime_status(e.journal, e.cfg,
+                                checked_ms=snap["runner_heartbeat_ms"],
+                                process_probe=lambda pid: True)
+        self.assertTrue(active["runner_alive"])
+        self.assertTrue(active["entry_eligible"])
+        self.assertEqual(active["state"], snap["state"])
+        self.assertEqual(active["protective_stop_id"], snap["protective_stop_id"])
+
     def test_out_of_order_market_event_cannot_change_anchor_or_open(self):
         e = self.engine("LIVE_SHADOW")
         e.on_market(D("100"), 2000, 2000); e.start()

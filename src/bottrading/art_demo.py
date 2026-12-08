@@ -705,10 +705,23 @@ def runtime_status(journal: Journal, cfg: Settings, *, checked_ms=None, process_
                   runtime_snapshot_valid=alive, last_market_issue=journal.get("last_market_issue"),
                   commands=journal.command_status(), unresolved_intents=journal.unresolved())
     if not alive:
-        result["operator_armed"] = False
-        result["entry_eligible"] = False
-        result["exchange_verified"] = False
-        result["entry_blocking_reasons"] = ["runner_not_confirmed"]
+        stop_id = journal.get("stop_id")
+        terminal_reason = journal.get("protective_stop_terminal_reason")
+        result.update(state=journal.get("state", "HALTED"),
+                      position_qty=str(journal.get("position_qty", "0")),
+                      position_side=journal.get("position_side", 0),
+                      protective_stop_id=stop_id,
+                      protective_stop_status=("EXPIRED" if terminal_reason == "EXPIRED_AFTER_FLAT_VERIFIED"
+                                              else None if not stop_id else "UNVERIFIED"),
+                      protective_stop_terminal_reason=terminal_reason,
+                      pending_id=journal.get("pending_id"), pending_order_status=None,
+                      orders=journal.get("orders", 0), fees=str(journal.get("fees", "0")),
+                      realized=str(journal.get("realized", "0")),
+                      emergency_latched=journal.get("emergency_latched", False),
+                      new_entries=False, operator_armed=False, entry_eligible=False,
+                      exchange_verified=False, needs_fresh_anchor=True,
+                      last_valid_market_age_ms=None,
+                      entry_blocking_reasons=["runner_not_confirmed"])
     else:
         last_market = snapshot.get("last_valid_market_wall_ms")
         result["last_valid_market_age_ms"] = max(0, checked_ms - last_market) if isinstance(last_market, int) else None
