@@ -111,3 +111,58 @@ New `test_preflight_step` and `test_preflight_gate` records include stage durati
 | Entry outcome | REJECTED, zero orders | FakeClient one Entry plus protective stop only when every final gate passed |
 
 The before column is authenticated Demo journal evidence; the after column is an offline FakeClient stress test and **does not prove Demo readiness**. Other regressions simulate stale price, signed position mismatch, insufficient equity, stop during background preflight, stop before dispatch and unknown MARKET outcome. Full offline `pytest -q --basetemp=.tmp\pytest-preflight-final2`: **162 passed in 34.05 s**. No Demo/Live order, `start` or `resume` was run by the Agent, and the Agent did not modify any supervised journal. Phase 2.3.2 local exit is still NOT RUN, and Phase 2.4 remains NO-GO.
+
+## 08/12/2026 — supervised_006 Local Exit and protective stop investigation
+
+The journal was opened with SQLite `mode=ro`; `PRAGMA quick_check=ok`. All times below are **UTC** (Bangkok = UTC+7). No credentials are available in this Agent environment, so the exchange state below is historical signed REST/user-stream evidence recorded by the runner, **not a fresh Agent query**.
+
+| UTC time; event ID | Evidence |
+|---|---|
+| 04:33:49.572–50.194; 477–479 | Test-only BUY MARKET 212 AIA, exchange order `516949663`, queried `FILLED` at 0.0279300. |
+| 04:33:50.540–51.125; 481–483 | Protective SELL STOP_MARKET, `clientAlgoId` suffix `...87187a`, `algoId=1000000320035640`, `closePosition=true`, trigger 0.02765; Algo query `NEW`, intent `ACTIVE`. |
+| 04:33:52.144–54.026; 485–500 | Signed snapshot: +212 AIA and active matching Algo; `exchange_verified=true`, transition LONG. User-stream entry TRADE records fee 0.00296058 USDT. Test command #1 DONE. |
+| 04:35:05.532–06.873; 527–534 | Command #2 `close_position`; signed pre-exit snapshot still +212 with active SELL stop. Bot sends SELL MARKET 212, `reduceOnly=true`; ACK returns `NEW`, order `516950069`. |
+| 04:35:07.284–08.265; 535–540 | Signed order query returns `FILLED`, 212 at 0.0278800. `reconcile_pending()` records exit intent FILLED and sets local position to zero. `cancel_algo()` raises `Unknown outcome for /fapi/v1/algoOrder`; no cancellation response is recorded. Bot HALTs, but command #2 is incorrectly marked DONE because control checks only `position_qty`. |
+| 04:35:08.271–08.298; 541–550 | Queued ORDER_TRADE_UPDATE NEW, ACCOUNT_UPDATE `pa=0`, then exit TRADE (fee 0.00295528, realized -0.0106). ALGO_UPDATE event 549 says `EXPIRED`, `S=SELL`, matching `caid`, `aid`, symbol, STOP_MARKET and `cp=true`. Event 550 HALTs with `protective Algo identity/side mismatch`. |
+| 04:35:26.405–04:39:04.115; 554–645 | Repeated **historical signed snapshots** show no nonzero positions, regular orders or open Algo orders. SQLite keeps stop intent ACTIVE/stop ID, so reconciliation repeatedly fails `stale or missing protective stop`. |
+
+The first failure is the **unknown DELETE outcome**. The journal cannot prove whether Binance received the DELETE. The ALGO_UPDATE payload reports `EXPIRED`, not `CANCELED`; therefore stop cancellation is **not verified**. Binance may have expired the close-position Algo after the position went flat, but the journal does not establish the precise cause. The later signed snapshots prove the account was flat and had no open orders **at those historical query times**. A current signed audit remains required.
+
+The side-mismatch root cause is directly confirmed: source `reconcile_pending()` called `set_position(0)` before the late ALGO_UPDATE, turning `position_side` into 0. The old ALGO handler inferred expected side as BUY whenever `position_side != 1`, while event 549 and the durable `stop_request` both say SELL. Client Algo ID, Algo ID, symbol, type and closePosition agree; side inference alone caused event 550. The same fragile comparison existed for stop execution events. Entry/Exit fills are distinct by `(symbol, orderId, tradeId)` in SQLite; the recorded total fees are 0.00591586 USDT and realized net is -0.01651586 USDT. No second entry or exit order appears in this journal.
+
+### Minimal code correction and limits
+
+Stop-side validation now reads the immutable `stop_request` for that client ID, including after restart. `cancel_stop()` records the DELETE acknowledgement when available, then requires a matching signed Algo query with terminal `CANCELED` plus no open Algo; absent or contradictory proof leaves the intent unresolved and HALTs without retrying DELETE. `close_position` returns success only after Exit FILLED, stop cleared, no pending/unresolved intent and a verified FLAT reconciliation; otherwise the command is REJECTED for supervised recovery. Late or duplicate Algo updates after a verified cancellation remain idempotent. A late `EXPIRED` after an unknown cancel remains HALTED and is **not relabeled CANCELED**. New regressions cover the late matching Algo event, duplicate event, cancellation timeout, restart with unresolved stop and contradictory terminal proof; existing tests cover partial fills and SQLite/exchange mismatch. Full offline `pytest -q --basetemp=.tmp\pytest-local-exit-full`: **165 passed in 32.84 s**. Tests use a fake exchange only; they cannot establish the current Demo account state or prove the old DELETE outcome.
+
+### Required current read-only Demo check
+
+The Agent process has neither `BINANCE_DEMO_API_KEY` nor `BINANCE_DEMO_API_SECRET`. With the runner stopped, the operator should run the following in the credentialed local PowerShell session; it performs signed **GET** calls only and prints a reduced audit, without keys or raw account data:
+
+```powershell
+$env:ART_AUDIT_CONFIG = "$env:USERPROFILE\.art-demo\demo.json"  # use the private config for supervised_006
+@'
+import json, os
+from bottrading.art_demo import Settings, DemoClient, DEMO_REST
+cfg = Settings.load(os.environ['ART_AUDIT_CONFIG'])
+assert cfg.mode == 'DEMO_TRADING' and cfg.symbol == 'AIAUSDT' and DEMO_REST == 'https://demo-fapi.binance.com'
+assert os.environ.get('BINANCE_DEMO_API_KEY') and os.environ.get('BINANCE_DEMO_API_SECRET')
+c = DemoClient(os.environ['BINANCE_DEMO_API_KEY'], os.environ['BINANCE_DEMO_API_SECRET'])
+c.sync_time()
+entry = 'art2_2b7dd23305314ff6a0d31dbbd72'
+exit_id = 'art2_a05e3335f950485fa75c50aa2df'
+stop = 'art2_36264f0c60d94fff89fc197187a'
+positions = [p for p in c.positions() if p.get('symbol') == cfg.symbol]
+regular = c.open_orders(cfg.symbol)
+algos = c.open_algo_orders(cfg.symbol)
+orders = {name: c.order(cfg.symbol, cid) for name, cid in [('entry', entry), ('exit', exit_id)]}
+algo = c.algo_order(stop)
+trades = c.user_trades(cfg.symbol, 1796704400000, 1796704600000)
+print(json.dumps({'endpoint': DEMO_REST, 'positions': [{'side':p.get('positionSide'),'qty':p.get('positionAmt')} for p in positions],
+  'regular_open_count':len(regular), 'algo_open_count':len(algos),
+  'orders':{k:{'status':v.get('status'),'side':v.get('side'),'executedQty':v.get('executedQty'),'avgPrice':v.get('avgPrice'),'reduceOnly':v.get('reduceOnly')} for k,v in orders.items()},
+  'stop':{'status':algo.get('algoStatus'),'side':algo.get('side'),'closePosition':algo.get('closePosition'),'algoId_matches':str(algo.get('algoId'))=='1000000320035640'},
+  'trade_count':len(trades),'fees':[{'orderId':t.get('orderId'),'qty':t.get('qty'),'commission':t.get('commission'),'realizedPnl':t.get('realizedPnl')} for t in trades if str(t.get('orderId')) in ('516949663','516950069')]}, indent=2))
+'@ | .\.venv\Scripts\python.exe -
+```
+
+Require position quantity zero, zero open regular/Algo orders, both orders FILLED and a matching terminal Algo status. If Algo status is EXPIRED, preserve that result; do not call it a successful cancellation. Do not run `verify-demo` concurrently with a runner. Do not repair `supervised_006` or send any order/cancel command as part of this audit. Phase 2.3.2 lifecycle is **PARTIAL**; Phase 2.4 remains **NO-GO**. A new supervised round should be considered only after current signed FLAT/no-orphan verification and offline regression checks, with separate authorization.

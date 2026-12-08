@@ -66,7 +66,7 @@ While the position and protective stop are still active, issue **one** local exi
 .\.venv\Scripts\python.exe -m bottrading.art_demo --config $demoConfig status
 ```
 
-Require the close command `DONE`; `order_request` action `exit`, `reduce_only=true`, opposite side and exact remaining quantity; exchange exit order `FILLED`; final position zero; protective Algo cancellation confirmed; no regular or Algo open orders; SQLite `FLAT`, stop ID null, no unresolved intent. Check fill events, commission, realized PnL and command statuses. Once flat, stop Terminal A with Ctrl+C and perform the final read-only `verify-demo` again. The journal and Demo UI must agree. If any outcome is unknown, **do not retry** an order.
+Require the close command `DONE`; `order_request` action `exit`, `reduce_only=true`, opposite side and exact remaining quantity; exchange exit order `FILLED`; final position zero; protective Algo **terminal CANCELED** confirmed by a signed query; no regular or Algo open orders; SQLite `FLAT`, stop ID null, no unresolved intent. Check fill events, commission, realized PnL and command statuses. The old `supervised_006` command was marked DONE despite an unknown cancel outcome, so its DONE alone is not proof. With updated code, an incomplete lifecycle rejects the command and requires supervised recovery; an `EXPIRED` Algo event is not a confirmed bot cancellation. Once flat, stop Terminal A with Ctrl+C and perform the final read-only verification again. The journal and Demo UI must agree. If any outcome is unknown, **do not retry** an order or DELETE.
 
 ## Test-only Entry route for a separately authorized future cycle
 

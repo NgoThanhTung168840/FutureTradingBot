@@ -172,6 +172,65 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM events WHERE kind='fill'").fetchone()[0], 2)
         self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM fills").fetchone()[0], 2)
 
+    def test_local_exit_uses_placement_side_for_late_algo_event(self):
+        e = self.entered()
+        stop_id = e.stop_id
+        e.close_position(manual=True)
+        self.assertEqual(e.state, "FLAT")
+        self.assertEqual(e.expected_stop_side(stop_id), "SELL")
+        late = {"e": "ALGO_UPDATE", "o": {"caid": stop_id, "aid": 42, "s": "AIAUSDT",
+                "o": "STOP_MARKET", "cp": True, "S": "SELL", "X": "CANCELED"}}
+        e.on_user_event(late)
+        e.on_user_event(late)
+        self.assertEqual(e.state, "FLAT")
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "CANCELED"))
+
+    def test_unknown_stop_cancel_rejects_close_command_without_retry(self):
+        e = self.entered()
+        stop_id = e.stop_id
+        calls = []
+        def unknown(cid):
+            calls.append(cid)
+            raise UncertainOrder("unknown cancel outcome")
+        e.client.cancel_algo = unknown
+        command_id = e.journal.enqueue_command("close_position")
+        asyncio.run(process_control(e, "unused.json"))
+        self.assertEqual(calls, [stop_id])
+        self.assertEqual(e.journal.command_status(1)[0][2], "REJECTED")
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.position_qty, D("0"))
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
+        self.assertEqual(e.expected_stop_side(stop_id), "SELL")
+        e.on_user_event({"e": "ALGO_UPDATE", "o": {"caid": stop_id, "aid": 42,
+                        "s": "AIAUSDT", "o": "STOP_MARKET", "cp": True,
+                        "S": "SELL", "X": "EXPIRED"}})
+        self.assertEqual(calls, [stop_id])
+        self.assertNotEqual(e.journal.last_event("transition")["reason"],
+                            "protective Algo identity/side mismatch")
+        restarted = Engine(e.cfg, self.journal(), e.client)
+        self.assertEqual(restarted.expected_stop_side(stop_id), "SELL")
+        restarted.on_user_event({"e": "ALGO_UPDATE", "o": {"caid": stop_id, "aid": 42,
+                                 "s": "AIAUSDT", "o": "STOP_MARKET", "cp": True,
+                                 "S": "SELL", "X": "EXPIRED"}})
+        self.assertEqual(restarted.state, "HALTED")
+        self.assertEqual(calls, [stop_id])
+
+    def test_stop_cancel_requires_matching_terminal_proof(self):
+        e = self.entered()
+        stop_id = e.stop_id
+        original = e.client.algo_order
+        def wrong_terminal(cid):
+            reply = original(cid)
+            if reply["algoStatus"] == "CANCELED":
+                reply["side"] = "BUY"
+            return reply
+        e.client.algo_order = wrong_terminal
+        command_id = e.journal.enqueue_command("close_position")
+        asyncio.run(process_control(e, "unused.json"))
+        self.assertEqual(e.journal.command_status(1)[0][2], "REJECTED")
+        self.assertEqual(e.state, "HALTED")
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
+
     def _stop_event(self, e, status):
         return {"e": "ALGO_UPDATE", "o": {"caid": e.stop_id, "aid": 42, "s": "AIAUSDT",
                  "o": "STOP_MARKET", "cp": True, "S": "SELL" if e.position_side == 1 else "BUY",

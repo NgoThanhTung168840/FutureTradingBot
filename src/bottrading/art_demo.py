@@ -794,6 +794,13 @@ class Engine:
         self.stop_id = cid
         self.journal.set("stop_id", cid)
 
+    def expected_stop_side(self, cid):
+        """Use the durable placement intent, including after local exposure becomes flat."""
+        row = self.journal.db.execute(
+            "SELECT payload FROM events WHERE kind='stop_request' AND json_extract(payload,'$.client_id')=? ORDER BY id DESC LIMIT 1",
+            (cid,)).fetchone()
+        return json.loads(row[0]).get("side") if row else None
+
     def set_position(self, signed: Decimal):
         self.position_qty = abs(signed)
         self.position_side = 1 if signed > 0 else -1 if signed < 0 else 0
@@ -854,7 +861,7 @@ class Engine:
                 return
             if self.stop_id and order.get("c") == self.stop_id and (
                     order.get("s") != self.cfg.symbol or
-                    order.get("S") != ("SELL" if self.position_side == 1 else "BUY") or
+                    order.get("S") != self.expected_stop_side(self.stop_id) or
                     order.get("R") is not True or order.get("cp") is not True):
                 self.journal.set("stop_requires_review", True)
                 self.halt("protective stop execution identity mismatch")
@@ -907,7 +914,7 @@ class Engine:
                 self.halt("unmatched Algo update; supervised reconciliation")
                 return
             if (algo.get("o") != "STOP_MARKET" or algo.get("cp") is not True or
-                    algo.get("S") != ("SELL" if self.position_side == 1 else "BUY") or
+                    algo.get("S") != self.expected_stop_side(self.stop_id) or
                     (self.journal.expected_algo_id(self.stop_id) is not None and
                      str(algo.get("aid")) != str(self.journal.expected_algo_id(self.stop_id)))):
                 self.halt("protective Algo identity/side mismatch")
@@ -945,7 +952,7 @@ class Engine:
                                positions=positions, open_orders=regular, open_algos=algos)
             if (algo.get("clientAlgoId") != cid or algo.get("algoStatus") != "FINISHED" or
                     algo.get("orderType") != "STOP_MARKET" or algo.get("closePosition") is not True or
-                    algo.get("side") != ("SELL" if self.position_side == 1 else "BUY") or
+                    algo.get("side") != self.expected_stop_side(cid) or
                     (self.journal.expected_algo_id(cid) is not None and
                      str(algo.get("algoId")) != str(self.journal.expected_algo_id(cid)))):
                 return False
@@ -1418,7 +1425,15 @@ class Engine:
         try:
             if any(Decimal(str(p["positionAmt"])) != 0 for p in self.client.positions() if p["symbol"] == self.cfg.symbol):
                 raise RuntimeError("cannot cancel protective stop while exposure remains")
-            self.client.cancel_algo(cid)
+            response = self.client.cancel_algo(cid)
+            self.journal.event("stop_cancel_ack", client_id=cid, response=response)
+            terminal = self.client.algo_order(cid)
+            self.journal.event("stop_cancel_query", client_id=cid, algo=terminal)
+            if (terminal.get("clientAlgoId") != cid or terminal.get("algoStatus") != "CANCELED" or
+                    terminal.get("symbol") != self.cfg.symbol or terminal.get("side") != self.expected_stop_side(cid) or
+                    (self.journal.expected_algo_id(cid) is not None and
+                     str(terminal.get("algoId")) != str(self.journal.expected_algo_id(cid)))):
+                raise RuntimeError("protective stop cancellation lacks matching terminal CANCELED proof")
             if any(o["clientAlgoId"] == cid for o in self.client.open_algo_orders(self.cfg.symbol)):
                 raise RuntimeError("protective stop still active after cancel")
             self.journal.intent_status(cid, "CANCELED")
@@ -1434,17 +1449,17 @@ class Engine:
         if manual:
             self.stop_new_entries()
         if self.cfg.mode != "DEMO_TRADING" or self.pending_id:
-            return
+            return False
         if force:
             actual = [p for p in self.client.positions() if Decimal(str(p["positionAmt"])) != 0]
             if len(actual) > 1 or any(p["symbol"] != self.cfg.symbol for p in actual):
                 self.halt("emergency position ambiguous; use Demo UI")
-                return
+                return False
             self.set_position(Decimal(str(actual[0]["positionAmt"])) if actual else Decimal("0"))
         elif not self.reconcile():
-            return
+            return False
         if self.position_qty <= 0:
-            return
+            return False
         cid = self.journal.intent("exit")
         self.set_pending(cid, "exit")
         self.transition("EXIT_PENDING", "reduce-only exit submitted")
@@ -1459,6 +1474,9 @@ class Engine:
         except Exception as exc:
             self.halt("exit outcome unknown; reconcile")
             self.journal.event("error", error_kind="exit", client_id=cid, error=str(exc))
+        return (self.state == "FLAT" and self.exchange_verified and self.position_qty == 0 and
+                not self.stop_id and not self.pending_id and
+                self.pending_order_status == "FILLED" and not self.journal.unresolved())
 
     def emergency_stop(self):
         self.journal.set("emergency_latched", True)
@@ -1818,9 +1836,9 @@ async def process_control(engine: Engine, config_path: str, preflight_jobs: list
                 await asyncio.to_thread(engine.halt, "Test-only stop after MARKET dispatch; supervised recovery")
                 raise RuntimeError("Test-only MARKET may have been sent; stop did not cancel it")
         elif control == "close_position":
-            await asyncio.to_thread(engine.close_position, manual=True)
-            if engine.position_qty:
-                raise RuntimeError("Position remains open; inspect exchange and pending order")
+            completed = await asyncio.to_thread(engine.close_position, manual=True)
+            if not completed:
+                raise RuntimeError("Close lifecycle incomplete: verify exit FILLED, stop CANCELED and exchange FLAT; supervised recovery")
         elif control == "emergency_stop":
             await asyncio.to_thread(engine.emergency_stop)
             if engine.position_qty or engine.pending_id:
