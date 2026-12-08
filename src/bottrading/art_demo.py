@@ -291,7 +291,7 @@ class Journal:
         self.event("intent_status", client_id=cid, status=status)
 
     def unresolved(self):
-        return self.db.execute("SELECT client_id,kind FROM intents WHERE status NOT IN ('FILLED','CANCELED','EXPIRED','REJECTED','EXPIRED_IN_MATCH')").fetchall()
+        return self.db.execute("SELECT client_id,kind FROM intents WHERE status NOT IN ('FILLED','CANCELED','EXPIRED','EXPIRED_AFTER_FLAT_VERIFIED','REJECTED','EXPIRED_IN_MATCH')").fetchall()
 
     def intents(self):
         return self.db.execute("SELECT client_id,kind,status FROM intents").fetchall()
@@ -327,6 +327,39 @@ class Journal:
             self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
                             (now_ms(), "transition", json.dumps({"old": old_state, "new": "HALTED",
                              "reason": "protective stop filled; exchange flat verified; operator review required"})))
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def finish_verified_stop_expiry(self, cid: str, evidence: dict):
+        """Local-only, atomic terminal classification after an independent signed audit."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            if (self.get("state") != "HALTED" or self.get("stop_id") != cid or
+                    Decimal(str(self.get("position_qty", "0"))) != 0 or self.get("pending_id") or
+                    self.get("operator_armed", False)):
+                raise RuntimeError("local recovery state changed")
+            if (self.unresolved() != [(cid, "protective_stop")] or
+                    self.db.execute("SELECT 1 FROM commands WHERE status IN ('PENDING','PROCESSING','UNCERTAIN') LIMIT 1").fetchone()):
+                raise RuntimeError("competing intent or command during recovery")
+            self.db.execute("UPDATE intents SET status='EXPIRED_AFTER_FLAT_VERIFIED' WHERE client_id=? AND kind='protective_stop' AND status='ACTIVE'", (cid,))
+            if self.db.execute("SELECT changes()").fetchone()[0] != 1:
+                raise RuntimeError("protective stop intent no longer ACTIVE")
+            price = Decimal(str(evidence["exit_avg_price"]))
+            if price <= 0:
+                raise RuntimeError("verified exit price missing")
+            strategy = {"side": 0, "entry": None, "high": None, "low": None,
+                        "flat_anchor": str(price), "flat_high": str(price), "flat_low": str(price)}
+            for key, value in {"stop_id": None, "state": "HALTED", "operator_armed": False,
+                               "stop_requires_review": False, "protective_stop_terminal_reason":
+                               "EXPIRED_AFTER_FLAT_VERIFIED", "strategy": strategy,
+                               "position_side": 0, "position_qty": "0"}.items():
+                self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)", (key, json.dumps(value)))
+            self.db.execute("INSERT INTO events(ts_ms,kind,payload) VALUES(?,?,?)",
+                            (now_ms(), "stop_expiry_recovered", json.dumps({"client_id": cid,
+                             "terminal_reason": "EXPIRED_AFTER_FLAT_VERIFIED", "exchange_algo_status": "EXPIRED",
+                             "delete_outcome": "UNKNOWN", "evidence": evidence}, sort_keys=True)))
             self.db.commit()
         except Exception:
             self.db.rollback()
@@ -908,7 +941,8 @@ class Engine:
             if not self.stop_id:
                 completed = self.journal.intent_record(algo.get("caid"))
                 if (completed == ("protective_stop", "FILLED") and algo.get("X") in {"TRIGGERING", "TRIGGERED", "FINISHED"}) or (
-                        completed == ("protective_stop", "CANCELED") and algo.get("X") == "CANCELED"):
+                        completed == ("protective_stop", "CANCELED") and algo.get("X") == "CANCELED") or (
+                        completed == ("protective_stop", "EXPIRED_AFTER_FLAT_VERIFIED") and algo.get("X") == "EXPIRED"):
                     return  # late duplicate event after verified fill or local cancellation
             if not self.stop_id or algo.get("caid") != self.stop_id or algo.get("s") != self.cfg.symbol:
                 self.halt("unmatched Algo update; supervised reconciliation")

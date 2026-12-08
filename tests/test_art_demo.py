@@ -20,6 +20,7 @@ from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Setting
                                  stop_trigger, process_control, run_stream,
                                  demo_account_safety_gate, stream_heartbeat_stale)
 from bottrading.art_demo_recovery import audit_stop
+from bottrading.art_demo_expiry_recovery import audit_expired_stop
 from bottrading import art_demo_test_harness
 from bottrading.art_demo import runtime_status, publish_runtime, now_ms, test_market_quantity as size_test_market_quantity
 from bottrading.art_demo import complete_test_preflights, collect_test_preflight, next_stream_item, process_market_message, latency_summary
@@ -230,6 +231,96 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(e.journal.command_status(1)[0][2], "REJECTED")
         self.assertEqual(e.state, "HALTED")
         self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
+
+    def expiry_case(self):
+        e = self.entered()
+        entry_id, entry_qty = e.client.sent[0][2], e.client.sent[0][1]
+        stop_id = e.stop_id
+        def unknown(cid):
+            raise UncertainOrder("Unknown outcome for /fapi/v1/algoOrder; reconcile before any new request")
+        e.client.cancel_algo = unknown
+        e.close_position(manual=True)
+        exit_id = e.client.sent[-1][2]
+        e.client.stops[stop_id]["algoStatus"] = "EXPIRED"
+        for cid, order_id, trade_id, fee, pnl in ((entry_id, 1, 101, "0.01", "0"),
+                                                   (exit_id, 2, 102, "0.01", "0")):
+            e.on_user_event({"e": "ORDER_TRADE_UPDATE", "o": {"x": "TRADE", "X": "FILLED",
+                             "s": "AIAUSDT", "c": cid, "i": order_id, "t": trade_id,
+                             "l": str(entry_qty), "L": "100", "n": fee, "rp": pnl}})
+        e.on_user_event({"e": "ALGO_UPDATE", "o": {"caid": stop_id, "aid": 42,
+                         "s": "AIAUSDT", "S": "SELL", "o": "STOP_MARKET", "cp": True,
+                         "X": "EXPIRED"}})
+        e.client.history_trades = [
+            {"orderId": order_id, "id": trade_id, "qty": str(entry_qty),
+             "commissionAsset": "USDT", "commission": "0.01", "realizedPnl": "0"}
+            for order_id, trade_id in ((1, 101), (2, 102))]
+        return e, stop_id
+
+    def test_verified_expiry_recovery_is_atomic_and_idempotent(self):
+        e, stop_id = self.expiry_case()
+        read_only = Journal.open_read_only(str(self.path))
+        self.addCleanup(read_only.db.close)
+        result = audit_expired_stop(read_only, e.client, e.cfg)
+        self.assertTrue(result["passed"], result)
+        self.assertEqual(read_only.intent_record(stop_id), ("protective_stop", "ACTIVE"))
+        e.journal.finish_verified_stop_expiry(stop_id, result["evidence"])
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "EXPIRED_AFTER_FLAT_VERIFIED"))
+        self.assertIsNone(e.journal.get("stop_id"))
+        self.assertEqual(e.journal.get("state"), "HALTED")
+        self.assertFalse(e.journal.get("operator_armed", False))
+        self.assertEqual(e.journal.unresolved(), [])
+        self.assertFalse(audit_expired_stop(read_only, e.client, e.cfg)["passed"])
+        with self.assertRaises(RuntimeError):
+            e.journal.finish_verified_stop_expiry(stop_id, result["evidence"])
+        restarted = Engine(e.cfg, self.journal(), e.client)
+        restarted.on_user_event({"e": "ALGO_UPDATE", "o": {"caid": stop_id, "X": "EXPIRED"}})
+        self.assertEqual(restarted.state, "HALTED")
+        self.assertEqual(e.journal.db.execute("SELECT COUNT(*) FROM events WHERE kind='stop_expiry_recovered'").fetchone()[0], 1)
+
+    def test_expiry_recovery_fails_closed_on_exchange_and_history_mismatch(self):
+        e, stop_id = self.expiry_case()
+        def check(): return audit_expired_stop(e.journal, e.client, e.cfg)
+        self.assertTrue(check()["passed"])
+        e.client.actual_positions = [{"symbol": "AIAUSDT", "positionAmt": "1"}]
+        self.assertIn("exchange_exposure_or_open_orders", check()["reasons"])
+        e.client.actual_positions = []
+        e.client.stops[stop_id]["algoStatus"] = "NEW"
+        self.assertIn("exchange_exposure_or_open_orders", check()["reasons"])
+        e.client.stops[stop_id]["algoStatus"] = "EXPIRED"
+        e.client.stops[stop_id]["actualOrderId"] = "99"
+        self.assertIn("algo_identity_terminal_or_trigger_mismatch", check()["reasons"])
+        e.client.stops[stop_id]["actualOrderId"] = ""
+        e.client.history_trades.append({"orderId": 99, "id": 103, "qty": "1",
+                                        "commissionAsset": "USDT", "commission": "0", "realizedPnl": "0"})
+        self.assertIn("unexpected_or_missing_trade_history", check()["reasons"])
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
+
+    def test_expiry_recovery_rejects_wrong_algo_and_missing_order_history(self):
+        e, stop_id = self.expiry_case()
+        self.assertTrue(audit_expired_stop(e.journal, e.client, e.cfg)["passed"])
+        e.client.stops[stop_id]["algoId"] = 999
+        self.assertIn("algo_identity_terminal_or_trigger_mismatch",
+                      audit_expired_stop(e.journal, e.client, e.cfg)["reasons"])
+        e.client.stops[stop_id]["algoId"] = 42
+        original = e.client.all_orders
+        e.client.all_orders = lambda *args: original(*args)[:1]
+        self.assertIn("unexpected_or_missing_order_history",
+                      audit_expired_stop(e.journal, e.client, e.cfg)["reasons"])
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
+
+    def test_expiry_recovery_rejects_pending_command_and_wrong_symbol(self):
+        e, stop_id = self.expiry_case()
+        evidence = audit_expired_stop(e.journal, e.client, e.cfg)["evidence"]
+        e.journal.enqueue_command("reconcile")
+        self.assertIn("unresolved_control_command", audit_expired_stop(e.journal, e.client, e.cfg)["reasons"])
+        with self.assertRaises(RuntimeError):
+            e.journal.finish_verified_stop_expiry(stop_id, evidence)
+        self.assertEqual(e.journal.intent_record(stop_id), ("protective_stop", "ACTIVE"))
+        e.journal.db.execute("UPDATE commands SET status='REJECTED' WHERE status='PENDING'")
+        e.journal.db.commit()
+        wrong = replace(e.cfg, symbol="OTHERUSDT")
+        self.assertIn("journal_environment_or_symbol_mismatch",
+                      audit_expired_stop(e.journal, e.client, wrong)["reasons"])
 
     def _stop_event(self, e, status):
         return {"e": "ALGO_UPDATE", "o": {"caid": e.stop_id, "aid": 42, "s": "AIAUSDT",
