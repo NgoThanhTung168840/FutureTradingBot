@@ -25,6 +25,7 @@ from bottrading import art_demo_test_harness
 from bottrading.art_demo_session_report import summarize_session
 from bottrading.art_demo import runtime_status, publish_runtime, now_ms, test_market_quantity as size_test_market_quantity
 from bottrading.art_demo import complete_test_preflights, collect_test_preflight, next_stream_item, process_market_message, latency_summary
+from bottrading.art_demo import PeriodicReconciliation
 
 
 def config(path, mode="DEMO_TRADING"):
@@ -1628,6 +1629,85 @@ class ArtDemoTest(unittest.TestCase):
         kinds = {row[0] for row in reopened.db.execute("SELECT kind FROM events")}
         self.assertTrue({"intent", "fill", "exchange_snapshot", "transition"} <= kinds)
         self.assertEqual(reopened.unresolved(), [(cid, "entry")])
+
+    def test_periodic_slow_rest_keeps_market_fifo_and_blocks_entry(self):
+        e = self.engine()
+        original = e.client.positions
+        def slow_positions():
+            time.sleep(5.5)
+            return original()
+        e.client.positions = slow_positions
+        async def scenario():
+            periodic = PeriodicReconciliation(e)
+            market = asyncio.Queue()
+            seen = []
+            waits = []
+            self.assertTrue(periodic.start())
+            self.assertFalse(periodic.start())  # no overlapping GETs
+            index = 0
+            until = time.monotonic() + 8
+            while not periodic.task.done() and time.monotonic() < until:
+                event_ms = now_ms()
+                market.put_nowait((index, event_ms, time.monotonic()))
+                await asyncio.sleep(0.01)
+                number, event_ms, enqueued = market.get_nowait()
+                waits.append((time.monotonic() - enqueued) * 1000)
+                e.on_market(D("100"), event_ms, event_ms, processed_ms=now_ms())
+                seen.append(number)
+                self.assertEqual(e.state, "FLAT")
+                self.assertFalse(e.exchange_verified)
+                index += 1
+            self.assertGreater(len(seen), 300)
+            self.assertEqual(seen, list(range(len(seen))))
+            self.assertLess(max(waits), 5000)
+            print("periodic_stress", {"events": len(seen),
+                                      "queue_wait_ms": latency_summary(waits),
+                                      "rest_delay_ms": 5500})
+            await periodic.task
+            periodic.poll()
+            self.assertTrue(e.exchange_verified)
+            self.assertFalse(periodic.engine.periodic_reconcile_pending)
+        asyncio.run(scenario())
+        self.assertFalse(e.client.sent)
+
+    def test_periodic_discards_snapshot_after_lifecycle_change(self):
+        e = self.engine()
+        gate = threading.Event()
+        began = threading.Event()
+        original = e.client.positions
+        def held_positions():
+            began.set()
+            gate.wait(2)
+            return original()
+        e.client.positions = held_positions
+        async def scenario():
+            periodic = PeriodicReconciliation(e)
+            periodic.start()
+            await asyncio.to_thread(began.wait, 1)
+            e.journal.event("order_request", action="entry", client_id="fake")
+            gate.set()
+            await periodic.task
+            periodic.poll()
+            self.assertFalse(e.exchange_verified)
+            self.assertTrue(periodic.needs_retry)
+            self.assertFalse(e.client.sent)
+        asyncio.run(scenario())
+
+    def test_periodic_failure_halts_and_shutdown_drains_worker(self):
+        e = self.engine()
+        def failed_positions():
+            raise TimeoutError("signed GET timeout")
+        e.client.positions = failed_positions
+        async def scenario():
+            periodic = PeriodicReconciliation(e)
+            periodic.start()
+            await asyncio.sleep(0.02)
+            periodic.poll()
+            self.assertEqual(e.state, "HALTED")
+            self.assertFalse(e.exchange_verified)
+            self.assertFalse(periodic.needs_retry)
+            await periodic.shutdown()
+        asyncio.run(scenario())
 
 
 if __name__ == "__main__": unittest.main()

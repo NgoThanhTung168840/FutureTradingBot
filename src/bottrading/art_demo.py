@@ -928,6 +928,7 @@ class Engine:
         self.pending_created_ms = journal.get("pending_created_ms")
         self.stop_id = journal.get("stop_id")
         self.exchange_verified = False
+        self.periodic_reconcile_pending = False
         self.protective_stop_status = None
         self.pending_order_status = None
         self.last_market_ms = 0
@@ -1305,8 +1306,11 @@ class Engine:
         if self.state not in {"FLAT", "LONG", "SHORT"}:
             return
         if self.cfg.mode == "DEMO_TRADING" and not self.exchange_verified:
-            self.halt("market signal before exchange verification")
-            return
+            if not self.periodic_reconcile_pending:
+                self.halt("market signal before exchange verification")
+                return
+            if self.state == "FLAT":
+                return  # Keep the anchor current, but never open from an unverified snapshot.
         signal = self.strategy.observe(price)
         if not signal:
             return
@@ -1807,6 +1811,15 @@ class Engine:
             self.journal.event("reconcile_timing", duration_ms=round((time.monotonic() - started) * 1000),
                                verified=self.exchange_verified)
 
+    def reconciliation_revision(self):
+        """Order/position evidence that must not change while a REST snapshot is in flight."""
+        row = self.journal.db.execute(
+            "SELECT MAX(id) FROM events WHERE kind IN "
+            "('transition','order_request','order_ack','stop_request','stop_ack',"
+            "'stop_cancel_ack','user_stream','control','reconcile_failure')").fetchone()
+        return (self.state, self.position_qty, self.position_side, self.pending_id,
+                self.stop_id, self.orders, self.journal.get("emergency_latched", False), row[0])
+
     def resume(self):
         if self.journal.get("test_entry_reserved", False) or self.journal.get("test_only_cycle", False):
             raise RuntimeError("Test-only cycle reserved; no resume in this journal")
@@ -1835,6 +1848,86 @@ class Engine:
             raise RuntimeError("Emergency reset requires verified flat exchange and no open orders")
         self.journal.set("emergency_latched", False)
         self.journal.event("control", command="reset_emergency", result="latch_cleared_entries_disabled")
+
+
+def collect_periodic_snapshot(client):
+    """Only signed GETs; the worker never reads or mutates Engine or SQLite."""
+    started = time.monotonic()
+    positions = client.positions()
+    regular = client.open_orders()
+    algos = client.open_algo_orders()
+    return {"positions": positions, "open_orders": regular, "open_algo_orders": algos,
+            "duration_ms": round((time.monotonic() - started) * 1000)}
+
+
+class PeriodicReconciliation:
+    """Fetch concurrently with streams; apply only on the serialized consumer."""
+    def __init__(self, engine):
+        self.engine = engine
+        self.task = None
+        self.revision = None
+        self.started = 0.0
+        self.needs_retry = False
+
+    def start(self):
+        if self.task is not None:
+            return False
+        self.revision = self.engine.reconciliation_revision()
+        self.engine.exchange_verified = False
+        self.engine.periodic_reconcile_pending = True
+        self.started = time.monotonic()
+        self.task = asyncio.create_task(asyncio.to_thread(collect_periodic_snapshot, self.engine.client))
+        return True
+
+    def poll(self):
+        if self.task is None or not self.task.done():
+            return False
+        task, self.task = self.task, None
+        self.engine.periodic_reconcile_pending = False
+        try:
+            snapshot = task.result()
+            if self.engine.reconciliation_revision() != self.revision:
+                self.engine.exchange_verified = False
+                self.needs_retry = True
+                self.engine.journal.event("periodic_reconcile_discarded", reason="engine_revision_changed",
+                                          duration_ms=snapshot["duration_ms"])
+                return False
+            if snapshot["duration_ms"] > 10_000:
+                raise RuntimeError("periodic reconciliation snapshot too old")
+            # reconcile() and its journal writes run on the sole consumer, never in the REST worker.
+            self.engine.reconcile(snapshot)
+        except Exception as exc:
+            self.engine.halt("periodic reconciliation failed; supervised recovery")
+            self.engine.journal.event("reconcile_failure", reason=str(exc))
+        finally:
+            self.engine.journal.event("periodic_reconcile_timing",
+                                      duration_ms=round((time.monotonic() - self.started) * 1000),
+                                      verified=self.engine.exchange_verified)
+        return True
+
+    async def shutdown(self):
+        if self.task is not None:
+            # A cancelled to_thread task does not stop its HTTP worker. Drain it before
+            # reconnecting so another periodic GET cannot overlap the old request.
+            cancelled = 0
+            try:
+                while not self.task.done():
+                    try:
+                        await asyncio.shield(self.task)
+                    except asyncio.CancelledError:
+                        cancelled += 1
+                        asyncio.current_task().uncancel()
+                    except Exception:
+                        break
+                try:
+                    self.task.result()
+                except Exception:
+                    pass
+            finally:
+                for _ in range(cancelled):
+                    asyncio.current_task().cancel()
+            self.task = None
+            self.engine.periodic_reconcile_pending = False
 
 
 async def run_stream(engine: Engine, engine_config_path: str):
@@ -1869,6 +1962,7 @@ async def run_stream(engine: Engine, engine_config_path: str):
                 quote_buffer = DemoQuoteBuffer()
                 pipeline_stats = PipelineStats()
                 preflight_jobs = []
+                periodic_reconcile = PeriodicReconciliation(engine)
                 heartbeat = {source: time.monotonic() for source in ("market", "quote", "user")}
                 last_message = dict(heartbeat)
                 async def read_loop(ws, source):
@@ -1967,7 +2061,8 @@ async def run_stream(engine: Engine, engine_config_path: str):
                         if engine.cfg.mode == "DEMO_TRADING" and time.monotonic() - last_keepalive > 1800:
                             await asyncio.to_thread(engine.client.keepalive); last_keepalive = time.monotonic()
                         if engine.cfg.mode == "DEMO_TRADING" and not preflight_jobs and time.monotonic() - last_reconcile > 30:
-                            await asyncio.to_thread(engine.reconcile); last_reconcile = time.monotonic()
+                            if periodic_reconcile.start():
+                                last_reconcile = time.monotonic()
                         if (engine.cfg.mode == "DEMO_TRADING" and engine.pending_id and engine.pending_created_ms and
                                 now_ms() - engine.pending_created_ms > 10_000):
                             await asyncio.to_thread(engine.reconcile_pending, force_cancel=True)
@@ -1996,10 +2091,16 @@ async def run_stream(engine: Engine, engine_config_path: str):
                                 engine.journal.event("slow_event_processing", source=source,
                                                      duration_ms=processing_ms, queue_size=inbox.qsize())
                         await complete_test_preflights(engine, preflight_jobs, inbox, user_inbox)
+                        periodic_reconcile.poll()
+                        if periodic_reconcile.needs_retry:
+                            # A discarded snapshot must be refreshed before any new Entry.
+                            periodic_reconcile.needs_retry = False
+                            last_reconcile = min(last_reconcile, time.monotonic() - 30)
                         if time.monotonic() - last_runtime_publish >= 1:
                             publish_runtime(engine, runner_id)
                             last_runtime_publish = time.monotonic()
                 finally:
+                    await periodic_reconcile.shutdown()
                     for command_id, _, preflight_task in preflight_jobs:
                         preflight_task.cancel()
                         engine.journal.finish_command(command_id, error="stream ended during test preflight; supervised review")
