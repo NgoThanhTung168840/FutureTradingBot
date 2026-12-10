@@ -1,0 +1,36 @@
+# ART Phase 2.4 — Supervised Demo 014 preflight
+
+## Environment and scope
+
+Checked 10 December 2026 (Asia/Bangkok) on branch `codex/art-phase2-3-1-stop-recovery`, baseline `5f11faf`, Python 3.13.16. The existing private, Git-ignored `data/art_demo/supervised_014.json` is valid and points to a **nonexistent** `data/art_demo/supervised_014.sqlite3`. No ART runner was active. Existing unrelated working-tree changes and historical journals were left untouched. Demo credentials were available from local `.env`; their values were not displayed or recorded.
+
+The 014 config retains `DEMO_TRADING`, HEIUSDT, ART V2 E=200/D=100 bps, 6 USDT reference notional, `max_orders=2`, session loss cap 1 USDT, fee budget 0.10 USDT and `stale_ms=5000`. The first authorized `start` would persist a 30-minute Entry deadline in the new journal; no session has started.
+
+## Signed read-only check
+
+The existing `verify-demo` command was run with no runner active. It returned HEIUSDT filters: quantity and MARKET quantity step/minimum 0.1, MIN_NOTIONAL 5 USDT, price tick 0.0001. Account read passed; one-way mode passed; nonzero positions, regular open orders and Algo open orders were all zero. Private WebSocket connectivity was `ping_only`, which does not verify execution-event delivery.
+
+The first signed check found **CROSSED, leverage 20x** with `demo_account_safety_gate.passed=false` (`isolated_margin_required`, `one_x_leverage_required`). The operator then confirmed changing only HEIUSDT in Binance Demo UI. A second signed read-only check returned **ISOLATED, leverage 1x**, `demo_account_safety_gate.passed=true`, no blocking reasons, and again a FLAT account with zero regular/Algo open orders. The Agent did not change margin or leverage by API.
+
+## Fresh HEI market quality
+
+Public Demo observations from **09:31:52–09:33:22 UTC**: 18 bookTicker samples over 90 seconds gave spread **p50 19.76, p95/max 39.14 bps**. The previous exploratory screen had p50/p95 **19.67/19.70 bps**. At approximately 0.0506 USDT per HEI, one 0.0001 tick is about 19.8 bps; the new tail was about **two ticks**, at least twice within the 18-sample set. This is a meaningful spread widening relative to the previous screen. There is no approved numeric spread acceptance limit in the current protocol, so the Agent has not declared this spread acceptable by inventing one.
+
+Minimum observed top-of-book bid/ask notional was **53.60 / 101,727.71 USDT**; one five-level depth snapshot showed about **5.00m / 2.46m USDT**. Displayed depth is not a market-fill guarantee. The last trade was **543 ms** old at the end of the check; the largest gap among the latest 1,000 aggTrades was **2,368 ms**. Public exchangeInfo showed HEIUSDT USDT PERPETUAL/TRADING with MARKET and STOP_MARKET, MARKET_LOT_SIZE step/minimum **0.1**, MIN_NOTIONAL **5 USDT** and tick **0.0001**. The repository's buffered `test_market_quantity` accepted **117.4 HEI** at ask 0.0506, reference notional **5.94044 USDT** under the 6 USDT cap. Actual MARKET fill notional can exceed the reference through slippage.
+
+The 90-second quote sample suggests usable displayed liquidity but shows intermittent two-tick spread. The operator chose to **retain HEI and repeat the spread check immediately before a separately authorized session**. Market quality is therefore sufficient for a conditional preparation handoff, **not** an execution approval. No automatic rejection threshold or pair/strategy adjustment was introduced. A final signed read-only `verify-demo` after the public market check again returned ISOLATED 1x, FLAT, zero open regular/Algo orders and safety gate PASS.
+
+| Gate | Result |
+| --- | --- |
+| CONFIG_READY | PASS |
+| ACCOUNT_MODE | PASS — operator changed HEI from CROSSED 20x to signed-verified ISOLATED 1x |
+| SIGNED_PREFLIGHT | PASS — safety gate true, FLAT, zero open orders, private WS ping only |
+| MARKET_QUALITY | PASS for conditional preparation only — p95/max spread 39.14 bps versus previous 19.70 bps; repeat immediately before session |
+| READY_FOR_OPERATOR_HANDOFF | PASS, conditional on a fresh market and signed safety check before any separately authorized session |
+| RUNNER_STARTED | NO |
+| SESSION_ARMED | NO |
+| ORDERS_SENT_BY_AGENT | 0 |
+
+## Remaining just-in-time checks
+
+Before a separately authorized supervised session, confirm no runner, repeat read-only `verify-demo`, require ISOLATED 1x and safety gate PASS, and repeat public spread/depth/trade freshness checks. The operator must judge the contemporaneous two-tick spread against the intended execution-quality objective; the Agent should not silently accept it or select FIGHT. Preserve the unused 014 journal path. Only a separately authorized supervised session may start a DISARMED runner, inspect live reconciliation and market health, and then arm Entry. No authorization from prior sessions carries over. No order, DELETE, runner `run`, `start`, `resume`, `close-position` or Test-only Entry was issued in this task.
