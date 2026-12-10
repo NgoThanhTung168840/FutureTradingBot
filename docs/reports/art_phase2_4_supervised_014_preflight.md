@@ -55,3 +55,9 @@ Signed read-only `verify-demo` **after** the market check again returned account
 | ORDERS_SENT_BY_AGENT | 0 |
 
 The next checkpoint is to confirm the operator is actively watching Binance Futures Demo UI and can handle exposure, then repeat a just-in-time account/market check before any managed runner is started. A DISARMED runner must reach FLAT, signed reconciliation and healthy streams before a single `start`. No prior session authorization bypasses these gates. A favorable replay or this preflight does not establish a Trading Edge.
+
+## 10 December 2026 activation attempt — paused before runner
+
+The operator again confirmed direct Demo UI supervision. The 014 journal was still absent and no ART runner was active. A fresh public quote check from **11:05:35–11:07:06 UTC** returned HEIUSDT TRADING USDT PERPETUAL with MARKET/STOP_MARKET and valid sizing **117.1 HEI ≈ 5.93697 USDT** at the final ask. In 18 snapshots, spread p50/p95/max was **19.70/38.83/77.82 bps**. The maximum is roughly **four price ticks**, outside the operator's session-specific acceptance of one to two ticks. Five-level displayed depth and trade freshness were adequate in the sampled responses, but they do not override the spread blocker.
+
+The Agent **paused before signed `verify-demo`, runner `run` or `start`**. The previous signed PASS is historical, not a fresh signed preflight for this activation attempt. `RUNNER_STARTED=NO`, `SESSION_ARMED=NO`, `ORDERS_SENT_BY_AGENT=0`, and no 014 journal was created. A decision on a further read-only observation or later retry is pending; no expanded spread acceptance was inferred.
