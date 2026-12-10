@@ -34,3 +34,24 @@ The 90-second quote sample suggests usable displayed liquidity but shows intermi
 ## Remaining just-in-time checks
 
 Before a separately authorized supervised session, confirm no runner, repeat read-only `verify-demo`, require ISOLATED 1x and safety gate PASS, and repeat public spread/depth/trade freshness checks. The operator must judge the contemporaneous two-tick spread against the intended execution-quality objective; the Agent should not silently accept it or select FIGHT. Preserve the unused 014 journal path. Only a separately authorized supervised session may start a DISARMED runner, inspect live reconciliation and market health, and then arm Entry. No authorization from prior sessions carries over. No order, DELETE, runner `run`, `start`, `resume`, `close-position` or Test-only Entry was issued in this task.
+
+## 10 December 2026 readiness checkpoint
+
+The operator explicitly accepted HEI spread of approximately one to two ticks (**20–42 bps**) **for the single Supervised Demo 014 execution-lifecycle test**. This does not accept a sustained three-tick spread near 60 bps, change ART V2 or risk limits, or create a Live Trading policy. The engine has **no newly added spread guard** at MARKET dispatch.
+
+Fresh public sampling from 10:22:55–10:26:52 UTC found spread p50/p95/p99/max **20.94/41.93/41.93/41.93 bps**, with **21/80** samples above 40 bps in four episodes and **0/80** above 50 bps. The longest two-tick episode was approximately 36 seconds. All quotes were valid; public aggTrade and bookTicker WebSockets connected and pinged successfully. Latest trade age stayed below 3 seconds in sampled checks. Five-level depth exceeded 6 USDT on each side; one best-bid quote displayed only 5.04 USDT, so a MARKET Exit may cross another book level. Sizing was 124.8 HEI ≈ 5.94048 USDT at the final ask. See `art_phase2_4_hei_spread_recheck.md` for full evidence and measurement limits.
+
+Signed read-only `verify-demo` **after** the market check again returned account readable, one-way mode, HEI ISOLATED 1x, FLAT, zero regular/Algo open orders, private WebSocket ping and `demo_account_safety_gate.passed=true`. The 014 config remains Git-ignored and unchanged; the 014 journal is absent and no runner is active.
+
+| Gate | Latest result |
+| --- | --- |
+| CONFIG_READY | PASS |
+| ACCOUNT_MODE | PASS — signed HEI ISOLATED 1x |
+| SIGNED_PREFLIGHT | PASS — FLAT, no open orders, safety gate true |
+| MARKET_QUALITY | PASS for the operator-approved two-tick Demo 014 scope; reassess at activation |
+| READY_FOR_OPERATOR_HANDOFF | PASS for preparation; current operator presence must be confirmed before activation |
+| RUNNER_STARTED | NO |
+| SESSION_ARMED | NO |
+| ORDERS_SENT_BY_AGENT | 0 |
+
+The next checkpoint is to confirm the operator is actively watching Binance Futures Demo UI and can handle exposure, then repeat a just-in-time account/market check before any managed runner is started. A DISARMED runner must reach FLAT, signed reconciliation and healthy streams before a single `start`. No prior session authorization bypasses these gates. A favorable replay or this preflight does not establish a Trading Edge.
