@@ -48,3 +48,28 @@ A second public read-only observation ran **10:22:55–10:26:52 UTC**, 80 quote/
 All 80 quotes were valid. Minimum displayed top bid/ask notional was **5.04/160,132.40 USDT**; the single low top-bid snapshot means a 6 USDT reduce-only Exit could sweep beyond the best bid. Minimum five-level bid/ask depth across nine snapshots was **4.06m/3.88m USDT**. Last-trade age p95/max was **2,397/2,969 ms**. Public aggTrade WS connected/ping passed with 440 messages and no observed aggregate-ID discontinuity; public bookTicker WS connected/ping passed with 1,678 messages and no invalid message type. The buffered sizing function accepted **124.8 HEI**, reference notional **5.94048 USDT** at the final ask. MARKET fills and slippage remain untested in 014.
 
 After this market check, a fresh signed read-only `verify-demo` returned HEIUSDT **ISOLATED 1x**, one-way mode, account readable, FLAT, zero regular and Algo open orders, and `demo_account_safety_gate.passed=true`; private WS ping passed. Ping does not prove user execution events. Under the operator's **session-specific** two-tick acceptance, public market quality and signed preflight **PASS for preparation**. The engine does not enforce a new 42 bps dispatch guard; market quality must be reassessed at activation. No runner, journal 014, Entry, order or DELETE was created by this recheck.
+
+## Final five-minute WebSocket investigation — 13 December 2026
+
+**Decision: `MARKET_QUALITY_CAUTION`.** This requested final read-only observation used the public HEIUSDT bookTicker WebSocket for **1,926 quote messages from 14:34:43–14:39:42 UTC**, 53 read-only five-level depth snapshots, and a final public 1,000-trade freshness check. No runner, journal 014 or order was touched.
+
+| Measure | Result |
+| --- | ---: |
+| Spread p50 / p90 / p95 / p99 / max | **24.24 / 48.54 / 48.54 / 72.73 / 72.73 bps** |
+| 1-tick / 2-tick / 3-tick / ≥4-tick samples | **1,247 / 598 / 81 / 0** |
+| Samples above two ticks | **81/1,926 (4.2%)** |
+| Episodes above two ticks | **12**; one opening episode lasted about **11.3 s**; most others were brief single-message episodes |
+| Minimum five-level bid / ask depth | **1.078m / 3.430m USDT** |
+| Minimum displayed top-level bid / ask notional | **0.00412 / 0.00412 USDT** in one bookTicker update; top-level quantity alone was not sufficient for a 6 USDT Exit, while five levels were sufficient in sampled snapshots |
+| Estimated 6 USDT buy VWAP range | **0.0412327–0.0416000 USDT** |
+| Estimated 6 USDT sell VWAP range | **0.0411000–0.0415000 USDT** |
+| Final trade age / maximum recent trade gap | **10,237 ms / 2,139 ms** |
+| Public aggTrade WebSocket | Connected; ping passed; 1,926 messages; max event age **8,857 ms** |
+
+The tick counts use HEI's 0.0001 price tick. The `≥4` bucket had no observations, but the 3-tick bucket reached 72.73 bps because the relative price was around 0.0411–0.0416 USDT. The 12 episodes show that three-tick widening recurred, including a materially longer first episode; it was not a single isolated quote. This window did not show four ticks, but cannot rule out a future one.
+
+The book VWAPs are estimates from contemporaneous depth snapshots, assuming displayed levels remain available and the order consumes them in sequence. They are not actual fills or slippage. The top-level bid occasionally held less than the 6 USDT reference quantity, so a reduce-only sell would have to consume multiple levels; the five-level depth estimate covered the reference notional in every sampled snapshot. The final 10-second trade-age reading and 8.9-second WebSocket event-age maximum are warning signs for execution timing, even though the stream remained connected and delivered messages. This measurement does not prove a disconnect or a private user-stream failure.
+
+The current engine records bookTicker telemetry but `submit_entry` has no spread or depth check; there is no runtime guard that rejects an Entry when spread widens immediately before MARKET dispatch. Preflight filters and sizing therefore do not protect against a later spread change. A future guard could require a fresh quote, a session-specific maximum tick spread and sufficient multi-level executable depth, but implementing that policy is outside this task and was not done.
+
+This final sample does not meet `MARKET_QUALITY_STABLE`: spread above two ticks recurred and reached three ticks, while freshness degraded near the end. It is not a hard `FAIL` because quotes were syntactically valid, five-level depth was large, and the public stream remained connected. **Demo 014 should remain PAUSED.** A concrete next step is to stop repeating short observations and have the operator choose either (a) explicitly expand the session-specific acceptance to include three-tick widening and accept the lack of a runtime spread guard, or (b) defer the execution test until a pair/session with a pre-approved spread policy is selected. No new spread policy, pair, threshold, leverage, notional or risk limit was created here.
