@@ -19,6 +19,7 @@ from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Setting
                                  Strategy, UncertainOrder, floor_step, symbol_rules,
                                  stop_trigger, process_control, run_stream,
                                  demo_account_safety_gate, stream_heartbeat_stale)
+from bottrading.art_demo import entry_market_quality_reasons
 from bottrading.art_demo_recovery import audit_stop
 from bottrading.art_demo_expiry_recovery import audit_expired_stop
 from bottrading import art_demo_test_harness
@@ -26,6 +27,35 @@ from bottrading.art_demo_session_report import summarize_session
 from bottrading.art_demo import runtime_status, publish_runtime, now_ms, test_market_quantity as size_test_market_quantity
 from bottrading.art_demo import complete_test_preflights, collect_test_preflight, next_stream_item, process_market_message, latency_summary
 from bottrading.art_demo import PeriodicReconciliation
+
+
+class EntryMarketQualityTests(unittest.TestCase):
+    def setUp(self):
+        self.depth = {"asks": [["100.00", "0.03"], ["100.10", "0.05"]],
+                      "bids": [["99.99", "0.03"], ["99.98", "0.05"]]}
+
+    def check(self, **overrides):
+        args = dict(bid=D("99.99"), ask=D("100.01"), quote_age_ms=100,
+                    tick_size=D("0.01"), side="LONG", quantity=D("0.05"), depth=self.depth,
+                    max_spread_ticks=D("3"), max_spread_bps=None,
+                    min_depth_coverage=D("1"), max_impact_bps=D("5"), quote_max_age_ms=5000)
+        args.update(overrides)
+        return entry_market_quality_reasons(**args)
+
+    def test_spread_and_stale_quotes(self):
+        self.assertEqual(self.check(), [])
+        self.assertIn("ENTRY_SKIPPED_MARKET_QUALITY", self.check(ask=D("100.05"), max_spread_ticks=D("3")))
+        self.assertIn("ENTRY_BLOCKED_STALE_DATA", self.check(quote_age_ms=5001))
+        self.assertIn("ENTRY_BLOCKED_INVALID_QUOTE", self.check(bid=None))
+
+    def test_depth_and_vwap_impact(self):
+        self.assertIn("ENTRY_BLOCKED_INSUFFICIENT_DEPTH", self.check(quantity=D("1")))
+        self.assertIn("ENTRY_SKIPPED_MARKET_QUALITY", self.check(max_impact_bps=D("0.1")))
+        self.assertIn("ENTRY_BLOCKED_INSUFFICIENT_DEPTH", self.check(depth={"asks": [], "bids": []}))
+
+    def test_short_uses_bids_and_four_tick_rejected(self):
+        self.assertEqual(self.check(side="SHORT"), [])
+        self.assertIn("ENTRY_SKIPPED_MARKET_QUALITY", self.check(side="SHORT", bid=D("99.95"), max_spread_ticks=D("3")))
 
 
 def config(path, mode="DEMO_TRADING"):
@@ -56,6 +86,8 @@ class FakeClient:
         return [{"clientOrderId": cid} for cid, o in self.orders.items() if o["status"] in {"NEW", "PARTIALLY_FILLED"}]
     def open_algo_orders(self, symbol=None):
         return [dict(o, clientAlgoId=cid) for cid, o in self.stops.items() if o["algoStatus"] in {"NEW", "WORKING"}]
+    def depth(self, symbol, limit=100):
+        return {"asks": [["100", "1000"]], "bids": [["99.9", "1000"]]}
     def account(self): return {"totalMarginBalance": "100"}
     def market_order(self, symbol, side, quantity, cid, reduce_only=False):
         self.sent.append((side, quantity, cid, reduce_only))
@@ -1213,6 +1245,18 @@ class ArtDemoTest(unittest.TestCase):
             e.submit_entry("LONG", D("100"), current)
         self.assertEqual(e.client.sent, [])
         self.assertFalse(e.journal.unresolved())
+
+    def test_runtime_entry_guard_rejects_without_intent_and_does_not_consume_order(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, entry_max_spread_ticks=D("2"), entry_quote_max_age_ms=5000)
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.start()
+        e.on_quote(D("99.99"), D("100.02"), current, current)
+        self.assertFalse(e.submit_entry("LONG", D("100"), current))
+        self.assertEqual(e.client.sent, [])
+        self.assertIsNone(e.pending_id)
+        self.assertEqual(e.journal.unresolved(), [])
 
     def test_deadline_does_not_block_exit_or_protective_stop(self):
         e = self.entered()

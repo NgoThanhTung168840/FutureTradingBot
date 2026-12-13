@@ -49,6 +49,11 @@ class Settings:
     entry_bps: int = 200
     trail_bps: int = 100
     db_path: str = "data/art_demo/journal.sqlite3"
+    entry_max_spread_ticks: Decimal | None = None
+    entry_max_spread_bps: Decimal | None = None
+    entry_min_depth_coverage: Decimal = Decimal("1")
+    entry_max_estimated_impact_bps: Decimal | None = None
+    entry_quote_max_age_ms: int | None = None
 
     @classmethod
     def load(cls, path: str) -> "Settings":
@@ -62,7 +67,12 @@ class Settings:
         result = cls(raw["mode"], raw["symbol"], Decimal(str(raw["max_notional"])),
                      Decimal(str(raw["max_session_loss"])), int(raw["max_orders"]),
                      Decimal(str(raw["max_fee_budget"])), Decimal(str(raw.get("fee_bps", 13))),
-                     int(raw.get("stale_ms", 5000)), db_path=raw.get("db_path", "data/art_demo/journal.sqlite3"))
+                     int(raw.get("stale_ms", 5000)), db_path=raw.get("db_path", "data/art_demo/journal.sqlite3"),
+                     entry_max_spread_ticks=(Decimal(str(raw["entry_max_spread_ticks"])) if raw.get("entry_max_spread_ticks") is not None else None),
+                     entry_max_spread_bps=(Decimal(str(raw["entry_max_spread_bps"])) if raw.get("entry_max_spread_bps") is not None else None),
+                     entry_min_depth_coverage=Decimal(str(raw.get("entry_min_depth_coverage", "1"))),
+                     entry_max_estimated_impact_bps=(Decimal(str(raw["entry_max_estimated_impact_bps"])) if raw.get("entry_max_estimated_impact_bps") is not None else None),
+                     entry_quote_max_age_ms=(int(raw["entry_quote_max_age_ms"]) if raw.get("entry_quote_max_age_ms") is not None else None))
         if min(result.max_notional, result.max_session_loss, result.max_fee_budget) <= 0 or result.max_orders <= 0 or result.stale_ms <= 0:
             raise ValueError("Risk limits must be positive")
         return result
@@ -562,6 +572,9 @@ class DemoClient:
     def open_algo_orders(self, symbol=None):
         return self.call("GET", "/fapi/v1/openAlgoOrders", {"symbol": symbol} if symbol else {}, signed=True)
 
+    def depth(self, symbol, limit=100):
+        return self.call("GET", "/fapi/v1/depth", {"symbol": symbol, "limit": limit})
+
     def algo_order(self, cid):
         return self.call("GET", "/fapi/v1/algoOrder", {"clientAlgoId": cid}, signed=True)
 
@@ -632,6 +645,51 @@ def test_market_quantity(rules: dict, price: Decimal, budget: Decimal) -> Decima
     if qty < minimum or qty * price < rules["min_notional"] or qty * reference_with_buffer > budget:
         raise ValueError("No quantity passes current MARKET_LOT_SIZE, MIN_NOTIONAL and 6 USDT sizing checks")
     return qty
+
+
+def entry_market_quality_reasons(*, bid, ask, quote_age_ms, tick_size, side, quantity,
+                                 depth, max_spread_ticks=None, max_spread_bps=None,
+                                 min_depth_coverage=Decimal("1"), max_impact_bps=None,
+                                 quote_max_age_ms=None):
+    """Fail-closed quality checks for a new MARKET entry; exits never call this."""
+    reasons = []
+    if bid is None or ask is None or bid <= 0 or ask <= bid:
+        return ["ENTRY_BLOCKED_INVALID_QUOTE"]
+    if quote_max_age_ms is not None and (quote_age_ms is None or quote_age_ms > quote_max_age_ms):
+        reasons.append("ENTRY_BLOCKED_STALE_DATA")
+    spread_ticks = (ask - bid) / tick_size
+    spread_bps = (ask - bid) / ((ask + bid) / 2) * Decimal("10000")
+    if max_spread_ticks is not None and spread_ticks > max_spread_ticks:
+        reasons.append("ENTRY_SKIPPED_MARKET_QUALITY")
+    if max_spread_bps is not None and spread_bps > max_spread_bps:
+        reasons.append("ENTRY_SKIPPED_MARKET_QUALITY")
+    if not isinstance(depth, dict):
+        return reasons + ["ENTRY_BLOCKED_INSUFFICIENT_DEPTH"]
+    levels = depth.get("asks" if side == "LONG" else "bids") or []
+    if not levels:
+        return reasons + ["ENTRY_BLOCKED_INSUFFICIENT_DEPTH"]
+    remaining, cost, covered = quantity, Decimal("0"), Decimal("0")
+    for raw_price, raw_qty in levels:
+        price_level, available = Decimal(str(raw_price)), Decimal(str(raw_qty))
+        if price_level <= 0 or available <= 0:
+            continue
+        take = min(remaining, available)
+        cost += take * price_level
+        covered += take
+        remaining -= take
+        if remaining <= 0:
+            break
+    if remaining > 0:
+        return reasons + ["ENTRY_BLOCKED_INSUFFICIENT_DEPTH"]
+    coverage = covered / quantity if quantity else Decimal("0")
+    if coverage < min_depth_coverage:
+        reasons.append("ENTRY_BLOCKED_INSUFFICIENT_DEPTH")
+    best = ask if side == "LONG" else bid
+    vwap = cost / quantity
+    impact = (vwap - best) / best * Decimal("10000") if side == "LONG" else (best - vwap) / best * Decimal("10000")
+    if max_impact_bps is not None and impact > max_impact_bps:
+        reasons.append("ENTRY_SKIPPED_MARKET_QUALITY")
+    return list(dict.fromkeys(reasons))
 
 
 def collect_test_preflight(client, symbol: str) -> dict:
@@ -935,6 +993,10 @@ class Engine:
         self.last_market_mono = 0.0
         self.last_market_event_ms = 0
         self.last_price = None
+        self.quote_bid = None
+        self.quote_ask = None
+        self.quote_event_ms = 0
+        self.quote_received_ms = 0
         self.needs_fresh_anchor = True
         self.consecutive_stale_market = 0
         self.orders = int(journal.get("orders", 0))
@@ -1349,6 +1411,32 @@ class Engine:
                 self.journal.event("test_preflight_gate", step="account_risk", passed=False, reason_codes=risk_reasons,
                                    duration_ms=round((time.monotonic() - risk_started) * 1000))
             return False
+        if origin == "strategy" and self.cfg.mode == "DEMO_TRADING" and any((
+                self.cfg.entry_max_spread_ticks is not None,
+                self.cfg.entry_max_spread_bps is not None,
+                self.cfg.entry_max_estimated_impact_bps is not None,
+                self.cfg.entry_quote_max_age_ms is not None)):
+            try:
+                qty = floor_step(self.cfg.max_notional / price, self.rules["step"])
+                depth = self.client.depth(self.cfg.symbol, 100)
+                quality_reasons = entry_market_quality_reasons(
+                    bid=self.quote_bid, ask=self.quote_ask,
+                    quote_age_ms=now_ms() - self.quote_event_ms if self.quote_event_ms else None,
+                    tick_size=self.rules["tick"], side=signal, quantity=qty, depth=depth,
+                    max_spread_ticks=self.cfg.entry_max_spread_ticks,
+                    max_spread_bps=self.cfg.entry_max_spread_bps,
+                    min_depth_coverage=self.cfg.entry_min_depth_coverage,
+                    max_impact_bps=self.cfg.entry_max_estimated_impact_bps,
+                    quote_max_age_ms=self.cfg.entry_quote_max_age_ms or self.cfg.stale_ms)
+            except Exception as exc:
+                quality_reasons = ["ENTRY_BLOCKED_INSUFFICIENT_DEPTH"]
+                self.journal.event("entry_market_quality", passed=False, reason_codes=quality_reasons,
+                                   error=type(exc).__name__)
+            if quality_reasons:
+                self.journal.event("entry_market_quality", passed=False, reason_codes=quality_reasons,
+                                   quote_age_ms=now_ms() - self.quote_event_ms if self.quote_event_ms else None)
+                return False
+            self.journal.event("entry_market_quality", passed=True, reason_codes=[])
         if origin == "test_only":
             self.journal.event("test_preflight_gate", step="account_risk", passed=True, reason_codes=[],
                                duration_ms=round((time.monotonic() - risk_started) * 1000))
@@ -1513,6 +1601,8 @@ class Engine:
 
     def on_quote(self, bid: Decimal, ask: Decimal, event_ms: int, received_ms: int | None = None):
         received_ms = received_ms or now_ms()
+        self.quote_bid, self.quote_ask = bid, ask
+        self.quote_event_ms, self.quote_received_ms = event_ms, received_ms
         self.journal.telemetry("quote", event_ms, bid=bid, ask=ask)
         if self.cfg.mode != "LIVE_SHADOW" or not self.shadow_pending:
             return
