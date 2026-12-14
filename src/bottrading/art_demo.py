@@ -12,6 +12,8 @@ import math
 import statistics
 import json
 import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sqlite3
 import time
@@ -997,6 +999,11 @@ class Engine:
         self.quote_ask = None
         self.quote_event_ms = 0
         self.quote_received_ms = 0
+        self.entry_quality_pending = False
+        self._entry_guard_lock = threading.RLock()
+        self._entry_guard_cancel = threading.Event()
+        self._entry_guard_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="entry-quality")
+        self._entry_quality_future = None
         self.needs_fresh_anchor = True
         self.consecutive_stale_market = 0
         self.orders = int(journal.get("orders", 0))
@@ -1388,9 +1395,75 @@ class Engine:
             return
         self.submit_entry(signal, price, event_ms, received_ms=processed_ms)
 
+    def _entry_quality_enabled(self):
+        return self.cfg.mode == "DEMO_TRADING" and any((
+            self.cfg.entry_max_spread_ticks is not None,
+            self.cfg.entry_max_spread_bps is not None,
+            self.cfg.entry_max_estimated_impact_bps is not None,
+            self.cfg.entry_quote_max_age_ms is not None))
+
+    def _quality_worker(self, signal, event_ms, received_ms):
+        try:
+            if self._entry_guard_cancel.is_set():
+                return (["entry_guard_cancelled"], event_ms, received_ms)
+            with self._entry_guard_lock:
+                quote = (self.quote_bid, self.quote_ask, self.quote_event_ms)
+                price = self.last_price
+            if price is None or quote[0] is None or quote[1] is None:
+                return (["ENTRY_BLOCKED_INVALID_QUOTE"], event_ms, received_ms)
+            else:
+                qty = floor_step(self.cfg.max_notional / price, self.rules["step"])
+                depth = self.client.depth(self.cfg.symbol, 100)
+                if self._entry_guard_cancel.is_set():
+                    return (["entry_guard_cancelled"], event_ms, received_ms)
+                with self._entry_guard_lock:
+                    # Re-read the quote after network I/O; a changed quote is not reused.
+                    bid, ask, quote_ms = self.quote_bid, self.quote_ask, self.quote_event_ms
+                    quality = entry_market_quality_reasons(
+                        bid=bid, ask=ask,
+                        quote_age_ms=now_ms() - quote_ms if quote_ms else None,
+                        tick_size=self.rules["tick"], side=signal, quantity=qty, depth=depth,
+                        max_spread_ticks=self.cfg.entry_max_spread_ticks,
+                        max_spread_bps=self.cfg.entry_max_spread_bps,
+                        min_depth_coverage=self.cfg.entry_min_depth_coverage,
+                        max_impact_bps=self.cfg.entry_max_estimated_impact_bps,
+                        quote_max_age_ms=self.cfg.entry_quote_max_age_ms or self.cfg.stale_ms)
+                    return (quality, event_ms, received_ms)
+        except Exception as exc:
+            return (["ENTRY_BLOCKED_INSUFFICIENT_DEPTH"], event_ms, received_ms, type(exc).__name__)
+
+    def cancel_entry_quality(self):
+        self._entry_guard_cancel.set()
+        self.entry_quality_pending = False
+
+    def shutdown_entry_quality(self):
+        self.cancel_entry_quality()
+        self._entry_guard_executor.shutdown(wait=False, cancel_futures=True)
+
     def submit_entry(self, signal: str, price: Decimal, event_ms: int, *, origin="strategy", received_ms=None,
                      risk_equity: Decimal | None = None) -> bool:
         """Shared strategy/test execution path; every gate is checked at submission."""
+        if origin == "strategy" and self._entry_quality_enabled():
+            with self._entry_guard_lock:
+                if self._entry_quality_future is not None:
+                    if not self._entry_quality_future.done():
+                        return False
+                    result = self._entry_quality_future.result()
+                    self._entry_quality_future = None
+                    self.entry_quality_pending = False
+                    reasons = result[0]
+                    if reasons:
+                        self.journal.event("entry_market_quality", passed=False, reason_codes=reasons)
+                        return False
+                    # The consumer thread owns journal writes and rechecks state before dispatch.
+                    return self.submit_entry(signal, self.last_price or price, event_ms,
+                                             origin="strategy_guarded", received_ms=received_ms,
+                                             risk_equity=risk_equity)
+                self.entry_quality_pending = True
+                self._entry_guard_cancel.clear()
+                self._entry_quality_future = self._entry_guard_executor.submit(
+                    self._quality_worker, signal, event_ms, received_ms)
+            return False
         gate_started = time.monotonic()
         reasons = (["invalid_side"] if signal not in {"LONG", "SHORT"} else
                    self.entry_blocking_reasons(for_test=origin == "test_only"))
@@ -1411,32 +1484,11 @@ class Engine:
                 self.journal.event("test_preflight_gate", step="account_risk", passed=False, reason_codes=risk_reasons,
                                    duration_ms=round((time.monotonic() - risk_started) * 1000))
             return False
-        if origin == "strategy" and self.cfg.mode == "DEMO_TRADING" and any((
-                self.cfg.entry_max_spread_ticks is not None,
-                self.cfg.entry_max_spread_bps is not None,
-                self.cfg.entry_max_estimated_impact_bps is not None,
-                self.cfg.entry_quote_max_age_ms is not None)):
-            try:
-                qty = floor_step(self.cfg.max_notional / price, self.rules["step"])
-                depth = self.client.depth(self.cfg.symbol, 100)
-                quality_reasons = entry_market_quality_reasons(
-                    bid=self.quote_bid, ask=self.quote_ask,
-                    quote_age_ms=now_ms() - self.quote_event_ms if self.quote_event_ms else None,
-                    tick_size=self.rules["tick"], side=signal, quantity=qty, depth=depth,
-                    max_spread_ticks=self.cfg.entry_max_spread_ticks,
-                    max_spread_bps=self.cfg.entry_max_spread_bps,
-                    min_depth_coverage=self.cfg.entry_min_depth_coverage,
-                    max_impact_bps=self.cfg.entry_max_estimated_impact_bps,
-                    quote_max_age_ms=self.cfg.entry_quote_max_age_ms or self.cfg.stale_ms)
-            except Exception as exc:
-                quality_reasons = ["ENTRY_BLOCKED_INSUFFICIENT_DEPTH"]
-                self.journal.event("entry_market_quality", passed=False, reason_codes=quality_reasons,
-                                   error=type(exc).__name__)
-            if quality_reasons:
-                self.journal.event("entry_market_quality", passed=False, reason_codes=quality_reasons,
-                                   quote_age_ms=now_ms() - self.quote_event_ms if self.quote_event_ms else None)
+        if origin == "strategy_guarded":
+            state_reasons = self.entry_blocking_reasons()
+            if state_reasons:
+                self.journal.event("entry_market_quality", passed=False, reason_codes=["entry_state_changed"] + state_reasons)
                 return False
-            self.journal.event("entry_market_quality", passed=True, reason_codes=[])
         if origin == "test_only":
             self.journal.event("test_preflight_gate", step="account_risk", passed=True, reason_codes=[],
                                duration_ms=round((time.monotonic() - risk_started) * 1000))
@@ -2190,6 +2242,7 @@ async def run_stream(engine: Engine, engine_config_path: str):
                             publish_runtime(engine, runner_id)
                             last_runtime_publish = time.monotonic()
                 finally:
+                    engine.shutdown_entry_quality()
                     await periodic_reconcile.shutdown()
                     for command_id, _, preflight_task in preflight_jobs:
                         preflight_task.cancel()

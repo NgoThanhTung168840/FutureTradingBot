@@ -70,6 +70,7 @@ class FakeClient:
         self.fail_entry = False
         self.partial = False
         self.actual_positions = []
+        self.depth_delay = 0
 
     def sync_time(self): pass
     def exchange_info(self):
@@ -87,6 +88,8 @@ class FakeClient:
     def open_algo_orders(self, symbol=None):
         return [dict(o, clientAlgoId=cid) for cid, o in self.stops.items() if o["algoStatus"] in {"NEW", "WORKING"}]
     def depth(self, symbol, limit=100):
+        if self.depth_delay:
+            time.sleep(self.depth_delay)
         return {"asks": [["100", "1000"]], "bids": [["99.9", "1000"]]}
     def account(self): return {"totalMarginBalance": "100"}
     def market_order(self, symbol, side, quantity, cid, reduce_only=False):
@@ -1254,8 +1257,43 @@ class ArtDemoTest(unittest.TestCase):
         e.start()
         e.on_quote(D("99.99"), D("100.02"), current, current)
         self.assertFalse(e.submit_entry("LONG", D("100"), current))
+        e._entry_quality_future.result(timeout=2)
+        self.assertFalse(e.submit_entry("LONG", D("100"), current))
         self.assertEqual(e.client.sent, [])
         self.assertIsNone(e.pending_id)
+        self.assertEqual(e.journal.unresolved(), [])
+
+    def test_slow_depth_does_not_block_market_consumer_and_deadline_rejects(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, entry_max_spread_ticks=D("2"), entry_quote_max_age_ms=5000)
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.start()
+        e.client.depth_delay = 5.5
+        e.on_quote(D("99.99"), D("100.00"), current, current)
+        started = time.monotonic()
+        self.assertFalse(e.submit_entry("LONG", D("100"), current))
+        e.on_market(D("101"), current + 1, current + 1)
+        self.assertLess(time.monotonic() - started, 1.0)
+        e.journal.set("session_deadline_ms", now_ms() - 1)
+        e._entry_quality_future.result(timeout=7)
+        self.assertFalse(e.submit_entry("LONG", D("100"), current))
+        self.assertEqual(e.client.sent, [])
+        self.assertEqual(e.journal.unresolved(), [])
+
+    def test_shutdown_cancels_pending_quality_without_dispatch(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, entry_max_spread_ticks=D("2"), entry_quote_max_age_ms=5000)
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.start()
+        e.client.depth_delay = 1.0
+        e.on_quote(D("99.99"), D("100.00"), current, current)
+        e.submit_entry("LONG", D("100"), current)
+        future = e._entry_quality_future
+        e.shutdown_entry_quality()
+        future.result(timeout=3)
+        self.assertEqual(e.client.sent, [])
         self.assertEqual(e.journal.unresolved(), [])
 
     def test_deadline_does_not_block_exit_or_protective_stop(self):
