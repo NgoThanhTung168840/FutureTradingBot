@@ -47,6 +47,10 @@ class EntryMarketQualityTests(unittest.TestCase):
         self.assertIn("ENTRY_SKIPPED_MARKET_QUALITY", self.check(ask=D("100.05"), max_spread_ticks=D("3")))
         self.assertIn("ENTRY_BLOCKED_STALE_DATA", self.check(quote_age_ms=5001))
         self.assertIn("ENTRY_BLOCKED_INVALID_QUOTE", self.check(bid=None))
+        self.assertIn("QUOTE_MISSING", self.check(bid=None))
+        self.assertIn("QUOTE_CROSSED", self.check(ask=D("99.98")))
+        self.assertIn("QUOTE_NONPOSITIVE", self.check(bid=D("0")))
+        self.assertIn("QUOTE_TIMESTAMP_INVALID", self.check(quote_age_ms=None))
 
     def test_depth_and_vwap_impact(self):
         self.assertIn("ENTRY_BLOCKED_INSUFFICIENT_DEPTH", self.check(quantity=D("1")))

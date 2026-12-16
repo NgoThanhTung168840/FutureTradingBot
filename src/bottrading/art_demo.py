@@ -655,8 +655,14 @@ def entry_market_quality_reasons(*, bid, ask, quote_age_ms, tick_size, side, qua
                                  quote_max_age_ms=None):
     """Fail-closed quality checks for a new MARKET entry; exits never call this."""
     reasons = []
-    if bid is None or ask is None or bid <= 0 or ask <= bid:
-        return ["ENTRY_BLOCKED_INVALID_QUOTE"]
+    if bid is None or ask is None:
+        return ["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_MISSING"]
+    if bid <= 0 or ask <= 0:
+        return ["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_NONPOSITIVE"]
+    if ask <= bid:
+        return ["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_CROSSED"]
+    if quote_age_ms is None:
+        return ["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_TIMESTAMP_INVALID"]
     if quote_max_age_ms is not None and (quote_age_ms is None or quote_age_ms > quote_max_age_ms):
         reasons.append("ENTRY_BLOCKED_STALE_DATA")
     spread_ticks = (ask - bid) / tick_size
@@ -1393,6 +1399,7 @@ class Engine:
             return
         if self.entry_blocking_reasons():
             return
+        self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
         self.submit_entry(signal, price, event_ms, received_ms=processed_ms)
 
     def _entry_quality_enabled(self):
@@ -1409,8 +1416,10 @@ class Engine:
             with self._entry_guard_lock:
                 quote = (self.quote_bid, self.quote_ask, self.quote_event_ms)
                 price = self.last_price
-            if price is None or quote[0] is None or quote[1] is None:
-                return (["ENTRY_BLOCKED_INVALID_QUOTE"], event_ms, received_ms)
+            if price is None:
+                return (["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_PRICE_MISSING"], event_ms, received_ms)
+            if quote[0] is None or quote[1] is None:
+                return (["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_MISSING"], event_ms, received_ms)
             else:
                 qty = floor_step(self.cfg.max_notional / price, self.rules["step"])
                 depth = self.client.depth(self.cfg.symbol, 100)
@@ -1492,8 +1501,6 @@ class Engine:
         if origin == "test_only":
             self.journal.event("test_preflight_gate", step="account_risk", passed=True, reason_codes=[],
                                duration_ms=round((time.monotonic() - risk_started) * 1000))
-        if origin == "strategy":
-            self.journal.event("signal", signal=signal, price=price, event_ms=event_ms)
         if self.cfg.mode == "LIVE_SHADOW":
             self.shadow_pending = (signal, (received_ms if received_ms is not None else now_ms()) + 1000)
             self.transition("ENTRY_PENDING", "shadow entry waits for quote")
