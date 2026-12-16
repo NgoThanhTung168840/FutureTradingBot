@@ -155,6 +155,18 @@ class ArtDemoTest(unittest.TestCase):
         s.flat(D("101.9"))
         self.assertIsNone(s.observe(D("101.9")))
 
+    def test_flat_entry_candidate_repeats_until_state_changes(self):
+        s = Strategy()
+        self.assertIsNone(s.observe(D("100")))
+        self.assertIsNone(s.observe(D("99")))
+        self.assertEqual(s.observe(D("101")), "LONG")
+        # A rejected guard leaves the strategy FLAT by design; subsequent
+        # trades above the same threshold are retry candidates, not fills.
+        self.assertEqual(s.side, 0)
+        self.assertEqual(s.observe(D("101")), "LONG")
+        s.filled_entry(1, D("100"))
+        self.assertIsNone(s.observe(D("100")))
+
     def test_filters_and_floor(self):
         f = symbol_rules(FakeClient().exchange_info(), "AIAUSDT")
         self.assertEqual(floor_step(D("1.259"), f["step"]), D("1.2"))
