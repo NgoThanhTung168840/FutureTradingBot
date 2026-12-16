@@ -1292,6 +1292,30 @@ class ArtDemoTest(unittest.TestCase):
         self.assertTrue(result[3]["quote_ask_present"])
         self.assertTrue(result[3]["depth_attempted"])
 
+    def test_quote_snapshot_is_atomic_for_worker_visibility(self):
+        e = self.engine()
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.on_quote(D("99.99"), D("100.00"), current, current)
+        entered = threading.Event()
+        release = threading.Event()
+        original = e._entry_guard_lock
+
+        # Holding the same lock used by on_quote proves the writer cannot
+        # publish a half-updated snapshot while a worker is reading it.
+        original.acquire()
+        done = threading.Event()
+        def writer():
+            e.on_quote(D("99.98"), D("100.01"), current + 1, current + 1)
+            done.set()
+        thread = threading.Thread(target=writer)
+        thread.start()
+        self.assertFalse(done.wait(0.05))
+        original.release()
+        self.assertTrue(done.wait(1))
+        thread.join()
+        self.assertEqual((e.quote_bid, e.quote_ask, e.quote_event_ms), (D("99.98"), D("100.01"), current + 1))
+
     def test_slow_depth_does_not_block_market_consumer_and_deadline_rejects(self):
         e = self.engine()
         e.cfg = replace(e.cfg, entry_max_spread_ticks=D("2"), entry_quote_max_age_ms=5000)

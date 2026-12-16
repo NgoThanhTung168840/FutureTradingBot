@@ -1692,8 +1692,11 @@ class Engine:
 
     def on_quote(self, bid: Decimal, ask: Decimal, event_ms: int, received_ms: int | None = None):
         received_ms = received_ms or now_ms()
-        self.quote_bid, self.quote_ask = bid, ask
-        self.quote_event_ms, self.quote_received_ms = event_ms, received_ms
+        # Keep the complete quote snapshot atomic with the worker's read.  A
+        # worker must never observe bid/ask from different bookTicker events.
+        with self._entry_guard_lock:
+            self.quote_bid, self.quote_ask = bid, ask
+            self.quote_event_ms, self.quote_received_ms = event_ms, received_ms
         self.journal.telemetry("quote", event_ms, bid=bid, ask=ask)
         if self.cfg.mode != "LIVE_SHADOW" or not self.shadow_pending:
             return
