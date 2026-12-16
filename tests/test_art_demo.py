@@ -27,6 +27,7 @@ from bottrading.art_demo_session_report import summarize_session
 from bottrading.art_demo import runtime_status, publish_runtime, now_ms, test_market_quantity as size_test_market_quantity
 from bottrading.art_demo import complete_test_preflights, collect_test_preflight, next_stream_item, process_market_message, latency_summary
 from bottrading.art_demo import PeriodicReconciliation
+from tools_live_market_diagnostic import process_aggtrade
 
 
 class EntryMarketQualityTests(unittest.TestCase):
@@ -1315,6 +1316,22 @@ class ArtDemoTest(unittest.TestCase):
         self.assertTrue(done.wait(1))
         thread.join()
         self.assertEqual((e.quote_bid, e.quote_ask, e.quote_event_ms), (D("99.98"), D("100.01"), current + 1))
+
+    def test_diagnostic_aggtrade_path_reaches_engine_strategy(self):
+        cfg = replace(config(self.path, "LIVE_SHADOW"), db_path=str(self.path))
+        e = Engine(cfg, self.journal(), None)
+        e.initialize()
+        e.operator_armed = True; e.new_entries = True; e.exchange_verified = True
+        counters = {"market_received": 0, "market_parsed": 0, "market_processed": 0,
+                    "market_rejected": 0, "strategy_observe": 0, "candidates": 0}
+        t = now_ms()
+        self.assertIsNone(process_aggtrade(e, {"e":"aggTrade", "p":"100", "E":t}, t, counters))
+        self.assertIsNone(process_aggtrade(e, {"e":"aggTrade", "p":"99", "E":t+1}, t+1, counters))
+        self.assertEqual(process_aggtrade(e, {"e":"aggTrade", "p":"101", "E":t+2}, t+2, counters), "LONG")
+        self.assertEqual(counters["market_received"], 3)
+        self.assertEqual(counters["market_parsed"], counters["market_processed"])
+        self.assertEqual(counters["strategy_observe"], 3)
+        self.assertEqual(counters["candidates"], 1)
 
     def test_slow_depth_does_not_block_market_consumer_and_deadline_rejects(self):
         e = self.engine()
