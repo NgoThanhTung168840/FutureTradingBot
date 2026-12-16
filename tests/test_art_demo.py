@@ -27,7 +27,7 @@ from bottrading.art_demo_session_report import summarize_session
 from bottrading.art_demo import runtime_status, publish_runtime, now_ms, test_market_quantity as size_test_market_quantity
 from bottrading.art_demo import complete_test_preflights, collect_test_preflight, next_stream_item, process_market_message, latency_summary
 from bottrading.art_demo import PeriodicReconciliation
-from tools_live_market_diagnostic import process_aggtrade
+from tools_live_market_diagnostic import process_aggtrade, classify_completion
 
 
 class EntryMarketQualityTests(unittest.TestCase):
@@ -1332,6 +1332,15 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(counters["market_parsed"], counters["market_processed"])
         self.assertEqual(counters["strategy_observe"], 3)
         self.assertEqual(counters["candidates"], 1)
+
+    def test_diagnostic_completion_classification_fails_closed(self):
+        base = {"market_parsed": 2, "market_processed": 2, "strategy_observe": 2,
+                "quote_received": 3, "quote_processed": 3}
+        self.assertEqual(classify_completion(base, []), "ZERO_SIGNAL")
+        self.assertEqual(classify_completion(base, [{"depth_attempted": False}]), "BLOCKED_SIGNAL")
+        self.assertEqual(classify_completion(base, [{"depth_attempted": True}]), "GUARD_REACHED_DEPTH")
+        self.assertEqual(classify_completion({**base, "market_processed": 1}, []), "DATA_INCOMPLETE")
+        self.assertEqual(classify_completion(base, [], errors=["reader:error"]), "DATA_INCOMPLETE")
 
     def test_slow_depth_does_not_block_market_consumer_and_deadline_rejects(self):
         e = self.engine()
