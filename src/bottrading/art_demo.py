@@ -1410,21 +1410,45 @@ class Engine:
             self.cfg.entry_quote_max_age_ms is not None))
 
     def _quality_worker(self, signal, event_ms, received_ms):
+        snapshot_ms = now_ms()
+        diagnostics = {
+            "candidate_event_ms": event_ms,
+            "side": signal,
+            "last_price_present": False,
+            "quote_bid_present": False,
+            "quote_ask_present": False,
+            "quote_receive_age_ms": None,
+            "quote_event_age_ms": None,
+            "quote_revision": None,
+            "worker_snapshot_ms": snapshot_ms,
+            "worker_scheduling_delay_ms": max(0, snapshot_ms - received_ms) if received_ms else None,
+            "depth_attempted": False,
+        }
         try:
             if self._entry_guard_cancel.is_set():
-                return (["entry_guard_cancelled"], event_ms, received_ms)
+                return (["entry_guard_cancelled"], event_ms, received_ms, diagnostics)
             with self._entry_guard_lock:
                 quote = (self.quote_bid, self.quote_ask, self.quote_event_ms)
+                quote_received_ms = self.quote_received_ms
                 price = self.last_price
+            diagnostics.update({
+                "last_price_present": price is not None,
+                "quote_bid_present": quote[0] is not None,
+                "quote_ask_present": quote[1] is not None,
+                "quote_revision": quote[2] or None,
+                "quote_receive_age_ms": max(0, snapshot_ms - quote_received_ms) if quote_received_ms else None,
+                "quote_event_age_ms": max(0, snapshot_ms - quote[2]) if quote[2] else None,
+            })
             if price is None:
-                return (["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_PRICE_MISSING"], event_ms, received_ms)
+                return (["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_PRICE_MISSING"], event_ms, received_ms, diagnostics)
             if quote[0] is None or quote[1] is None:
-                return (["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_MISSING"], event_ms, received_ms)
+                return (["ENTRY_BLOCKED_INVALID_QUOTE", "QUOTE_MISSING"], event_ms, received_ms, diagnostics)
             else:
                 qty = floor_step(self.cfg.max_notional / price, self.rules["step"])
+                diagnostics["depth_attempted"] = True
                 depth = self.client.depth(self.cfg.symbol, 100)
                 if self._entry_guard_cancel.is_set():
-                    return (["entry_guard_cancelled"], event_ms, received_ms)
+                    return (["entry_guard_cancelled"], event_ms, received_ms, diagnostics)
                 with self._entry_guard_lock:
                     # Re-read the quote after network I/O; a changed quote is not reused.
                     bid, ask, quote_ms = self.quote_bid, self.quote_ask, self.quote_event_ms
@@ -1437,9 +1461,16 @@ class Engine:
                         min_depth_coverage=self.cfg.entry_min_depth_coverage,
                         max_impact_bps=self.cfg.entry_max_estimated_impact_bps,
                         quote_max_age_ms=self.cfg.entry_quote_max_age_ms or self.cfg.stale_ms)
-                    return (quality, event_ms, received_ms)
+                    diagnostics.update({
+                        "worker_snapshot_ms": now_ms(),
+                        "quote_revision": quote_ms or None,
+                        "quote_receive_age_ms": max(0, now_ms() - self.quote_received_ms) if self.quote_received_ms else None,
+                        "quote_event_age_ms": max(0, now_ms() - quote_ms) if quote_ms else None,
+                    })
+                    return (quality, event_ms, received_ms, diagnostics)
         except Exception as exc:
-            return (["ENTRY_BLOCKED_INSUFFICIENT_DEPTH"], event_ms, received_ms, type(exc).__name__)
+            diagnostics["depth_error_type"] = type(exc).__name__
+            return (["ENTRY_BLOCKED_INSUFFICIENT_DEPTH"], event_ms, received_ms, diagnostics)
 
     def cancel_entry_quality(self):
         self._entry_guard_cancel.set()
@@ -1461,8 +1492,9 @@ class Engine:
                     self._entry_quality_future = None
                     self.entry_quality_pending = False
                     reasons = result[0]
+                    diagnostics = result[3] if len(result) > 3 and isinstance(result[3], dict) else {}
                     if reasons:
-                        self.journal.event("entry_market_quality", passed=False, reason_codes=reasons)
+                        self.journal.event("entry_market_quality", passed=False, reason_codes=reasons, **diagnostics)
                         return False
                     # The consumer thread owns journal writes and rechecks state before dispatch.
                     return self.submit_entry(signal, self.last_price or price, event_ms,

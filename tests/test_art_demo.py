@@ -1267,6 +1267,19 @@ class ArtDemoTest(unittest.TestCase):
         self.assertIsNone(e.pending_id)
         self.assertEqual(e.journal.unresolved(), [])
 
+    def test_valid_synchronized_snapshot_reaches_depth_stage(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, entry_max_spread_ticks=D("2"), entry_quote_max_age_ms=5000)
+        current = now_ms()
+        e.on_market(D("100"), current, current)
+        e.on_quote(D("99.99"), D("100.00"), current, current)
+        result = e._quality_worker("LONG", current, current)
+        self.assertEqual(result[0], [])
+        self.assertTrue(result[3]["last_price_present"])
+        self.assertTrue(result[3]["quote_bid_present"])
+        self.assertTrue(result[3]["quote_ask_present"])
+        self.assertTrue(result[3]["depth_attempted"])
+
     def test_slow_depth_does_not_block_market_consumer_and_deadline_rejects(self):
         e = self.engine()
         e.cfg = replace(e.cfg, entry_max_spread_ticks=D("2"), entry_quote_max_age_ms=5000)
