@@ -95,13 +95,16 @@ async def run(seconds=300, out_path=None, engine_path=None):
         except Exception as exc: errors.append(f"{kind}:{type(exc).__name__}:{exc}"); stop.set()
     async def deadline():
         await asyncio.sleep(seconds); stop.set()
-    tasks=[asyncio.create_task(consume(f"{WS}/market/ws/{SYMBOL.lower()}@aggTrade","market")),asyncio.create_task(consume(f"{WS}/public/ws/{SYMBOL.lower()}@bookTicker","quote")),asyncio.create_task(deadline())]
-    try: await asyncio.gather(*tasks)
+    readers=[asyncio.create_task(consume(f"{WS}/market/ws/{SYMBOL.lower()}@aggTrade","market")),asyncio.create_task(consume(f"{WS}/public/ws/{SYMBOL.lower()}@bookTicker","quote"))]
+    deadline_task=asyncio.create_task(deadline())
+    try:
+        await asyncio.wait([*readers, deadline_task], return_when=asyncio.FIRST_COMPLETED)
     finally:
         stop.set()
-        for task in tasks:
+        deadline_task.cancel()
+        for task in readers:
             if not task.done(): task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await asyncio.gather(deadline_task, *readers, return_exceptions=True)
         engine.journal.flush_telemetry()
     rows=c.execute("select side,price_present,bid_present,ask_present,reasons,depth_attempted,depth_pass,full_pass,quote_receive_age_ms,quote_event_age_ms,worker_delay_ms from candidates").fetchall()
     from collections import Counter
