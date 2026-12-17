@@ -54,3 +54,15 @@ def test_script_is_sanitized_and_fail_closed():
     assert "mode=ro" in text
     assert "PASS_READ_ONLY" in text and "INCONCLUSIVE" in text and "NO_GO" in text
     assert "private user-stream execution-event integration" in text
+    assert "bottrading\\.art_demo\\s+run" in text
+    assert "samePid" in text and "heartbeatProgression" in text
+    assert "exchange_verified -eq $true" in text
+    assert "'payload':p" not in text
+
+
+def test_false_positive_requirements_are_present():
+    text = SCRIPT.read_text(encoding="utf-8")
+    # A single visible PID or a final safe snapshot must not be sufficient.
+    assert "processAvailable -and $samePid" in text
+    assert "safeSnapshots -notcontains $false" in text
+    assert "runner_processes.available" in text
