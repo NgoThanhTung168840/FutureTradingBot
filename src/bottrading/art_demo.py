@@ -56,6 +56,8 @@ class Settings:
     entry_min_depth_coverage: Decimal = Decimal("1")
     entry_max_estimated_impact_bps: Decimal | None = None
     entry_quote_max_age_ms: int | None = None
+    entry_request_budget: int = 1
+    max_total_request_attempts: int = 8
 
     @classmethod
     def load(cls, path: str) -> "Settings":
@@ -74,8 +76,10 @@ class Settings:
                      entry_max_spread_bps=(Decimal(str(raw["entry_max_spread_bps"])) if raw.get("entry_max_spread_bps") is not None else None),
                      entry_min_depth_coverage=Decimal(str(raw.get("entry_min_depth_coverage", "1"))),
                      entry_max_estimated_impact_bps=(Decimal(str(raw["entry_max_estimated_impact_bps"])) if raw.get("entry_max_estimated_impact_bps") is not None else None),
-                     entry_quote_max_age_ms=(int(raw["entry_quote_max_age_ms"]) if raw.get("entry_quote_max_age_ms") is not None else None))
-        if min(result.max_notional, result.max_session_loss, result.max_fee_budget) <= 0 or result.max_orders <= 0 or result.stale_ms <= 0:
+                     entry_quote_max_age_ms=(int(raw["entry_quote_max_age_ms"]) if raw.get("entry_quote_max_age_ms") is not None else None),
+                     entry_request_budget=int(raw.get("entry_request_budget", 1)),
+                     max_total_request_attempts=int(raw.get("max_total_request_attempts", 8)))
+        if min(result.max_notional, result.max_session_loss, result.max_fee_budget) <= 0 or result.max_orders <= 0 or result.stale_ms <= 0 or result.entry_request_budget <= 0 or result.max_total_request_attempts <= 0:
             raise ValueError("Risk limits must be positive")
         return result
 
@@ -1027,6 +1031,8 @@ class Engine:
         self.needs_fresh_anchor = True
         self.consecutive_stale_market = 0
         self.orders = int(journal.get("orders", 0))
+        self.entry_requests = int(journal.get("entry_requests", 0))
+        self.request_attempts = int(journal.get("request_attempts", 0))
         self.fees = Decimal(str(journal.get("fees", "0")))
         self.realized = Decimal(str(journal.get("realized", "0")))
         self.session_start_equity = None
@@ -1040,6 +1046,13 @@ class Engine:
             if saved.get(key) is not None:
                 setattr(self.strategy, key, Decimal(saved[key]))
         self.strategy.side = int(saved.get("side", 0))
+
+    def record_request_attempt(self, kind: str):
+        self.request_attempts += 1
+        self.journal.set("request_attempts", self.request_attempts)
+        if kind == "entry":
+            self.entry_requests += 1
+            self.journal.set("entry_requests", self.entry_requests)
 
     def save_strategy(self):
         self.journal.set("strategy", {key: str(getattr(self.strategy, key)) if getattr(self.strategy, key) is not None else None
@@ -1342,7 +1355,9 @@ class Engine:
             reasons.append("market_price_not_fresh")
         if self.journal.entry_attempts() != 1 or {pending for pending, _ in self.journal.unresolved()} - {cid}:
             reasons.append("competing_or_repeat_entry")
-        if self.orders + 1 > self.cfg.max_orders: reasons.append("protective_stop_order_slot_missing")
+        # The current request is already reserved/accounted when this final
+        # dispatch gate runs; reject only requests beyond the budget.
+        if self.entry_requests > self.cfg.entry_request_budget: reasons.append("entry_request_budget_exhausted")
         return reasons
 
     def invalidate_market(self, reason: str, *, force_halt=False):
@@ -1582,6 +1597,7 @@ class Engine:
         cid = self.journal.intent("entry")
         self.set_pending(cid, "entry")
         self.transition("ENTRY_PENDING", "entry submitted")
+        self.record_request_attempt("entry")
         self.orders += 1; self.journal.set("orders", self.orders)
         dispatch_started = time.monotonic()
         try:
@@ -1824,6 +1840,7 @@ class Engine:
         self.journal.set("stop_fill_seen", False)
         self.journal.set("stop_requires_review", False)
         self.set_stop(cid)
+        self.record_request_attempt("protective_stop")
         self.orders += 1
         self.journal.set("orders", self.orders)
         try:
@@ -1849,6 +1866,7 @@ class Engine:
         try:
             if any(Decimal(str(p["positionAmt"])) != 0 for p in self.client.positions() if p["symbol"] == self.cfg.symbol):
                 raise RuntimeError("cannot cancel protective stop while exposure remains")
+            self.record_request_attempt("cancel_stop")
             response = self.client.cancel_algo(cid)
             self.journal.event("stop_cancel_ack", client_id=cid, response=response)
             terminal = self.client.algo_order(cid)
@@ -1887,6 +1905,7 @@ class Engine:
         cid = self.journal.intent("exit")
         self.set_pending(cid, "exit")
         self.transition("EXIT_PENDING", "reduce-only exit submitted")
+        self.record_request_attempt("exit")
         self.orders += 1; self.journal.set("orders", self.orders)
         try:
             side = "SELL" if self.position_side == 1 else "BUY"
@@ -1947,7 +1966,11 @@ class Engine:
         if self.cfg.mode == "DEMO_TRADING" and not self.exchange_verified: reasons.append("exchange_not_verified")
         if self.journal.get("emergency_latched", False): reasons.append("emergency_latched")
         if self.position_qty or self.pending_id or self.stop_id: reasons.append("exposure_or_pending_order")
-        if self.orders >= self.cfg.max_orders: reasons.append("order_limit_reached")
+        if self.entry_requests >= self.cfg.entry_request_budget: reasons.append("entry_request_budget_exhausted")
+        if self.request_attempts >= self.cfg.max_total_request_attempts: reasons.append("request_attempt_budget_exhausted")
+        # Backward-compatible active-slot guard: in Demo mode max_orders still
+        # reserves the Entry and its protective stop.  It is not a cap on the
+        # subsequent reduce-only exit/recovery request.
         if self.cfg.mode == "DEMO_TRADING" and self.orders + 2 > self.cfg.max_orders:
             reasons.append("protective_stop_order_slot_missing")
         if self.fees >= self.cfg.max_fee_budget: reasons.append("fee_budget_reached")
