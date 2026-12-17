@@ -16,7 +16,7 @@ from dataclasses import replace
 from unittest.mock import patch
 from urllib.parse import parse_qs
 
-from bottrading.art_demo import (DEMO_REST, DemoClient, Engine, Journal, Settings,
+from bottrading.art_demo import (DEMO_REST, DemoClient, ReadOnlyDemoClient, Engine, Journal, Settings,
                                  Strategy, UncertainOrder, floor_step, symbol_rules,
                                  stop_trigger, process_control, run_stream,
                                  demo_account_safety_gate, stream_heartbeat_stale)
@@ -36,6 +36,13 @@ class EntryMarketQualityTests(unittest.TestCase):
     def setUp(self):
         self.depth = {"asks": [["100.00", "0.03"], ["100.10", "0.05"]],
                       "bids": [["99.99", "0.03"], ["99.98", "0.05"]]}
+
+    def test_read_only_demo_client_rejects_state_changes(self):
+        client = ReadOnlyDemoClient("k", "s", transport=lambda *args: {})
+        with self.assertRaises(PermissionError):
+            client.call("POST", "/fapi/v1/order")
+        with self.assertRaises(PermissionError):
+            client.call("GET", "/fapi/v1/leverage")
 
     def check(self, **overrides):
         args = dict(bid=D("99.99"), ask=D("100.01"), quote_age_ms=100,

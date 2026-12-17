@@ -615,6 +615,20 @@ class DemoClient:
         return self.call("DELETE", "/fapi/v1/listenKey", keyed=True)
 
 
+class ReadOnlyDemoClient(DemoClient):
+    """Authenticated Demo client restricted to the preflight GET allowlist."""
+    READ_ONLY_PATHS = {
+        "/fapi/v1/time", "/fapi/v1/exchangeInfo", "/fapi/v1/positionSide/dual",
+        "/fapi/v1/symbolConfig", "/fapi/v3/account", "/fapi/v3/positionRisk",
+        "/fapi/v1/openOrders", "/fapi/v1/openAlgoOrders", "/fapi/v1/algoOrder",
+    }
+
+    def call(self, method: str, path: str, params=None, *, signed=False, keyed=False):
+        if method != "GET" or path not in self.READ_ONLY_PATHS:
+            raise PermissionError(f"Read-only preflight rejected {method} {path}")
+        return super().call(method, path, params, signed=signed, keyed=keyed)
+
+
 def symbol_rules(info: dict, symbol: str) -> dict:
     item = next((s for s in info["symbols"] if s["symbol"] == symbol), None)
     if not item or item.get("contractType") != "PERPETUAL" or item.get("status") != "TRADING":
@@ -2425,7 +2439,7 @@ def main():
     if args.command == "verify-demo":
         if cfg.mode != "DEMO_TRADING":
             raise ValueError("verify-demo requires DEMO_TRADING config")
-        client = DemoClient(os.environ.get("BINANCE_DEMO_API_KEY", ""), os.environ.get("BINANCE_DEMO_API_SECRET", ""))
+        client = ReadOnlyDemoClient(os.environ.get("BINANCE_DEMO_API_KEY", ""), os.environ.get("BINANCE_DEMO_API_SECRET", ""))
         client.sync_time()
         rules = symbol_rules(client.exchange_info(), cfg.symbol)
         mode = client.position_mode()
@@ -2436,22 +2450,11 @@ def main():
         algos = client.open_algo_orders()
         safety_gate = demo_account_safety_gate(mode, margin, positions, regular, algos, cfg.symbol)
         algo = client.algo_order(args.algo_client_id) if args.algo_client_id else None
-        key = client.listen_key()
-        try:
-            client.keepalive()
-            import websockets
-            async def check_user_ws():
-                async with websockets.connect(f"{DEMO_WS}/private/ws/{key}", open_timeout=10) as ws:
-                    pong = await ws.ping()
-                    await asyncio.wait_for(pong, timeout=5)
-            asyncio.run(check_user_ws())
-        finally:
-            client.close_listen_key()
         print(json.dumps({"symbol": cfg.symbol, "rules": rules, "position_mode": mode,
               "symbol_config": margin, "account_can_read": bool(account),
               "nonzero_positions": [p for p in positions if Decimal(str(p["positionAmt"])) != 0],
               "open_order_count": len(regular), "open_algo_order_count": len(algos),
-              "queried_algo": algo, "private_ws_connectivity": "ping_only",
+              "queried_algo": algo, "private_ws_connectivity": "NOT_VERIFIED_READ_ONLY_POLICY",
               "user_stream_execution_event_integration": "not_tested_no_order",
               "demo_account_safety_gate": safety_gate}, default=str, indent=2))
         return
