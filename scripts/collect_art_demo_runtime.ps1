@@ -66,23 +66,29 @@ print(json.dumps(out,separators=(',',':')))
 
 $snapshots = @()
 for($i=0; $i -lt 4; $i++) {
-    $proc = @(Get-RunnerEvidence)
+    $proc = Get-RunnerEvidence
     $j = Read-Journal | ConvertFrom-Json
     $snapshots += [ordered]@{ observed_at=(Get-Date).ToUniversalTime().ToString('o'); runner_processes=$proc; journal=$j }
     if($i -lt 3){ Start-Sleep -Seconds $IntervalSeconds }
 }
 
 $last = $snapshots[-1].journal
+$allProcesses = @($snapshots | ForEach-Object { $_.runner_processes })
 $processAvailable = @($snapshots | Where-Object { $_.runner_processes.available -eq $true }).Count -eq 4
 $processIds = @($snapshots | ForEach-Object { @($_.runner_processes.processes) | ForEach-Object { $_.pid } })
 $samePid = ($processIds.Count -eq 4 -and (@($processIds | Select-Object -Unique).Count -eq 1))
+$journalPids = @($snapshots | ForEach-Object { if($_.journal.snapshot){ $_.journal.snapshot.runner_pid } })
+$pidMatchesJournal = ($journalPids.Count -eq 4 -and $processIds.Count -eq 4 -and (($processIds | ForEach-Object -Begin {$i=0} -Process { $v=($_ -eq $journalPids[$i]); $i++; $v }) -notcontains $false))
+$processStarts = @($snapshots | ForEach-Object { @($_.runner_processes.processes) | ForEach-Object { $_.start_time } })
+$sameProcessStart = ($processStarts.Count -eq 4 -and (@($processStarts | Select-Object -Unique).Count -eq 1) -and $processStarts[0])
 $safeSnapshots = @()
 $heartbeatFresh = @()
 $runnerIds = @()
 foreach($item in $snapshots){
     $j=$item.journal; $s=$j.snapshot
     if($s){
-        $age = if($s.runner_heartbeat_ms){ ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [int64]$s.runner_heartbeat_ms) } else { $null }
+        $observedMs = [DateTimeOffset]::Parse($item.observed_at).ToUnixTimeMilliseconds()
+        $age = if($s.runner_heartbeat_ms){ ($observedMs - [int64]$s.runner_heartbeat_ms) } else { $null }
         $heartbeatFresh += ($null -ne $age -and $age -ge 0 -and $age -le 10000)
         $runnerIds += $s.runner_id
         $safeSnapshots += ($s.state -eq 'FLAT' -and $s.operator_armed -eq $false -and $s.new_entries -eq $false -and $s.entry_eligible -eq $false -and $s.exchange_verified -eq $true -and [int]$s.orders -eq 0 -and [int]$j.unresolved_intents -eq 0 -and [int]$j.pending_commands -eq 0)
@@ -92,13 +98,13 @@ $sameRunnerId = ($runnerIds.Count -eq 4 -and $runnerIds -notcontains $null -and 
 $heartbeatProgression = $false
 $hb = @($snapshots | ForEach-Object { if($_.journal.snapshot){ [int64]$_.journal.snapshot.runner_heartbeat_ms } })
 if($hb.Count -eq 4){ $heartbeatProgression = (($hb[1] -gt $hb[0]) -and ($hb[2] -gt $hb[1]) -and ($hb[3] -gt $hb[2])) }
-$safe = ($processAvailable -and $samePid -and $sameRunnerId -and $heartbeatProgression -and (@($heartbeatFresh | Where-Object {$_ -eq $false}).Count -eq 0) -and (@($safeSnapshots | Where-Object {$_ -eq $false}).Count -eq 0))
+$safe = ($processAvailable -and $samePid -and $pidMatchesJournal -and $sameProcessStart -and $sameRunnerId -and $heartbeatProgression -and (@($heartbeatFresh | Where-Object {$_ -eq $false}).Count -eq 0) -and (@($safeSnapshots | Where-Object {$_ -eq $false}).Count -eq 0))
 $classification = if($last.error -or !$last.exists){'NO_GO'} elseif($safe){'PASS_READ_ONLY'} else {'INCONCLUSIVE'}
 $report=[ordered]@{
     generated_at=(Get-Date).ToUniversalTime().ToString('o'); host=$env:COMPUTERNAME; username_present=[bool]$env:USERNAME
     journal=(Resolve-Path -LiteralPath $journalPath -ErrorAction SilentlyContinue).Path; runner_process_evidence=$allProcesses
     snapshots=$snapshots; final_exchange_verified=$last.snapshot.exchange_verified; entry_safety=$safe
-    identity_checks=[ordered]@{process_visibility_complete=$processAvailable;same_pid=$samePid;same_runner_id=$sameRunnerId;heartbeat_fresh_all=$heartbeatFresh -notcontains $false;heartbeat_progression=$heartbeatProgression;safe_state_all=$safeSnapshots -notcontains $false}
+    identity_checks=[ordered]@{process_visibility_complete=$processAvailable;same_pid=$samePid;pid_matches_journal=$pidMatchesJournal;same_process_start=$sameProcessStart;same_runner_id=$sameRunnerId;heartbeat_fresh_all=$heartbeatFresh -notcontains $false;heartbeat_progression=$heartbeatProgression;safe_state_all=$safeSnapshots -notcontains $false}
     unknowns=@('private user-stream execution-event integration is not inferred from heartbeat','credentials and authentication material are never collected')
     classification=$classification
 }

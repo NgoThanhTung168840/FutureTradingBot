@@ -66,3 +66,7 @@ def test_false_positive_requirements_are_present():
     assert "processAvailable -and $samePid" in text
     assert "safeSnapshots -notcontains $false" in text
     assert "runner_processes.available" in text
+    assert "$allProcesses =" in text
+    assert "observedMs" in text and "Parse($item.observed_at)" in text
+    assert "pidMatchesJournal" in text and "sameProcessStart" in text
+    assert "pid_matches_journal" in text and "same_process_start" in text
