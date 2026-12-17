@@ -75,7 +75,10 @@ class FakeClient:
         self.stops = {}
         self.sent = []
         self.fail_entry = False
+        self.fail_stop = False
+        self.fail_cancel = False
         self.partial = False
+        self.market_timeout = False
         self.actual_positions = []
         self.depth_delay = 0
 
@@ -101,7 +104,7 @@ class FakeClient:
     def account(self): return {"totalMarginBalance": "100"}
     def market_order(self, symbol, side, quantity, cid, reduce_only=False):
         self.sent.append((side, quantity, cid, reduce_only))
-        if self.fail_entry:
+        if self.fail_entry or self.market_timeout:
             raise UncertainOrder("timeout")
         filled = quantity / 2 if self.partial else quantity
         self.orders[cid] = {"status": "PARTIALLY_FILLED" if self.partial else "FILLED",
@@ -119,6 +122,8 @@ class FakeClient:
         self.orders[cid]["status"] = "CANCELED"
         return self.orders[cid]
     def stop_order(self, symbol, side, stop_price, cid):
+        if self.fail_stop:
+            raise UncertainOrder("protective stop rejected")
         self.stops[cid] = {"algoStatus": "NEW", "side": side, "orderType": "STOP_MARKET",
                            "closePosition": True, "triggerPrice": str(stop_price), "algoId": 42}
         return {"algoId": 42}
@@ -126,6 +131,8 @@ class FakeClient:
     def all_orders(self, symbol, start_ms, end_ms): return list(self.orders.values())
     def user_trades(self, symbol, start_ms, end_ms): return self.history_trades
     def cancel_algo(self, cid):
+        if self.fail_cancel:
+            raise UncertainOrder("cancel outcome unknown")
         self.stops[cid]["algoStatus"] = "CANCELED"
         return {"algoStatus": "CANCELED"}
 
