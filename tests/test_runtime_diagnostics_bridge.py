@@ -54,7 +54,7 @@ def test_script_is_sanitized_and_fail_closed():
     assert "mode=ro" in (text + (ROOT / "scripts" / "read_art_demo_journal.py").read_text(encoding="utf-8"))
     assert "PASS_READ_ONLY" in text and "INCONCLUSIVE" in text and "NO_GO" in text
     assert "private user-stream execution-event integration" in text
-    assert "bottrading\\.art_demo\\s+run" in text
+    assert "-m\\s+bottrading\\.art_demo\\b.*\\brun\\s*$" in text
     assert "samePid" in text and "heartbeatProgression" in text
     assert "exchange_verified -eq $true" in text
     assert "'payload':p" not in text
@@ -70,6 +70,7 @@ def test_false_positive_requirements_are_present():
     assert "observedMs" in text and "Parse($item.observed_at)" in text
     assert "pidMatchesJournal" in text and "sameProcessStart" in text
     assert "pid_matches_journal" in text and "same_process_start" in text
+    assert "safeFailureReasons" in text and "safe_state_failures" in text
 
 
 @pytest.mark.skipif(not shutil.which("pwsh"), reason="PowerShell is required")

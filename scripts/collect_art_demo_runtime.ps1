@@ -14,7 +14,7 @@ $python = Join-Path $root ".venv\Scripts\python.exe"
 function Get-RunnerEvidence {
     try {
         $items = @(Get-CimInstance Win32_Process -ErrorAction Stop |
-            Where-Object { $_.Name -match '^python(\.exe)?$' -and $_.CommandLine -match 'bottrading\.art_demo\s+run(\s|$)' })
+            Where-Object { $_.Name -match '^python(\.exe)?$' -and $_.CommandLine -match '-m\s+bottrading\.art_demo\b.*\brun\s*$' })
         $processes = @($items | ForEach-Object {
             $p = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue
             [ordered]@{ pid=$_.ProcessId; start_time=if($p){$p.StartTime.ToUniversalTime().ToString('o')}else{$null}; command='redacted_art_demo_runner' }
@@ -67,6 +67,21 @@ foreach($item in $snapshots){
     } else { $safeSnapshots += $false; $heartbeatFresh += $false }
 }
 $sameRunnerId = ($runnerIds.Count -eq 4 -and $runnerIds -notcontains $null -and @($runnerIds | Select-Object -Unique).Count -eq 1)
+$safeFailureReasons = @()
+for($i=0; $i -lt $snapshots.Count; $i++) {
+    $s=$snapshots[$i].journal.snapshot; $j=$snapshots[$i].journal
+    if(!$s){$safeFailureReasons += "snapshot_${i}:missing_snapshot"; continue}
+    if($s.state -ne 'FLAT'){$safeFailureReasons += "snapshot_${i}:state_$($s.state)"}
+    if($s.operator_armed -ne $false){$safeFailureReasons += "snapshot_${i}:operator_armed"}
+    if($s.new_entries -ne $false){$safeFailureReasons += "snapshot_${i}:new_entries_enabled"}
+    if($s.entry_eligible -ne $false){$safeFailureReasons += "snapshot_${i}:entry_eligible"}
+    if($s.exchange_verified -ne $true){$safeFailureReasons += "snapshot_${i}:exchange_unverified"}
+    if([decimal]$s.position_qty -ne 0){$safeFailureReasons += "snapshot_${i}:position_exposed"}
+    if($null -ne $s.pending_id){$safeFailureReasons += "snapshot_${i}:pending_id"}
+    if([int]$s.orders -ne 0){$safeFailureReasons += "snapshot_${i}:orders_nonzero"}
+    if([int]$j.unresolved_intents -ne 0){$safeFailureReasons += "snapshot_${i}:unresolved_intents"}
+    if([int]$j.pending_commands -ne 0){$safeFailureReasons += "snapshot_${i}:pending_commands"}
+}
 $heartbeatProgression = $false
 $hb = @($snapshots | ForEach-Object { if($_.journal.snapshot){ [int64]$_.journal.snapshot.runner_heartbeat_ms } })
 if($hb.Count -eq 4){ $heartbeatProgression = (($hb[1] -gt $hb[0]) -and ($hb[2] -gt $hb[1]) -and ($hb[3] -gt $hb[2])) }
@@ -77,6 +92,7 @@ $report=[ordered]@{
     journal=(Resolve-Path -LiteralPath $journalPath -ErrorAction SilentlyContinue).Path; runner_process_evidence=$allProcesses
     snapshots=$snapshots; final_exchange_verified=$last.snapshot.exchange_verified; entry_safety=$safe
     identity_checks=[ordered]@{process_visibility_complete=$processAvailable;same_pid=$samePid;pid_matches_journal=$pidMatchesJournal;same_process_start=$sameProcessStart;same_runner_id=$sameRunnerId;heartbeat_fresh_all=$heartbeatFresh -notcontains $false;heartbeat_progression=$heartbeatProgression;safe_state_all=$safeSnapshots -notcontains $false}
+    safe_state_failures=$safeFailureReasons
     unknowns=@('private user-stream execution-event integration is not inferred from heartbeat','credentials and authentication material are never collected')
     classification=$classification
 }
