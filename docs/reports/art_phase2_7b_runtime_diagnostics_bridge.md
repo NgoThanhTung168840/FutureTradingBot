@@ -5,7 +5,9 @@
 `scripts/collect_art_demo_runtime.ps1` is a native Windows PowerShell,
 read-only bridge for collecting evidence from the operator's runner. It does
 not load credentials, call Binance, enqueue commands, or modify the SQLite
-journal.
+journal. SQLite extraction is delegated to the explicit
+`scripts/read_art_demo_journal.py` path; this avoids PowerShell/Python quoting
+ambiguity and turns reader failures into an explicit `NO_GO` report.
 
 ## Operator procedure
 

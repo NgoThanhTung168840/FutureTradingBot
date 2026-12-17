@@ -51,7 +51,7 @@ def test_script_is_sanitized_and_fail_closed():
     text = SCRIPT.read_text(encoding="utf-8")
     assert "BINANCE_DEMO_API_KEY" not in text
     assert "BINANCE_DEMO_API_SECRET" not in text
-    assert "mode=ro" in text
+    assert "mode=ro" in (text + (ROOT / "scripts" / "read_art_demo_journal.py").read_text(encoding="utf-8"))
     assert "PASS_READ_ONLY" in text and "INCONCLUSIVE" in text and "NO_GO" in text
     assert "private user-stream execution-event integration" in text
     assert "bottrading\\.art_demo\\s+run" in text
@@ -70,3 +70,14 @@ def test_false_positive_requirements_are_present():
     assert "observedMs" in text and "Parse($item.observed_at)" in text
     assert "pidMatchesJournal" in text and "sameProcessStart" in text
     assert "pid_matches_journal" in text and "same_process_start" in text
+
+
+@pytest.mark.skipif(not shutil.which("pwsh"), reason="PowerShell is required")
+def test_real_entrypoint_reports_no_go_for_missing_journal(tmp_path):
+    output = tmp_path / "missing-report.json"
+    cmd = ["pwsh", "-NoProfile", "-File", str(SCRIPT), "-Journal", str(tmp_path / "missing.sqlite3"),
+           "-Output", str(output), "-IntervalSeconds", "0"]
+    subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True)
+    report = json.loads(output.read_text(encoding="utf-8-sig"))
+    assert report["classification"] == "NO_GO"
+    assert report["snapshots"] and all("journal" in item for item in report["snapshots"])

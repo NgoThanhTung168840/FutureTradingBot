@@ -29,45 +29,17 @@ function Get-RunnerEvidence {
 
 function Read-Journal {
     if (!(Test-Path -LiteralPath $journalPath)) { return [ordered]@{ exists=$false } }
-    $code = @'
-import json, sqlite3, sys, time
-p=sys.argv[1]
-out={'exists':True,'read_only':True}
-try:
- c=sqlite3.connect('file:'+p+'?mode=ro', uri=True)
- tables={r[0] for r in c.execute("select name from sqlite_master where type='table'")}
- if 'state' in tables:
-  state=dict(c.execute('select key,value from state'))
-  import json as j
-  snap=j.loads(state.get('runtime_snapshot','{}')) if state.get('runtime_snapshot') else {}
-  out['snapshot']={k:snap.get(k) for k in ('state','operator_armed','new_entries','entry_eligible','position_qty','position_side','pending_id','orders','exchange_verified','runner_id','runner_pid','runner_heartbeat_ms','last_valid_market_age_ms')}
-  out['snapshot']['journal_state']=state.get('state')
- if 'intents' in tables: out['unresolved_intents']=c.execute("select count(*) from intents where status not in ('FILLED','CANCELED','EXPIRED_AFTER_FLAT_VERIFIED')").fetchone()[0]
- if 'commands' in tables: out['pending_commands']=c.execute("select count(*) from commands where status not in ('DONE','REJECTED')").fetchone()[0]
- if 'events' in tables:
-  rows=c.execute("select kind,payload,ts_ms from events where ts_ms >= ? order by ts_ms desc limit 100",(int(time.time()*1000)-120000,)).fetchall()
-  kinds={}
-  for k,p,t in rows: kinds[k]=kinds.get(k,0)+1
-  out['recent_event_counts']=kinds
-  health=[]
-  for k,p,t in rows:
-   if k=='stream_health':
-    try:
-     h=j.loads(p); health.append({'ts_ms':t,'failed':h.get('failed',[]),'heartbeat_age_ms':h.get('heartbeat_age_ms',{}),'message_age_ms':h.get('message_age_ms',{}),'queue_size':h.get('queue_size')})
-    except Exception: health.append({'ts_ms':t,'parse_error':True})
-  out['stream_health_events']=health[-10:]
-  out['error_events']=[{'kind':k,'ts_ms':t} for k,p,t in rows if 'error' in k or 'failure' in k][-20:]
- c.close()
-except Exception as e: out={'exists':True,'read_only':True,'error':type(e).__name__}
-print(json.dumps(out,separators=(',',':')))
-'@
-    & $python -c $code $journalPath
+    $reader = Join-Path $root "scripts\read_art_demo_journal.py"
+    $raw = & $python $reader $journalPath 2>$null
+    if($LASTEXITCODE -ne 0 -or !$raw){ return [ordered]@{ exists=$true; read_only=$true; error='python_reader_failed' } }
+    try { return ($raw -join "`n") | ConvertFrom-Json }
+    catch { return [ordered]@{ exists=$true; read_only=$true; error='invalid_reader_json' } }
 }
 
 $snapshots = @()
 for($i=0; $i -lt 4; $i++) {
     $proc = Get-RunnerEvidence
-    $j = Read-Journal | ConvertFrom-Json
+    $j = Read-Journal
     $snapshots += [ordered]@{ observed_at=(Get-Date).ToUniversalTime().ToString('o'); runner_processes=$proc; journal=$j }
     if($i -lt 3){ Start-Sleep -Seconds $IntervalSeconds }
 }
@@ -91,7 +63,7 @@ foreach($item in $snapshots){
         $age = if($s.runner_heartbeat_ms){ ($observedMs - [int64]$s.runner_heartbeat_ms) } else { $null }
         $heartbeatFresh += ($null -ne $age -and $age -ge 0 -and $age -le 10000)
         $runnerIds += $s.runner_id
-        $safeSnapshots += ($s.state -eq 'FLAT' -and $s.operator_armed -eq $false -and $s.new_entries -eq $false -and $s.entry_eligible -eq $false -and $s.exchange_verified -eq $true -and [int]$s.orders -eq 0 -and [int]$j.unresolved_intents -eq 0 -and [int]$j.pending_commands -eq 0)
+        $safeSnapshots += ($s.state -eq 'FLAT' -and $s.operator_armed -eq $false -and $s.new_entries -eq $false -and $s.entry_eligible -eq $false -and $s.exchange_verified -eq $true -and [decimal]$s.position_qty -eq 0 -and $null -eq $s.pending_id -and [int]$s.orders -eq 0 -and [int]$j.unresolved_intents -eq 0 -and [int]$j.pending_commands -eq 0)
     } else { $safeSnapshots += $false; $heartbeatFresh += $false }
 }
 $sameRunnerId = ($runnerIds.Count -eq 4 -and $runnerIds -notcontains $null -and @($runnerIds | Select-Object -Unique).Count -eq 1)
