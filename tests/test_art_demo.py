@@ -1614,6 +1614,15 @@ class ArtDemoTest(unittest.TestCase):
         self.assertIsNotNone(e.stop_id)
         self.assertEqual(len(e.client.sent), 2)
 
+    def test_max_orders_two_is_entry_plus_stop_not_full_lifecycle_cap(self):
+        e = self.engine()
+        e.cfg = replace(e.cfg, max_orders=2)
+        e.on_market(D("100"), 1000, 1000); e.start()
+        e.on_market(D("99"), 2000, 2000); e.on_market(D("101"), 3000, 3000)
+        self.assertEqual(e.state, "LONG")
+        self.assertTrue(e.close_position(manual=True))
+        self.assertEqual(e.orders, 3)
+
     def test_short_signed_position_and_partial_exit(self):
         e = self.engine()
         e.on_market(D("100"), 1000, 1000); e.start()
