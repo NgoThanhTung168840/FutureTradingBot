@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import io
 import os
 from contextlib import redirect_stdout
@@ -28,6 +29,7 @@ from bottrading.art_demo import runtime_status, publish_runtime, now_ms, test_ma
 from bottrading.art_demo import complete_test_preflights, collect_test_preflight, next_stream_item, process_market_message, latency_summary
 from bottrading.art_demo import PeriodicReconciliation
 from tools_live_market_diagnostic import process_aggtrade, classify_completion
+import tools_live_market_diagnostic as live_diagnostic
 
 
 class EntryMarketQualityTests(unittest.TestCase):
@@ -1341,6 +1343,28 @@ class ArtDemoTest(unittest.TestCase):
         self.assertEqual(classify_completion(base, [{"depth_attempted": True}]), "GUARD_REACHED_DEPTH")
         self.assertEqual(classify_completion({**base, "market_processed": 1}, []), "DATA_INCOMPLETE")
         self.assertEqual(classify_completion(base, [], errors=["reader:error"]), "DATA_INCOMPLETE")
+
+    def test_diagnostic_run_cancels_blocked_readers_and_persists_completion(self):
+        class BlockedSocket:
+            async def __aenter__(self): return self
+            async def __aexit__(self, *args): return False
+            async def recv(self):
+                await asyncio.Event().wait()
+
+        old_connect = live_diagnostic.websockets.connect
+        live_diagnostic.websockets.connect = lambda *args, **kwargs: BlockedSocket()
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "diag.sqlite3"
+            engine = Path(td) / "engine.sqlite3"
+            try:
+                asyncio.run(live_diagnostic.run(0.05, out_path=str(out), engine_path=str(engine)))
+            finally:
+                live_diagnostic.websockets.connect = old_connect
+            db = sqlite3.connect(out)
+            row = db.execute("select classification,payload from completion").fetchone()
+            db.close()
+            self.assertIsNotNone(row)
+            self.assertEqual(row[0], "ZERO_SIGNAL")
 
     def test_slow_depth_does_not_block_market_consumer_and_deadline_rejects(self):
         e = self.engine()

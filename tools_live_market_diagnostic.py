@@ -19,8 +19,8 @@ def depth():
     url = REST + "/fapi/v1/depth?" + urllib.parse.urlencode({"symbol": SYMBOL, "limit": 100})
     with urllib.request.urlopen(url, timeout=8) as r: return json.loads(r.read())
 
-def init_db():
-    c=sqlite3.connect(OUT)
+def init_db(path=None):
+    c=sqlite3.connect(path or OUT)
     c.execute("create table if not exists candidates(ts_ms integer, side text, price text, price_present integer, bid_present integer, ask_present integer, quote_receive_age_ms integer, quote_event_age_ms integer, quote_revision integer, worker_delay_ms integer, snapshot_ms integer, reasons text, depth_attempted integer, depth_pass integer, full_pass integer)")
     c.execute("create table if not exists completion(run_id text primary key, started_ms integer, ended_ms integer, deadline_reached integer, classification text, payload text)")
     c.commit(); return c
@@ -58,12 +58,13 @@ def classify_completion(counters, candidates, errors=(), flush_ok=True):
     if candidates: return "BLOCKED_SIGNAL"
     return "ZERO_SIGNAL"
 
-async def run(seconds=300):
-    c=init_db(); run_id=f"diag-{now_ms()}"; started_ms=now_ms(); counters={"market_received":0,"market_parsed":0,"market_processed":0,"market_rejected":0,"strategy_observe":0,"quote_received":0,"quote_processed":0,"candidates":0}
+async def run(seconds=300, out_path=None, engine_path=None):
+    journal_path=Path(out_path or OUT); engine_db_path=engine_path or str(journal_path.with_name(journal_path.stem + "_engine.sqlite3"))
+    c=init_db(journal_path); run_id=f"diag-{now_ms()}"; started_ms=now_ms(); counters={"market_received":0,"market_parsed":0,"market_processed":0,"market_rejected":0,"strategy_observe":0,"quote_received":0,"quote_processed":0,"candidates":0}
     cfg=Settings("LIVE_SHADOW", SYMBOL, Decimal("6"), Decimal("1"), 2, Decimal("0.10"),
                  entry_max_spread_ticks=Decimal("2"), entry_min_depth_coverage=Decimal("1"),
                  entry_max_estimated_impact_bps=Decimal("20"), entry_quote_max_age_ms=2000,
-                 db_path="data/art_demo/live_diag_hei_postfix_engine.sqlite3")
+                 db_path=engine_db_path)
     engine=Engine(cfg, Journal(cfg.db_path), None); engine.initialize()
     # Diagnostic-only in-memory eligibility; LIVE_SHADOW has no client and
     # cannot dispatch orders. No persisted trading authorization is created.
@@ -102,14 +103,14 @@ async def run(seconds=300):
             if not task.done(): task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         engine.journal.flush_telemetry()
-    rows=c.execute("select side,price_present,bid_present,ask_present,reasons,depth_attempted,depth_pass,full_pass,quote_receive_age_ms,quote_event_age_ms,worker_delay_ms from candidates").fetchall(); c.close(); engine.journal.db.close()
+    rows=c.execute("select side,price_present,bid_present,ask_present,reasons,depth_attempted,depth_pass,full_pass,quote_receive_age_ms,quote_event_age_ms,worker_delay_ms from candidates").fetchall()
     from collections import Counter
     reason=Counter(x for r in rows for x in json.loads(r[4]))
     complete = counters["market_parsed"] == counters["market_processed"] and counters["strategy_observe"] == counters["market_processed"]
     candidate_dicts=[{"depth_attempted": bool(r[5])} for r in rows]
     classification = classify_completion(counters, candidate_dicts, errors)
     complete = classification != "DATA_INCOMPLETE"
-    payload={"seconds":seconds,"telemetry_complete":complete,"counters":counters,"candidates":len(rows),"rejections":dict(reason),"errors":errors,"classification":classification,"journal":str(OUT)}
+    payload={"seconds":seconds,"telemetry_complete":complete,"counters":counters,"candidates":len(rows),"rejections":dict(reason),"errors":errors,"classification":classification,"journal":str(journal_path)}
     c.execute("insert or replace into completion values(?,?,?,?,?,?)",(run_id,started_ms,now_ms(),int(not errors),classification,json.dumps(payload,sort_keys=True))); c.commit(); print(json.dumps(payload,indent=2))
     c.close(); engine.journal.db.close()
 
