@@ -1,6 +1,7 @@
 param(
     [string]$WorkerRoot = "$env:ProgramData\FutureTradingBotWorker",
     [string]$PermitRoot = "$env:ProgramData\FutureTradingBotPermit",
+    [string]$RuntimeRoot = "$env:ProgramData\FutureTradingBotRuntime",
     [Parameter(Mandatory=$true)][string]$ServiceAccount
 )
 
@@ -8,10 +9,20 @@ $ErrorActionPreference = "Stop"
 if($WorkerRoot -like "$(Get-Location)*" -or $PermitRoot -like "$(Get-Location)*") {
     throw "Worker and permit roots must be outside the repository"
 }
-New-Item -ItemType Directory -Force -Path $WorkerRoot,$PermitRoot | Out-Null
+New-Item -ItemType Directory -Force -Path $WorkerRoot,$PermitRoot,$RuntimeRoot | Out-Null
 # Operator runs this script in an elevated PowerShell.  ACL changes are explicit
 # and must be reviewed for the chosen service account before execution.
 if($ServiceAccount -eq "$env:USERDOMAIN\$env:USERNAME" -or $ServiceAccount -eq $env:USERNAME){ throw "ServiceAccount must not be the interactive/Codex user" }
-icacls $PermitRoot /inheritance:r /grant:r "${ServiceAccount}:(OI)(CI)(R,W)" | Out-Null
-icacls $WorkerRoot /inheritance:r /grant:r "${ServiceAccount}:(OI)(CI)(RX,W)" | Out-Null
-Write-Output "Provisioned external worker/permit directories for the separate service account. Verify ACL output and service identity before use."
+foreach($path in @($WorkerRoot,$PermitRoot,$RuntimeRoot)) {
+    # Preserve recovery access explicitly; this does not remove Administrators
+    # or SYSTEM and is safe to repeat.
+    icacls $path /grant:r "SYSTEM:(OI)(CI)(F)" "Administrators:(OI)(CI)(F)" | Out-Null
+}
+# Remove only the worker's prior grant, then apply least privilege per boundary.
+icacls $WorkerRoot /remove:g $ServiceAccount | Out-Null
+icacls $PermitRoot /remove:g $ServiceAccount | Out-Null
+icacls $RuntimeRoot /remove:g $ServiceAccount | Out-Null
+icacls $WorkerRoot /grant "${ServiceAccount}:(OI)(CI)(RX)" | Out-Null
+icacls $PermitRoot /grant "${ServiceAccount}:(OI)(CI)(R)" | Out-Null
+icacls $RuntimeRoot /grant "${ServiceAccount}:(OI)(CI)(M)" | Out-Null
+Write-Output "Provisioned immutable worker, read-only permit and writable runtime boundaries. Run verify_art_worker_acl.ps1 before use."
