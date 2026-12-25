@@ -27,6 +27,19 @@ schema and three policy modes:
   HALTED journal, and returns the existing runner command for native handoff;
   it never executes that command itself from Codex.
 
+Added `bottrading.art_execution_host` and `scripts/art_execution_host.py` for a
+native no-order host self-test and protected-root enforcement. The provisioning
+script now requires an explicit separate Windows service account and rejects the
+interactive/Codex user. It is intentionally not executed here because account
+creation, ACL changes and service installation require operator administration.
+
+Self-test command (operator installation stage, no orders):
+
+```powershell
+\.\.venv\Scripts\python.exe scripts\art_execution_host.py `
+  --protected-root "$env:ProgramData\FutureTradingBotWorker" --self-test
+```
+
 Unknown fields, symbols, endpoints, parameters, notional and expired/consumed
 permits are rejected. No arbitrary shell or Python execution is accepted by the
 worker. No credentials are stored or read by this implementation.
