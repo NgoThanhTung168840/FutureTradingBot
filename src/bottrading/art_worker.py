@@ -26,7 +26,7 @@ class WorkerPolicyError(ValueError):
 def validate_job(job: dict) -> dict:
     if not isinstance(job, dict):
         raise WorkerPolicyError("job must be an object")
-    allowed = {"mode", "symbol", "endpoint", "entry_bps", "trail_bps", "notional", "permit_path"}
+    allowed = {"mode", "symbol", "endpoint", "entry_bps", "trail_bps", "notional", "permit_path", "preflight_path"}
     unknown = set(job) - allowed
     if unknown:
         raise WorkerPolicyError("unknown job fields")
@@ -80,8 +80,36 @@ def authorize(job: dict, *, now_ms: int | None = None) -> dict:
     cfg = validate_job(job)
     if cfg["mode"] == "DEMO_ONESHOT":
         permit = verify_permit(job.get("permit_path"), now_ms=now_ms)
-        return {"authorized": False, "status": "BLOCKED_PREFLIGHT_REQUIRED", "config": cfg, "permit": permit}
+        evidence_path = job.get("preflight_path")
+        if not evidence_path:
+            return {"authorized": False, "status": "BLOCKED_PREFLIGHT_REQUIRED", "config": cfg, "permit": permit}
+        evidence = verify_preflight(evidence_path)
+        if not evidence["passed"]:
+            return {"authorized": False, "status": "BLOCKED_PREFLIGHT", "config": cfg,
+                    "permit": permit, "preflight": evidence}
+        return {"authorized": False, "status": "READY_FOR_NATIVE_RUNNER_HANDOFF", "config": cfg,
+                "permit": permit, "preflight": evidence,
+                "runner_command": ["python", "-m", "bottrading.art_demo", "--config",
+                                   "config/art_demo.local.json", "run"]}
     return {"authorized": True, "status": cfg["mode"], "config": cfg, "permit": None}
+
+
+def verify_preflight(path: str) -> dict:
+    """Validate sanitized signed-preflight evidence; never contacts Binance."""
+    p = Path(path).resolve()
+    if Path.cwd().resolve() in p.parents:
+        raise WorkerPolicyError("preflight evidence must be outside repository")
+    try:
+        value = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise WorkerPolicyError("preflight evidence unreadable") from exc
+    checks = ("demo_endpoint", "symbol_trading", "one_way", "isolated", "leverage_1x",
+              "flat", "zero_regular_orders", "zero_algo_orders", "filters_valid", "signed_read_only")
+    failures = [key for key in checks if value.get(key) is not True]
+    if value.get("state") == "HALTED" or value.get("exchange_verified") is not True:
+        failures.append("journal_not_reconciled_for_run")
+    return {"passed": not failures, "failed_checks": failures,
+            "evidence_digest": hashlib.sha256(p.read_bytes()).hexdigest()}
 
 
 def simulate_art_replay(times, prices, *, max_cycles: int = 3) -> dict:

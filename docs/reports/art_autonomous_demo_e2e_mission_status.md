@@ -22,7 +22,10 @@ schema and three policy modes:
 - `SIMULATE`: uses the existing ART V2 replay path; it has no exchange client.
 - `DEMO_ONESHOT`: requires an external, expiring one-shot permit bound to Demo,
   HEIUSDT, one Entry and the reviewed code version. It remains blocked until a
-  separate signed preflight and production-runner wiring are verified.
+  separate signed preflight and production-runner wiring are verified. The
+  worker now accepts only sanitized external preflight evidence, rejects a
+  HALTED journal, and returns the existing runner command for native handoff;
+  it never executes that command itself from Codex.
 
 Unknown fields, symbols, endpoints, parameters, notional and expired/consumed
 permits are rejected. No arbitrary shell or Python execution is accepted by the

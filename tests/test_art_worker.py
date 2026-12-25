@@ -48,6 +48,38 @@ def test_demo_requires_permit_and_never_authorizes_directly(tmp_path):
     assert result["status"] == "BLOCKED_PREFLIGHT_REQUIRED"
 
 
+def test_demo_preflight_halted_is_blocked(tmp_path):
+    permit = tmp_path / "permit.json"
+    permit.write_text(json.dumps({"permit_id": "p1", "environment": "DEMO", "symbol": "HEIUSDT",
+                                  "expires_ms": int(time.time()*1000)+60000, "code_version": "unknown",
+                                  "entry_budget": 1, "consumed": False}), encoding="utf-8")
+    evidence = tmp_path / "preflight.json"
+    evidence.write_text(json.dumps({"demo_endpoint": True, "symbol_trading": True, "one_way": True,
+                                    "isolated": True, "leverage_1x": True, "flat": True,
+                                    "zero_regular_orders": True, "zero_algo_orders": True,
+                                    "filters_valid": True, "signed_read_only": True,
+                                    "state": "HALTED", "exchange_verified": True}), encoding="utf-8")
+    result = authorize({"mode": "DEMO_ONESHOT", "symbol": "HEIUSDT", "endpoint": "https://demo-fapi.binance.com",
+                        "permit_path": str(permit), "preflight_path": str(evidence)})
+    assert result["status"] == "BLOCKED_PREFLIGHT"
+    assert "journal_not_reconciled_for_run" in result["preflight"]["failed_checks"]
+
+
+def test_demo_ready_returns_existing_runner_command_but_does_not_execute(tmp_path):
+    permit = tmp_path / "permit.json"
+    permit.write_text(json.dumps({"permit_id": "p1", "environment": "DEMO", "symbol": "HEIUSDT",
+                                  "expires_ms": int(time.time()*1000)+60000, "code_version": "unknown",
+                                  "entry_budget": 1, "consumed": False}), encoding="utf-8")
+    evidence = tmp_path / "preflight.json"
+    evidence.write_text(json.dumps({key: True for key in ("demo_endpoint", "symbol_trading", "one_way", "isolated",
+                                    "leverage_1x", "flat", "zero_regular_orders", "zero_algo_orders",
+                                    "filters_valid", "signed_read_only")} | {"state": "FLAT", "exchange_verified": True}), encoding="utf-8")
+    result = authorize({"mode": "DEMO_ONESHOT", "symbol": "HEIUSDT", "endpoint": "https://demo-fapi.binance.com",
+                        "permit_path": str(permit), "preflight_path": str(evidence)})
+    assert result["status"] == "READY_FOR_NATIVE_RUNNER_HANDOFF"
+    assert result["runner_command"][-1] == "run"
+
+
 def test_historical_art_replay_produces_three_autonomous_cycles():
     times = list(range(8))
     prices = [100, 100, 102.1, 102, 100, 99, 96.9, 97.1]
