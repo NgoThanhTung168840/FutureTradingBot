@@ -17,6 +17,9 @@ foreach($path in @($WorkerRoot,$PermitRoot,$RuntimeRoot)) {
     # Preserve recovery access explicitly; this does not remove Administrators
     # or SYSTEM and is safe to repeat.
     icacls $path /grant:r "SYSTEM:(OI)(CI)(F)" "Administrators:(OI)(CI)(F)" | Out-Null
+    # Remove inherited user/group ACEs after explicit recovery grants. This is
+    # intentionally limited to these dedicated external roots.
+    icacls $path /inheritance:r | Out-Null
 }
 # Remove only the worker's prior grant, then apply least privilege per boundary.
 icacls $WorkerRoot /remove:g $ServiceAccount | Out-Null
