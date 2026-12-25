@@ -4,6 +4,7 @@ param(
     [string]$RuntimeRoot = "$env:ProgramData\FutureTradingBotRuntime",
     [string]$PermitFile,
     [string]$ExecutableFile,
+    [switch]$VerifyCurrentIdentity,
     [switch]$RunAsWorker,
     [switch]$ChildProbe
 )
@@ -32,6 +33,8 @@ foreach($path in @($WorkerRoot,$PermitRoot,$RuntimeRoot)) {
 }
 if($RunAsWorker) {
     if(!$PermitFile -or !$ExecutableFile){ throw 'RunAsWorker requires existing -PermitFile and -ExecutableFile paths' }
+    if(!(Test-Path -LiteralPath $PermitFile -PathType Leaf)){ throw "PermitFile does not exist: $PermitFile" }
+    if(!(Test-Path -LiteralPath $ExecutableFile -PathType Leaf)){ throw "ExecutableFile does not exist: $ExecutableFile" }
     $cred = Get-Credential -Message 'Enter art_demo_worker credentials only for this ACL probe'
     $outFile = Join-Path ([IO.Path]::GetTempPath()) ("art_acl_probe_" + [guid]::NewGuid() + '.json')
     $args = "-NoProfile -File `"$PSCommandPath`" -WorkerRoot `"$WorkerRoot`" -PermitRoot `"$PermitRoot`" -RuntimeRoot `"$RuntimeRoot`" -PermitFile `"$PermitFile`" -ExecutableFile `"$ExecutableFile`" -ChildProbe"
@@ -39,10 +42,21 @@ if($RunAsWorker) {
     if($p.ExitCode -ne 0){ throw "Worker ACL probe failed" }
     $probe = Get-Content -LiteralPath $outFile -Raw | ConvertFrom-Json
     Remove-Item -LiteralPath $outFile -Force
-    $expected = @('worker','permit','existing_permit','existing_executable')
-    foreach($key in $expected) { if($probe.PSObject.Properties.Name -contains $key -and $probe.$key -ne 'WRITE_DENIED'){ throw "ACL FAIL: $key=$($probe.$key)" } }
+    $expected = @('worker','permit','runtime','existing_permit','existing_executable')
+    foreach($key in $expected) {
+        if(!($probe.PSObject.Properties.Name -contains $key) -or $null -eq $probe.$key){ throw "ACL FAIL: missing field $key" }
+    }
+    foreach($key in @('worker','permit','existing_permit','existing_executable')) { if($probe.$key -ne 'WRITE_DENIED'){ throw "ACL FAIL: $key=$($probe.$key)" } }
     if($probe.runtime -ne 'WRITE_ALLOWED'){ throw "ACL FAIL: runtime=$($probe.runtime)" }
     Write-Output 'PASS: effective worker write checks passed'
+}
+if($VerifyCurrentIdentity) {
+    if(!$PermitFile -or !$ExecutableFile){ throw 'VerifyCurrentIdentity requires PermitFile and ExecutableFile' }
+    foreach($path in @($PermitFile,$ExecutableFile)) {
+        try { $f=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Write,[IO.FileShare]::Read); $f.Dispose(); throw "CURRENT_IDENTITY_WRITE_ALLOWED: $path" }
+        catch [UnauthorizedAccessException] { }
+    }
+    Write-Output 'PASS: current unelevated identity cannot write protected files'
 }
 Write-Output 'ACL inheritance audit:'
 foreach($path in @($WorkerRoot,$PermitRoot,$RuntimeRoot)){ icacls $path | Out-String | Write-Output }

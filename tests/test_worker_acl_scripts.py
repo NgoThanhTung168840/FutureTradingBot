@@ -20,6 +20,9 @@ def test_verifier_runs_effective_write_probes():
     assert "RedirectStandardOutput" in text and "ConvertFrom-Json" in text
     assert "existing_permit" in text and "existing_executable" in text
     assert "WRITE_ALLOWED" in text and "PASS: effective worker write checks passed" in text
+    assert "missing field $key" in text
+    assert "PermitFile does not exist" in text and "ExecutableFile does not exist" in text
+    assert "VerifyCurrentIdentity" in text
 
 
 def test_provisioning_removes_inheritance_but_preserves_recovery():
