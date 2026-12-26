@@ -39,7 +39,7 @@ if($RunAsWorker) {
     $cred = Get-Credential -Message 'Enter art_demo_worker credentials only for this ACL probe'
     $outFile = Join-Path $RuntimeRoot ("art_acl_probe_" + [guid]::NewGuid() + '.json')
     $errFile = Join-Path $RuntimeRoot ("art_acl_probe_" + [guid]::NewGuid() + '.err')
-    $args = "-NoProfile -File `"$ProbeScript`" -WorkerRoot `"$WorkerRoot`" -PermitRoot `"$PermitRoot`" -RuntimeRoot `"$RuntimeRoot`" -PermitFile `"$PermitFile`" -ExecutableFile `"$ExecutableFile`" -ChildProbe"
+    $args = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$ProbeScript`" -WorkerRoot `"$WorkerRoot`" -PermitRoot `"$PermitRoot`" -RuntimeRoot `"$RuntimeRoot`" -PermitFile `"$PermitFile`" -ExecutableFile `"$ExecutableFile`" -ChildProbe"
     $p = Start-Process powershell.exe -Credential $cred -ArgumentList $args -WorkingDirectory 'C:\Windows\System32' -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $outFile -RedirectStandardError $errFile
     if($p.ExitCode -ne 0){
         $stderr = if(Test-Path $errFile){ (Get-Content $errFile -Raw) } else { 'stderr_unavailable' }

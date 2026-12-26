@@ -47,7 +47,9 @@ try {
 
 $out = Join-Path $RuntimeRoot 'deployment_selftest.json'
 $cred = Get-Credential -Message 'Enter art_demo_worker password for no-order self-test only'
-$p = Start-Process powershell.exe -Credential $cred -ArgumentList "-NoProfile -File `"$runner`"" -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $out
+$err = Join-Path $RuntimeRoot 'deployment_selftest.err'
+$p = Start-Process cmd.exe -Credential $cred -ArgumentList @('/d','/c',"`"$runner`"") -WorkingDirectory 'C:\Windows\System32' -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err
+if($p.ExitCode -ne 0){ $stderr=if(Test-Path $err){Get-Content $err -Raw}else{'stderr_unavailable'}; $stderr=$stderr -replace '(?i)(password|secret|api[_-]?key|token|listenKey)\s*[:=].*','[REDACTED]'; throw "worker self-test process failed (exit=$($p.ExitCode); stderr=$stderr)" }
 if($p.ExitCode -ne 0){ Fail 'worker no-order self-test failed' }
 $text = Get-Content $out -Raw
 $result = $text | ConvertFrom-Json

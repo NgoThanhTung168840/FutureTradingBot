@@ -30,3 +30,7 @@ def test_deployment_uses_explicit_python_and_validates_json():
     assert 'ProbeScript' in text and 'verify_art_worker_acl.ps1' in text
     assert 'C:\\Windows\\System32' in (text + (ROOT / 'scripts' / 'verify_art_worker_acl.ps1').read_text(encoding='utf-8'))
     assert '$errFile' in (text + (ROOT / 'scripts' / 'verify_art_worker_acl.ps1').read_text(encoding='utf-8')) and 'ExitCode' in (text + (ROOT / 'scripts' / 'verify_art_worker_acl.ps1').read_text(encoding='utf-8'))
+    verify = (ROOT / 'scripts' / 'verify_art_worker_acl.ps1').read_text(encoding='utf-8')
+    assert '-NonInteractive -ExecutionPolicy Bypass' in verify
+    assert 'Start-Process cmd.exe' in text
+    assert '-WorkingDirectory' in text and 'deployment_selftest.err' in text
