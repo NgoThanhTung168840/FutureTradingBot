@@ -27,3 +27,6 @@ def test_deployment_uses_explicit_python_and_validates_json():
     for field in ('passed', 'orders_sent', 'network_calls', 'protected_root', 'child_exit_code'):
         assert field in text
     assert '$text = Get-Content $out -Raw' in text and 'ConvertFrom-Json' in text
+    assert 'ProbeScript' in text and 'verify_art_worker_acl.ps1' in text
+    assert 'C:\\Windows\\System32' in (text + (ROOT / 'scripts' / 'verify_art_worker_acl.ps1').read_text(encoding='utf-8'))
+    assert '$errFile' in (text + (ROOT / 'scripts' / 'verify_art_worker_acl.ps1').read_text(encoding='utf-8')) and 'ExitCode' in (text + (ROOT / 'scripts' / 'verify_art_worker_acl.ps1').read_text(encoding='utf-8'))

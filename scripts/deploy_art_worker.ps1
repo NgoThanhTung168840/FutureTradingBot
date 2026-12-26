@@ -25,6 +25,7 @@ $artifact = Join-Path $WorkerRoot 'artifact'
 New-Item -ItemType Directory -Force -Path $artifact,(Join-Path $artifact 'scripts'),(Join-Path $artifact 'src'),$RuntimeRoot,$PermitRoot | Out-Null
 Copy-Item "$Repository\scripts\art_execution_host.py" (Join-Path $artifact 'scripts') -Force
 Copy-Item "$Repository\src\bottrading" (Join-Path $artifact 'src') -Recurse -Force
+Copy-Item "$Repository\scripts\verify_art_worker_acl.ps1" (Join-Path $artifact 'scripts') -Force
 $runner = Join-Path $artifact 'scripts\run_host_selftest.cmd'
 $cmdContent = @'
 @echo off
@@ -41,7 +42,7 @@ if(!(Test-Path $fixturePermit)){ '{"fixture":true,"not_a_trading_permit":true}' 
 
 try {
     & "$Repository\scripts\provision_art_worker.ps1" -WorkerRoot $WorkerRoot -PermitRoot $PermitRoot -RuntimeRoot $RuntimeRoot -ServiceAccount $ServiceAccount
-    & "$Repository\scripts\verify_art_worker_acl.ps1" -WorkerRoot $WorkerRoot -PermitRoot $PermitRoot -RuntimeRoot $RuntimeRoot -PermitFile $fixturePermit -ExecutableFile $fixtureExe -RunAsWorker
+    & (Join-Path $artifact 'scripts\verify_art_worker_acl.ps1') -WorkerRoot $WorkerRoot -PermitRoot $PermitRoot -RuntimeRoot $RuntimeRoot -PermitFile $fixturePermit -ExecutableFile $fixtureExe -ProbeScript (Join-Path $artifact 'scripts\verify_art_worker_acl.ps1') -RunAsWorker
 } catch { Fail "ACL provisioning or verification failed: $($_.Exception.Message)" }
 
 $out = Join-Path $RuntimeRoot 'deployment_selftest.json'

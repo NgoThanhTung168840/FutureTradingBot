@@ -4,6 +4,7 @@ param(
     [string]$RuntimeRoot = "$env:ProgramData\FutureTradingBotRuntime",
     [string]$PermitFile,
     [string]$ExecutableFile,
+    [string]$ProbeScript = $PSCommandPath,
     [switch]$VerifyCurrentIdentity,
     [switch]$RunAsWorker,
     [switch]$ChildProbe
@@ -36,10 +37,15 @@ if($RunAsWorker) {
     if(!(Test-Path -LiteralPath $PermitFile -PathType Leaf)){ throw "PermitFile does not exist: $PermitFile" }
     if(!(Test-Path -LiteralPath $ExecutableFile -PathType Leaf)){ throw "ExecutableFile does not exist: $ExecutableFile" }
     $cred = Get-Credential -Message 'Enter art_demo_worker credentials only for this ACL probe'
-    $outFile = Join-Path ([IO.Path]::GetTempPath()) ("art_acl_probe_" + [guid]::NewGuid() + '.json')
-    $args = "-NoProfile -File `"$PSCommandPath`" -WorkerRoot `"$WorkerRoot`" -PermitRoot `"$PermitRoot`" -RuntimeRoot `"$RuntimeRoot`" -PermitFile `"$PermitFile`" -ExecutableFile `"$ExecutableFile`" -ChildProbe"
-    $p = Start-Process powershell.exe -Credential $cred -ArgumentList $args -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $outFile
-    if($p.ExitCode -ne 0){ throw "Worker ACL probe failed" }
+    $outFile = Join-Path $RuntimeRoot ("art_acl_probe_" + [guid]::NewGuid() + '.json')
+    $errFile = Join-Path $RuntimeRoot ("art_acl_probe_" + [guid]::NewGuid() + '.err')
+    $args = "-NoProfile -File `"$ProbeScript`" -WorkerRoot `"$WorkerRoot`" -PermitRoot `"$PermitRoot`" -RuntimeRoot `"$RuntimeRoot`" -PermitFile `"$PermitFile`" -ExecutableFile `"$ExecutableFile`" -ChildProbe"
+    $p = Start-Process powershell.exe -Credential $cred -ArgumentList $args -WorkingDirectory 'C:\Windows\System32' -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+    if($p.ExitCode -ne 0){
+        $stderr = if(Test-Path $errFile){ (Get-Content $errFile -Raw) } else { 'stderr_unavailable' }
+        $stderr = ($stderr -replace '(?i)(password|secret|api[_-]?key|token|listenKey)\s*[:=].*','[REDACTED]')
+        throw "Worker ACL probe failed (exit=$($p.ExitCode); stderr=$stderr)"
+    }
     $probe = Get-Content -LiteralPath $outFile -Raw | ConvertFrom-Json
     Remove-Item -LiteralPath $outFile -Force
     $expected = @('worker','permit','runtime','existing_permit','existing_executable')
