@@ -26,3 +26,20 @@ HTTP 400 cannot be reproduced here. The operator output is required to identify
 the exact failing endpoint and Binance error code before changing reconciliation
 code. HALTED must not be cleared until a fresh signed snapshot proves the
 account state.
+
+## Next supervised steps (not executed by Codex)
+
+After reviewing the diagnostic output, the operator may use the existing CLI
+only in this order:
+
+```powershell
+python -m bottrading.art_demo --config config/art_demo.local.json reconcile
+python -m bottrading.art_demo --config config/art_demo.local.json status
+```
+
+If reconciliation proves FLAT, zero regular/Algo orders, no unresolved intents
+and the operator has independently provisioned a one-shot permit, the operator
+must perform the documented supervised HALTED reset/recovery procedure. Codex
+does not clear HALTED or create the permit. Only after fresh signed preflight,
+permit validation and explicit operator authorization may the existing runner
+be started disarmed and later armed once.

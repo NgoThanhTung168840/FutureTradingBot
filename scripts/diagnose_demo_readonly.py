@@ -35,6 +35,8 @@ def main():
         ("positions", client.positions),
         ("openOrders", lambda: client.open_orders("HEIUSDT")),
         ("openAlgoOrders", lambda: client.open_algo_orders("HEIUSDT")),
+        ("allOpenOrders", client.open_orders),
+        ("allOpenAlgoOrders", client.open_algo_orders),
     ]
     out = {"endpoint": "https://demo-fapi.binance.com", "symbol": "HEIUSDT", "read_only": True,
            "observed_ms": now_ms(), "checks": {}}
@@ -43,13 +45,21 @@ def main():
             value = fn()
             if name == "exchangeInfo":
                 item = next((s for s in value.get("symbols", []) if s.get("symbol") == "HEIUSDT"), None)
+                filters = {f.get("filterType"): f for f in (item or {}).get("filters", [])}
                 out["checks"][name] = {"ok": bool(item), "status": item.get("status") if item else None,
                     "contractType": item.get("contractType") if item else None,
-                    "orderTypes": item.get("orderTypes", []) if item else []}
-            elif name in {"positions", "openOrders", "openAlgoOrders"}:
+                    "orderTypes": item.get("orderTypes", []) if item else [],
+                    "filters": {k: {x: v for x, v in f.items() if x in {"minQty", "maxQty", "stepSize", "notional", "tickSize"}}
+                                for k, f in filters.items() if k in {"LOT_SIZE", "MARKET_LOT_SIZE", "MIN_NOTIONAL", "PRICE_FILTER"}}}
+            elif name == "positionMode":
+                out["checks"][name] = {"ok": True, "dualSidePosition": value.get("dualSidePosition")}
+            elif name == "symbolConfig":
+                out["checks"][name] = {"ok": True, "configs": [{k: v for k, v in row.items() if k in {"symbol", "marginType", "leverage", "isAutoAddMargin"}} for row in (value or [])]}
+            elif name in {"positions", "openOrders", "openAlgoOrders", "allOpenOrders", "allOpenAlgoOrders"}:
                 rows = value if isinstance(value, list) else []
                 out["checks"][name] = {"ok": True, "count": len(rows),
-                    "nonzero_positions": [r.get("positionAmt") for r in rows if name == "positions" and r.get("symbol") == "HEIUSDT" and str(r.get("positionAmt")) != "0"]}
+                    "nonzero_positions": [{"symbol": r.get("symbol"), "positionAmt": r.get("positionAmt")} for r in rows if name == "positions" and str(r.get("positionAmt")) != "0"],
+                    "symbols": sorted({r.get("symbol") for r in rows if r.get("symbol")})}
             elif name == "account": out["checks"][name] = {"ok": True, "can_read": True}
             else: out["checks"][name] = {"ok": True, "value": value if name == "time" else None}
         except Exception as exc:
