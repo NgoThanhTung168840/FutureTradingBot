@@ -3,6 +3,7 @@ param(
     [string]$WorkerRoot = "$env:ProgramData\FutureTradingBotWorker",
     [string]$PermitRoot = "$env:ProgramData\FutureTradingBotPermit",
     [string]$RuntimeRoot = "$env:ProgramData\FutureTradingBotRuntime",
+    [string]$PythonRuntimeRoot = "$env:ProgramData\FutureTradingPython",
     [string]$ServiceAccount = "$env:USERDOMAIN\art_demo_worker"
 )
 
@@ -12,8 +13,8 @@ function Fail([string]$message){ throw "DEPLOYMENT_FAIL: $message" }
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if(!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){ Fail 'elevated PowerShell is required' }
 if(!(Test-Path "$Repository\scripts\art_execution_host.py")){ Fail 'execution host artifact missing' }
-$pythonPath = Join-Path $Repository '.venv\Scripts\python.exe'
-if(!(Test-Path -LiteralPath $pythonPath)){ Fail 'reviewed Python interpreter missing' }
+$pythonPath = Join-Path $PythonRuntimeRoot 'python.exe'
+if(!(Test-Path -LiteralPath $pythonPath)){ Fail "independent Python runtime missing: $pythonPath" }
 $user = Get-LocalUser -Name ($ServiceAccount.Split('\')[-1]) -ErrorAction SilentlyContinue
 if(!$user -or !$user.Enabled){ Fail 'worker account missing or disabled' }
 $admins = Get-LocalGroupMember -Group 'Administrators' -ErrorAction Stop | ForEach-Object { $_.Name }
@@ -41,7 +42,7 @@ $fixtureExe = Join-Path $artifact 'scripts\art_execution_host.py'
 if(!(Test-Path $fixturePermit)){ '{"fixture":true,"not_a_trading_permit":true}' | Set-Content $fixturePermit -Encoding UTF8 }
 
 try {
-    & "$Repository\scripts\provision_art_worker.ps1" -WorkerRoot $WorkerRoot -PermitRoot $PermitRoot -RuntimeRoot $RuntimeRoot -ServiceAccount $ServiceAccount
+    & "$Repository\scripts\provision_art_worker.ps1" -WorkerRoot $WorkerRoot -PermitRoot $PermitRoot -RuntimeRoot $RuntimeRoot -PythonRuntimeRoot $PythonRuntimeRoot -ServiceAccount $ServiceAccount
     & (Join-Path $artifact 'scripts\verify_art_worker_acl.ps1') -WorkerRoot $WorkerRoot -PermitRoot $PermitRoot -RuntimeRoot $RuntimeRoot -PermitFile $fixturePermit -ExecutableFile $fixtureExe -ProbeScript (Join-Path $artifact 'scripts\verify_art_worker_acl.ps1') -RunAsWorker
 } catch { Fail "ACL provisioning or verification failed: $($_.Exception.Message)" }
 

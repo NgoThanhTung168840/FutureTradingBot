@@ -21,7 +21,7 @@ def test_deployment_copies_actual_python_artifact_not_exe_assumption():
 
 def test_deployment_uses_explicit_python_and_validates_json():
     text = (ROOT / 'scripts' / 'deploy_art_worker.ps1').read_text(encoding='utf-8')
-    assert '.venv\\Scripts\\python.exe' in text
+    assert '$PythonRuntimeRoot' in text and 'ProgramData\\FutureTradingPython' in text
     assert 'Set-Content -LiteralPath $runner -Value $cmdContent' in text
     assert '$LASTEXITCODE' not in text
     for field in ('passed', 'orders_sent', 'network_calls', 'protected_root', 'child_exit_code'):
